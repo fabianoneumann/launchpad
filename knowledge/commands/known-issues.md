@@ -66,8 +66,8 @@ node -e "const b=require('fs').readFileSync('public/logo.png'); console.log(b.re
 
 ## `prisma migrate dev` — falha em ambiente não-interativo (Claude Code bash tool)
 **Sintoma:** `Error: Prisma Migrate has detected that the environment is non-interactive, which is not supported.`  
-**Causa:** O bash tool do Claude Code não aloca TTY; o Prisma recusa `migrate dev` (e também `migrate dev --create-only`) em ambientes sem terminal interativo. Não tem relação com a API estar parada — o Prisma conecta diretamente no banco.  
-**Solução:** Criar o arquivo SQL da migration manualmente, seguindo o padrão das migrations existentes em `prisma/migrations/`, e aplicar com `prisma migrate deploy` (não-interativo). Após aplicar, rodar `pnpm --filter api exec prisma generate` para regenerar o client.
+**Causa:** O bash tool do Claude Code não aloca TTY. Medido em 16/12/2026 (Prisma 7.10.1): o `migrate dev` só recusa sem terminal quando precisa perguntar algo, isto é, quando a migração perderia dado de uma tabela com linhas, ou quando falta o `--name`. Sem nada a perguntar (tabela vazia), ele cria e aplica calado, inclusive o `DROP COLUMN` de uma renomeação. Não tem relação com a API estar parada: o Prisma conecta direto no banco.  
+**Solução:** Seguir `knowledge/migracoes.md`: `pnpm --filter api db:draft --name <nome>` cria sem aplicar, e o SQL se lê antes. Quando ele recusa, a recusa é o aviso de perda de dado: o SQL sai de `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`, vai corrigido para uma pasta nova em `prisma/migrations/` e se aplica com `pnpm --filter api db:deploy`. Depois, `pnpm --filter api db:generate`.
 
 ---
 

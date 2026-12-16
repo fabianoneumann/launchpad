@@ -7,7 +7,7 @@ Como se corta uma versão e como se trata a atualização de dependência. **Ler
 - **Instala-se a versão, nunca a branch.** A versão é a tag anotada `vX.Y.Z` num commit do `main`, cortada quando vai ser instalada. Não há branch de release: a correção vai na versão seguinte.
 - **Quem corta é o agente, quando as portas passam:** o CI verde no commit, a bateria de ponta a ponta da `api` (`pnpm test:e2e`) rodada nele, e as notas conferidas na prévia. A pessoa não precisa liberar a tag; ela lê as notas.
 - **Uma versão não se move.** A regra de tag do GitHub (ruleset `tags-imutaveis`, nas tags `v*`) recusa mover e apagar a tag. Criar segue livre. A regra não vem com o modelo: cria-se uma vez (o passo está no `README.md`, "Depois de criar o seu repositório"). Sem ela (o plano do GitHub não a oferece), vale esta linha: a tag publicada não se move nem se apaga; o erro se corrige com a versão seguinte.
-- **O E2E:** o smoke roda em todo PR (`pnpm build`), e a bateria da `api` antes de cada versão. A do `admin` (`pnpm test:e2e:admin`) zera o banco e fica fora da porta da versão: roda à mão, com banco de desenvolvimento. Os tetos de partida são de 4 minutos para o CI do PR (o primeiro run levou 54 segundos) e de 10 para a bateria; o que passar disso se revê antes de subir o teto.
+- **O E2E:** o smoke roda em todo PR (`pnpm build`), e a bateria da `api` antes de cada versão. A do `admin` (`pnpm test:e2e:admin`) zera o banco e fica fora da porta da versão: roda à mão, com banco de desenvolvimento; rodada por agente, o Prisma recusa o reset e pede o consentimento da pessoa para aquela execução (`migracoes.md`). Os tetos de partida são de 4 minutos para o CI do PR (o primeiro run levou 54 segundos) e de 10 para a bateria; o que passar disso se revê antes de subir o teto.
 - **O teste de tela espera a resposta antes de ler o dado.** O teste que confere no banco (ou em outra fonte) o efeito de uma ação na tela espera primeiro um sinal que só a resposta produz (a mensagem de sucesso, o item novo na lista); sem sinal na tela, a leitura se repete até um prazo, em vez de ler uma vez logo depois do clique. Ler antes de a gravação terminar dá o teste que falha às vezes, até rodando sozinho.
 
 **O passo a passo:**
@@ -26,7 +26,7 @@ Um passo precisa estar no roteiro que se executa: o passo que mora só na memór
 Antes de instalar uma versão onde alguém usa, três coisas ficam escritas nas notas dela ou na issue da versão:
 
 - **Os gatilhos da volta:** o que, visto depois da instalação, faz voltar à versão anterior (o `/health` fora, a taxa de erro acima de um número, a rotina que não rodou), decididos antes, e não no calor da hora.
-- **A migração testada nos dois sentidos,** numa cópia do dado; a que não tem volta (apaga coluna, transforma dado) diz isso, e diz como se recupera (o backup de antes, conferido).
+- **A migração testada nos dois sentidos,** numa cópia do dado; a que não tem volta (apaga coluna, transforma dado) diz isso, e diz como se recupera (o backup de antes, conferido). O caminho da migração e o que fazer quando ela falha no meio estão em `migracoes.md`.
 - **A observação depois:** quem olha, o quê e por quanto tempo (de partida, 15 minutos) antes de dar a versão por instalada.
 
 ## Os testes

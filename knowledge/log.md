@@ -1,0 +1,33 @@
+# Log da base
+
+Registro com a entrada nova no fim. As últimas: `grep "^## \[" knowledge/log.md | tail -5`.
+
+Formato: `## [AAAA-MM-DD] <tipo> | <assunto>`, conferido pelo hook do commit e pelo CI. Os tipos: **`setup`** (a estrutura da base), **`decisao`** (um ADR novo ou revisto), **`nota`** (o que se aprendeu numa entrega), **`analise`** (uma investigação em `analysis/`) e **`versao`** (uma versão cortada). Tipo novo entra aqui na mesma operação em que é usado pela primeira vez.
+
+## [2026-12-16] setup | a base ganha o processo: o CI, as travas, os modelos e o onboarding
+
+O Launchpad já tinha o código (a `api`, o `admin`) e a base em `knowledge/` (a arquitetura, os padrões, quatro ADRs). Entram o processo (`processo.md`, `metadados.md`, `travas.md`, `versao-e-dependencias.md`, `plano.md`), os modelos de issue e de PR, o CI, o Dependabot de segurança, os hooks do git e o do agente, e o onboarding em `onboarding/`. Antes, os testes unitários, o lint, os tipos, o build e o formato passaram a rodar numa máquina limpa, sem `.env`.
+
+## [2026-12-16] setup | as plantas nascem: blueprints/, com a do CRM em rascunho
+
+A pasta `blueprints/` traz as soluções que se constroem em cima da base, sem o código: a arquitetura, as decisões que ficam com quem implementa e as specs em ordem. A primeira é a do CRM de atendimento, com a arquitetura, três decisões e a spec 001 detalhada.
+
+## [2026-12-16] setup | as dependências em dia: de 253 avisos de segurança (7 críticos) a zero
+
+O `pnpm audit` saiu de 253 avisos para nenhum. Quase tudo se resolveu com a atualização dentro da faixa de cada pacote; dois pacotes subiram de versão maior por causa de aviso (`@fastify/jwt` 10 e `@fastify/swagger-ui` 6), e dois transitivos entraram em `pnpm.overrides` (`effect` e `esbuild`). O pnpm fixado passou de 9.0.0 para 9.15.9: o 9.0.0 não ligava o binário do esbuild na instalação. As versões maiores sem aviso de segurança (Vite, TypeScript, Vitest, `bcryptjs`, `@tanstack/react-table` e outras) ficaram para uma entrega própria.
+
+## [2026-12-16] setup | a base em contêineres: Dockerfile da api e do admin e o compose da raiz
+
+Cada app ganhou o seu `Dockerfile`, com a raiz do repositório como contexto, e a raiz ganhou o `compose.yaml` com o banco, a migração, a `api` e o `admin`. A migração é um alvo à parte da imagem da `api` (`migrate`), porque o Prisma CLI é dependência de desenvolvimento e não vai na imagem que serve. O `pnpm test:e2e` da raiz roda só a bateria da `api`; a do `admin` zera o banco e tem comando próprio (`pnpm test:e2e:admin`).
+
+## [2026-12-16] lint | a revisão da reforma: 36 achados, nenhum crítico, aplicados num commit
+
+Dois revisores que não fizeram o trabalho leram o branch, um o texto e outro o código. Do que mudou: os `.pyc` saíram do git; os hooks do git ganharam o bit de execução (sem ele, o Linux e o macOS os ignoram); a bateria do `admin` só zera banco desta máquina; o formato que o `pre-commit` confere passou a ser o mesmo do repositório inteiro; o `conferir_base.py` passou a conferir os comandos `pnpm`; o `README.md` ganhou o passo "Depois de criar o seu repositório" (rótulos, regra da tag, Dependabot); e a planta do CRM corrigiu a regra do nono dígito e deixou de prometer o Instagram sem decisão.
+
+## [2026-12-16] setup | o primeiro CI no GitHub e as travas ao vivo
+
+O primeiro run do CI passou em 54 segundos, e o teto desceu de 8 para 4 minutos. As travas foram provadas contra o repositório de verdade: o hook do agente recusou o PR com `--fill`, com o modelo vazio e encadeado ao push, deixou passar o PR com o modelo preenchido e recusou o merge com um check vermelho; o `pre-commit` recusou um arquivo fora do formato e uma entrada no meio do log. Doze caminhos que a base citava a partir da pasta de um app passaram a ser citados a partir da raiz; restam sete avisos, de exemplos e de arquivos que a base cita e não existem.
+
+## [2026-12-16] decisao | sem rótulo novo: o defeito usa o `bug`, e a prioridade é a ordem na milestone
+
+O processo deixou de pedir os rótulos `defeito` e `prioridade:*`. O defeito usa o `bug`, que todo repositório do GitHub já tem; a prioridade passa a ser a posição da issue dentro da milestone, pela mesma matriz de Eisenhower. Motivo: num projeto próprio, a lista de prioridades em rótulo custa mais do que entrega, e o aluno não precisa criar nada depois de copiar o modelo.

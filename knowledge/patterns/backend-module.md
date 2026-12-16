@@ -114,7 +114,7 @@ export async function tourRoutes(fastify: FastifyInstance) {
 }
 ```
 
-Registrar em `src/app.ts`:
+Registrar em `apps/api/src/app.ts`:
 ```ts
 fastify.register(tourRoutes, { prefix: '/tours' })
 ```

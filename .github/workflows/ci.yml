@@ -1,0 +1,61 @@
+name: CI
+
+# Em todo PR e em todo push ao main (o commit que vai direto ao main não passa pelo PR).
+# Da falha mais barata à mais cara: as travas e o log (só Python, sem instalar nada), o formato, o lint,
+# o smoke e os testes. A bateria inteira roda antes de cada versão, fora daqui (knowledge/versao-e-dependencias.md).
+# Só as ações oficiais (actions/*), fixadas pelo hash do commit, com a versão no comentário; o Dependabot de segurança
+# avisa quando uma delas tem alerta. Ação de terceiros não entra: o passo que precisaria dela vai como comando.
+# O teto é de 4 minutos (o primeiro run, sem cache de dependências, levou 54 segundos): passou, o CI falha, e o passo lento se revê antes de subir o teto.
+# Filtro por caminho (paths) não vai no gatilho: este é o check obrigatório do PR, e o PR que não casa com o filtro
+# fica esperando um check que nunca roda, sem poder entrar. O passo que só vale para parte dos arquivos filtra dentro
+# do job (git diff contra a base), e o job termina verde.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# No PR, o push novo cancela o run superado (ninguém lê o resultado de um commit que já mudou). No main, cada commit
+# roda até o fim: é o run que prova o que vai virar versão.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: As travas do fluxo (os testes)
+        run: python3 -m unittest discover -s .claude/hooks -p "test_*.py" && python3 -m unittest discover -s .githooks -p "test_*.py"
+      - name: O log da base no formato
+        run: python3 .githooks/hooks.py log
+      - name: Os diagramas do onboarding no esquema
+        run: python3 onboarding/diagramas/esquema.py onboarding/diagramas/*.html
+      - name: Os scripts do CI (os testes)
+        run: python3 -m unittest discover -s .github/scripts -p "test_*.py"
+      # O roteador e a base contra o repositório: os caminhos e os comandos do CLAUDE.md existem, os passos daqui são os
+      # que ele lista, as páginas do índice existem. A página órfã e o código que a base cita e saiu são só aviso.
+      - name: O roteador e a base sem deriva
+        run: python3 .github/scripts/conferir_base.py
+      # O pnpm vem pelo corepack do próprio Node, na versão do campo packageManager do package.json:
+      # sem ação de terceiros.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: O pnpm
+        run: corepack enable
+      - name: As dependências
+        run: "pnpm install --frozen-lockfile"
+      - name: O formato
+        run: "pnpm format:check"
+      - name: O lint
+        run: "pnpm lint && pnpm typecheck"
+      - name: O smoke
+        run: "pnpm build"
+      - name: Os testes
+        run: "pnpm test"

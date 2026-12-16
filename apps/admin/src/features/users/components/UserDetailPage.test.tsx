@@ -126,7 +126,10 @@ describe('UserDetailPage — exclusão', () => {
     await userEvent.click(screen.getByRole('button', { name: /^excluir$/i }))
 
     await waitFor(() => expect(deleteCalled).toBe(true))
-    expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({ to: '/users', search: { page: 1, perPage: 10, status: 'active' } })
+    expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({
+      to: '/users',
+      search: { page: 1, perPage: 10, status: 'active' },
+    })
   })
 })
 

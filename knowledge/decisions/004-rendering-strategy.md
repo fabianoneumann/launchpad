@@ -57,7 +57,7 @@ recebe, não injetados por JS.
 ## Consequências
 
 - `serverFetch` (`src/lib/api/server.ts`) é a única ferramenta de fetch em Server Components.
-- Axios (`src/lib/api/client.ts`) nunca é importado em Server Components.
+- Axios (`apps/admin/src/lib/api/client.ts`) nunca é importado em Server Components.
 - O critério "requer token do Zustand" implica automaticamente Client Component.
 - `HydrationBoundary` é usado quando uma Server Page precisa prefetchar dados para um Client Component filho.
 - O grupo de rotas `(auth)` usa layout próprio sem Header/Footer completo (rotas de auth são Client Components em layout minimalista).

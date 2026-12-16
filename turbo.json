@@ -10,13 +10,23 @@
       "persistent": true
     },
     "test": {
-      "dependsOn": ["build"]
+      "dependsOn": ["^test"]
     },
     "lint": {
       "dependsOn": ["^lint"]
     },
     "format:check": {
       "dependsOn": ["^format:check"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "format": {
+      "cache": false
+    },
+    "test:e2e": {
+      "cache": false,
+      "passThroughEnv": ["DATABASE_URL", "JWT_SECRET"]
     }
   }
 }

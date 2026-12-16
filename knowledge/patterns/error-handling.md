@@ -11,7 +11,7 @@ throw new AppError('Nome já existe', 409)
 throw new AppError('Sem permissão', 403)
 ```
 
-O error handler global em `src/app.ts` captura `AppError` e retorna:
+O error handler global em `apps/api/src/app.ts` captura `AppError` e retorna:
 ```json
 { "message": "Recurso não encontrado", "statusCode": 404 }
 ```

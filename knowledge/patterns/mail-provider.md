@@ -13,8 +13,8 @@ export interface MailProvider {
 
 | Classe | Arquivo | Quando usar |
 |---|---|---|
-| `ResendMailProvider` | `src/lib/mail/resend-mail-provider.ts` | Produção (requer `RESEND_API_KEY`) |
-| `FakeMailProvider` | `src/lib/mail/fake-mail-provider.ts` | Testes unitários |
+| `ResendMailProvider` | `apps/api/src/lib/mail/resend-mail-provider.ts` | Produção (requer `RESEND_API_KEY`) |
+| `FakeMailProvider` | `apps/api/src/lib/mail/fake-mail-provider.ts` | Testes unitários |
 
 O `FakeMailProvider` acumula emails em `public sent: SentEmail[]` — útil para assertions:
 

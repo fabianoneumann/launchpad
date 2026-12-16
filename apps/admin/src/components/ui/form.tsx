@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Slot } from 'radix-ui'
-import { Label as LabelPrimitive } from 'radix-ui'
+import type { Label as LabelPrimitive } from 'radix-ui'
 import {
   Controller,
   FormProvider,

@@ -6,4 +6,6 @@ export default defineConfig({
   clean: true,
   outDir: 'build',
   sourcemap: true,
+  // The workspace package ships TypeScript source: bundle it, so the build runs without the workspace.
+  noExternal: ['@launchpad/shared-types'],
 })

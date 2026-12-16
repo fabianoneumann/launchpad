@@ -11,10 +11,10 @@ build/
 playwright-report/
 test-results/
 
-# Environment
+# Environment: only .env.example goes to git, with no real value
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Logs
 *.log
@@ -39,3 +39,7 @@ design/references/
 # Cursor / Agents (gerados localmente)
 skills-lock.json
 .claude/settings.local.json
+
+# Python (as travas e os scripts do CI)
+__pycache__/
+*.pyc

@@ -20,7 +20,7 @@ plugins: [react()],
 env: { NEXT_PUBLIC_API_URL: 'http://localhost:3333' }
 ```
 
-Mocks em `src/mocks/handlers.ts` e `src/mocks/node.ts` — padrão MSW v2.
+Mocks em `apps/admin/src/mocks/handlers.ts` e `apps/admin/src/mocks/node.ts` — padrão MSW v2.
 
 ---
 

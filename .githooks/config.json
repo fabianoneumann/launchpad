@@ -1,0 +1,7 @@
+{
+  "base": "main",
+  "log": "knowledge/log.md",
+  "formatador": ["pnpm", "exec", "prettier", "--stdin-filepath", "{arquivo}"],
+  "extensoes": [".ts", ".tsx", ".js", ".mjs", ".json", ".css"],
+  "comando_formatar": "pnpm exec prettier --write <arquivo>"
+}

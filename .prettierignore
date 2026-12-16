@@ -4,3 +4,5 @@ build
 src/generated
 pnpm-lock.yaml
 **/routeTree.gen.ts
+onboarding/diagramas/elk.bundled.js
+knowledge/.obsidian

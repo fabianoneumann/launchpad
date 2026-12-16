@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { configure, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createRoute } from '@tanstack/react-router'
@@ -16,6 +16,9 @@ import { listMemory, setReturnFocus, takeReturnFocus } from '../lib/list-memory'
 const { UsersPage } = await import('./UsersPage')
 
 const API_BASE = 'http://localhost:3333'
+
+// The first render of a file pays for the lazy imports: give the async queries room.
+configure({ asyncUtilTimeout: 5000 })
 
 const alice = {
   id: 'user-1',

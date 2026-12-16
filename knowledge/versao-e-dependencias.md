@@ -7,7 +7,7 @@ Como se corta uma versão e como se trata a atualização de dependência. **Ler
 - **Instala-se a versão, nunca a branch.** A versão é a tag anotada `vX.Y.Z` num commit do `main`, cortada quando vai ser instalada. Não há branch de release: a correção vai na versão seguinte.
 - **Quem corta é o agente, quando as portas passam:** o CI verde no commit, a bateria inteira (`pnpm test:e2e`) rodada nele, e as notas conferidas na prévia. A pessoa não precisa liberar a tag; ela lê as notas.
 - **Uma versão não se move.** A regra de tag do GitHub (ruleset `tags-imutaveis`, nas tags `v*`) recusa mover e apagar a tag. Criar segue livre. Sem a regra (o plano do GitHub não a oferece), vale esta linha: a tag publicada não se move nem se apaga; o erro se corrige com a versão seguinte.
-- **O E2E:** o smoke roda em todo PR (`pnpm build`), e a bateria inteira antes de cada versão. Os tetos de partida são de 3 minutos para o CI do PR e de 10 para a bateria; o que passar disso se revê antes de subir o teto.
+- **O E2E:** o smoke roda em todo PR (`pnpm build`), e a bateria inteira antes de cada versão. Os tetos de partida são de 8 minutos para o CI do PR (monorepo com dois apps) e de 10 para a bateria; o que passar disso se revê antes de subir o teto.
 - **O teste de tela espera a resposta antes de ler o dado.** O teste que confere no banco (ou em outra fonte) o efeito de uma ação na tela espera primeiro um sinal que só a resposta produz (a mensagem de sucesso, o item novo na lista); sem sinal na tela, a leitura se repete até um prazo, em vez de ler uma vez logo depois do clique. Ler antes de a gravação terminar dá o teste que falha às vezes, até rodando sozinho.
 
 **O passo a passo:**

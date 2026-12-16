@@ -2,12 +2,12 @@
 name: Defeito
 about: Algo já entregue que não faz o que deveria.
 title: ""
-labels: ["defeito"]
+labels: ["bug"]
 ---
 
 <!-- Os comentários do modelo são instrução: apagar todos ao abrir. Título: só a frase, sem prefixo.
      Antes de abrir: conferir que a causa é do sistema, e não da dependência externa ou do ambiente; buscar o mesmo defeito nas issues abertas e nas fechadas.
-     Na lateral (knowledge/metadados.md): a prioridade (urgente numa versão instalada; o defeito só no main entra na milestone aberta, porque a próxima versão nasce dele) e o "blocked by". -->
+     Na lateral (knowledge/metadados.md): a milestone e a posição nela (no topo, se o defeito está numa versão instalada; o defeito só no main entra na milestone aberta, porque a próxima versão nasce dele) e o "blocked by". -->
 
 ## O que acontece
 

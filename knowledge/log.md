@@ -27,3 +27,7 @@ Dois revisores que não fizeram o trabalho leram o branch, um o texto e outro o 
 ## [2026-12-16] setup | o primeiro CI no GitHub e as travas ao vivo
 
 O primeiro run do CI passou em 54 segundos, e o teto desceu de 8 para 4 minutos. As travas foram provadas contra o repositório de verdade: o hook do agente recusou o PR com `--fill`, com o modelo vazio e encadeado ao push, deixou passar o PR com o modelo preenchido e recusou o merge com um check vermelho; o `pre-commit` recusou um arquivo fora do formato e uma entrada no meio do log. Doze caminhos que a base citava a partir da pasta de um app passaram a ser citados a partir da raiz; restam sete avisos, de exemplos e de arquivos que a base cita e não existem.
+
+## [2026-12-16] decisao | sem rótulo novo: o defeito usa o `bug`, e a prioridade é a ordem na milestone
+
+O processo deixou de pedir os rótulos `defeito` e `prioridade:*`. O defeito usa o `bug`, que todo repositório do GitHub já tem; a prioridade passa a ser a posição da issue dentro da milestone, pela mesma matriz de Eisenhower. Motivo: num projeto próprio, a lista de prioridades em rótulo custa mais do que entrega, e o aluno não precisa criar nada depois de copiar o modelo.

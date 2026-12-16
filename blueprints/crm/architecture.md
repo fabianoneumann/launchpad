@@ -44,7 +44,7 @@ sequenceDiagram
   end
 ```
 
-Os tempos (a janela de espera, a pausa entre mensagens, quantas falas o agente lê) são configuração. Um ponto de partida que funcionou para o autor: 45 s de janela, 7 s de pausa, as últimas 7 falas.
+Os tempos (a janela de espera, a pausa entre mensagens, quantas falas o agente lê) são configuração. Um ponto de partida: 45 s de janela, 7 s de pausa e as últimas 30 falas da conversa. Quantas falas o agente lê é o número que mais se mexe: começa em 30 e tende a subir com o uso.
 
 ## O modelo de dados
 

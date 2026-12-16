@@ -7,7 +7,7 @@ labels: []
 
 <!-- Os comentários do modelo são instrução: apagar todos ao abrir. Seção sem conteúdo real se apaga, nunca se preenche para completar.
      Título: só a frase, sem prefixo. Antes de abrir: buscar a mesma ideia nas issues abertas e nas fechadas.
-     Na lateral, ao abrir (knowledge/metadados.md): a prioridade pela matriz de Eisenhower (urgente: prazo externo próximo ou defeito numa versão instalada; alta: é o último bloqueio aberto de outra; média: numa milestone aberta; baixa: sem milestone), a milestone e o "blocked by" das issues que bloqueiam esta. -->
+     Na lateral, ao abrir (knowledge/metadados.md): a milestone e a posição nela, pela matriz de Eisenhower (urgente, no topo: prazo externo próximo ou defeito numa versão instalada; alta, em seguida: é o último bloqueio aberto de outra; média: numa milestone aberta; baixa: sem milestone), e o "blocked by" das issues que bloqueiam esta. -->
 
 ## Objetivo
 

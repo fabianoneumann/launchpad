@@ -42,6 +42,16 @@ class SQL(unittest.TestCase):
             ("-- destrutiva: apaga dados | TODO\n" + DROP, True, False),
             ("-- destrutiva: apaga dados\n" + DROP, True, False),
             ("\n" + DECLARACAO + DROP, True, True),
+            ("-- destrutiva: x | y\n" + DROP, True, False),
+            ("-- destrutiva: linhas com idade < 18 e tipo a|b | o backup de antes, conferido\n" + DROP, True, True),
+            # o cabeçalho que o Prisma escreve: a declaração vai acima dele
+            (DECLARACAO + "/*\n  Warnings:\n  - You are about to drop the column.\n*/\n" + DROP, True, True),
+            ("/*\n  Warnings:\n  - You are about to drop the column.\n*/\n" + DECLARACAO + DROP, True, False),
+            ("WITH x AS (SELECT 1) DELETE FROM t;", True, False),
+            ("WITH x AS (SELECT 1) DELETE FROM t WHERE id IN (SELECT 1);", False, False),
+            ("ALTER TABLE t DROP identity;", True, False),
+            ("ALTER TABLE t ALTER COLUMN x DROP IDENTITY IF EXISTS;", False, False),
+            ("DROP MATERIALIZED VIEW v;", True, False),
             # o que a trava deixa para a leitura do SQL
             ("ALTER TABLE t ALTER COLUMN x DROP NOT NULL, ALTER y DROP DEFAULT;", False, False),
             ("ALTER TABLE t DROP CONSTRAINT c, ALTER x TYPE bigint;", False, False),
@@ -148,7 +158,14 @@ class Historico(unittest.TestCase):
         velha.parent.mkdir()
         velha.write_text("SELECT 1;", encoding="utf-8")
         self.commit()
-        self.conferir(1, "ordena antes")
+        # no push ao main, a pasta já entrou: avisa e não manda renomear; na máquina e no PR, recusa
+        self.conferir(0, "::warning::")
+        r = self.rodar(["--base", self.base], env=dict(os.environ, PYTHONUTF8="1"))
+        self.assertEqual(r.returncode, 1, (r.stdout, r.stderr))
+        self.assertIn("ordena antes", r.stdout)
+        velha.parent.rename(velha.parent.with_name("ajuste"))
+        self.commit()
+        self.conferir(1, "fora do padrão")  # a pasta sem a data ordenaria depois de todas, para sempre
 
     def test_o_pr_com_a_base_que_andou(self):
         self.git("checkout", "-qb", "pr")

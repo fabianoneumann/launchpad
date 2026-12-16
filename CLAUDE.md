@@ -42,10 +42,9 @@ pnpm --filter admin test:e2e      # Playwright — zera o banco do DATABASE_URL 
 ```bash
 pnpm --filter api db:draft --name <nome>   # Cria a migration SEM aplicar: ler o SQL inteiro antes
 pnpm --filter api db:migrate               # Aplica as pendentes no banco de desenvolvimento
-pnpm --filter api db:check                 # Confere que o banco migrado e o schema dizem a mesma coisa
 ```
 
-**Toda mudança de schema segue `knowledge/migracoes.md`:** a migration nasce sem aplicar e se lê antes; renomear campo gera `DROP` e `ADD` (o dado se perde), então se troca por `RENAME` no arquivo; migration que já entrou no `main` não se edita; a que remove dado leva a declaração na primeira linha. O `db:push` não gera migration e fica fora do caminho: só em banco descartável.
+**Toda mudança de schema segue `knowledge/migracoes.md`:** a migration nasce sem aplicar e se lê antes (renomear campo gera `DROP` e `ADD`, e o dado se perde); a que já entrou no `main` não se edita. O `db:push` fica fora do caminho.
 
 > Referência completa (watch, coverage, e2e:ui, studio, etc.): `knowledge/commands/reference.md`
 

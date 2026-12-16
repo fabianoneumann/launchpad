@@ -35,7 +35,7 @@ O Prisma Migrate gera a migração comparando o schema com o banco, e não sabe 
 
 ## A declaração da migração que remove dado
 
-A migração que remove dado de propósito diz isso na **primeira linha** do arquivo: `-- destrutiva: <o que se perde> | <como se recupera>`. Uma por arquivo, com texto de verdade. O PR aponta o arquivo e mostra o teste com dado.
+A migração que remove dado de propósito diz isso na **primeira linha** do arquivo: `-- destrutiva: <o que se perde> | <como se recupera>`. Uma por arquivo, acima do bloco `Warnings` que o Prisma escreve, com pelo menos oito letras em cada parte; se ela é verdadeira, quem confere é a revisão. O PR aponta o arquivo e mostra o teste com dado.
 
 ## Expandir e contrair, quando há o que proteger
 
@@ -55,7 +55,7 @@ Numa instalação pequena, uma janela de manutenção combinada, com o backup co
 
 ## O que o CI cobra, e o que nunca se faz
 
-- **O CI** (`knowledge/travas.md`): a migração que já entrou no `main` não muda, não some e não troca de nome; a nova é uma pasta nova, que ordena depois das publicadas; a que remove dado traz a declaração; as migrações sobem do zero num banco descartável; e o schema não muda sem migração. Na máquina, antes do PR: `python .github/scripts/conferir_migracoes.py --base origin/main`.
+- **O CI** (`knowledge/travas.md`): a migração que já entrou no `main` não muda, não some e não troca de nome; a nova é uma pasta nova, que ordena depois das publicadas (no PR; se outra migração entrou no `main` depois do último push do PR, atualize a branch antes do merge, porque depois de entrar o CI só avisa); a que remove dado traz a declaração; as migrações sobem do zero num banco descartável; e o schema não muda sem migração. Na máquina, antes do PR: `python .github/scripts/conferir_migracoes.py --base origin/main`.
 - **Nunca editar, apagar ou renomear** uma migração que já entrou no `main` ou foi aplicada num banco de outra pessoa. O erro se corrige numa migração nova.
 - **O `db:push`** sincroniza o banco sem gerar migração. Serve a um protótipo, num banco separado e descartável; no banco de sempre, ele cria a divergência que depois pede um reset.
 - **O `prisma migrate reset` apaga o banco inteiro.** Rodado por agente, o Prisma recusa e pede o consentimento explícito da pessoa para aquela execução. O agente para, diz o que seria apagado e em qual banco, e espera; não escreve consentimento em arquivo nem reaproveita um antigo.

@@ -6,14 +6,16 @@
 ERRO (código 1):
 - a migração que já estava na base e mudou, sumiu ou trocou de nome: o que foi publicado não se edita, corrige-se
   numa migração nova;
-- o arquivo novo que não é `<pasta nova>/migration.sql`, e a pasta nova que ordena antes de uma já publicada (o
-  Prisma aplica pela ordem do nome: o banco que já existe e o banco criado do zero rodariam em ordens diferentes);
+- o arquivo novo que não é `<AAAAMMDDHHMMSS>_<nome>/migration.sql`, e, no PR, a pasta nova que ordena antes de uma
+  já publicada (o Prisma aplica pela ordem do nome: o banco que já existe e o banco criado do zero rodariam em
+  ordens diferentes). No push ao main isso é só aviso: a pasta que já entrou não pode mais trocar de nome. O PR que
+  não foi atualizado com a base depois de outra migração entrar escapa; quem pega é o aviso;
 - a migração nova que remove dado direto (`DROP TABLE`, `DROP SCHEMA`, `TRUNCATE`, `ALTER TABLE ... DROP` de coluna,
   `DELETE` sem `WHERE`) sem a declaração na primeira linha: `-- destrutiva: <o que se perde> | <como se recupera>`;
 - a falta do `migration_lock.toml`.
 Não confere, e fica para quem lê o SQL (`knowledge/migracoes.md`): a troca de tipo, o `SET NOT NULL`, o `RENAME`,
-o índice, a restrição, o `UPDATE` em massa, o `DELETE` com `WHERE` que pega tudo, e o SQL dentro de função ou de
-`EXECUTE`. A declaração diz que alguém olhou; se ela é verdadeira, quem confere é a revisão.
+o índice, a restrição, o `UPDATE` em massa, o `DELETE` com `WHERE` que pega tudo, o `DROP` de visão, de tipo e de
+sequência, e o SQL dentro de função ou de `EXECUTE`. A declaração diz que alguém olhou; se ela é verdadeira, quem confere é a revisão.
 O histórico se compara pela árvore do git (caminho, modo e conteúdo), e não pelo diff: pega a edição, a exclusão e a
 troca de nome sem depender da heurística de similaridade. No PR, a base é o primeiro pai do commit de merge que o
 `actions/checkout` testa; no push, o `before` do evento, que cobre o push de vários commits. Pede `fetch-depth: 0`.
@@ -34,6 +36,8 @@ LOCK = PASTA + "migration_lock.toml"
 ZERO = "0" * 40
 MARCA = "-- destrutiva:"
 VAZIOS = {"", "todo", "...", "?", "a definir"}
+MINIMO = 8  # letras em cada parte da declaração: menos que isso não diz o que se perde nem como se recupera
+NOME_DA_PASTA = re.compile(r"\d{14}_\w+")  # a data e a hora que o Prisma põe, e o nome
 
 
 def git(*args: str) -> bytes:
@@ -117,15 +121,18 @@ def instrucoes(sql: str):
 def riscos(sql: str):
     """As remoções diretas de dado. O resto do risco é da leitura do SQL, e não desta trava."""
     for s in instrucoes(sql):
-        if re.match(r"^(DROP (TABLE|SCHEMA)|TRUNCATE)\b", s):
-            yield " ".join(s.split()[:2]) if s.startswith("DROP") else "TRUNCATE"
-        if s.startswith("ALTER TABLE ") and re.search(
-            r"\bDROP (?!CONSTRAINT\b|DEFAULT\b|EXPRESSION\b|IDENTITY\b|NOT NULL\b)", s
-        ):
-            yield "DROP de coluna"
-        if s.startswith("DELETE FROM "):
+        if m := re.match(r"^(DROP (?:MATERIALIZED VIEW|FOREIGN TABLE|TABLE|SCHEMA|OWNED)|TRUNCATE)\b", s):
+            yield m.group(1)
+        # Cada ação do ALTER TABLE, separada por vírgula: o DROP que vem depois de ALTER [COLUMN] <nome> tira um
+        # atributo (DEFAULT, NOT NULL, IDENTITY); o que abre a ação tira a coluna, tenha ela o nome que tiver.
+        if s.startswith("ALTER TABLE "):
+            for acao in s[len("ALTER TABLE "):].split(" , "):
+                d = re.search(r"\bDROP (?!CONSTRAINT\b)", acao)
+                if d and not re.search(r"\bALTER\b", acao[:d.start()]):
+                    yield "DROP de coluna"
+        if m := re.search(r"(?:^|\) )DELETE FROM ", s):  # no começo, ou depois do WITH (...)
             nivel = 0
-            for t in s.split():
+            for t in s[m.start():].lstrip(") ").split():
                 nivel += (t == "(") - (t == ")")
                 if not nivel and t == "WHERE":
                     break
@@ -138,11 +145,15 @@ def declarado(sql: str) -> bool:
     linha = sql.lstrip().partition("\n")[0].strip()
     if not linha.startswith(MARCA):
         return False
-    partes = linha.removeprefix(MARCA).split("|")
-    return len(partes) == 2 and all(p.strip().lower() not in VAZIOS and "<" not in p for p in partes)
+    partes = [p.strip() for p in linha.removeprefix(MARCA).split("|", 1)]
+    return len(partes) == 2 and all(
+        len(p) >= MINIMO and p.lower() not in VAZIOS and not (p.startswith("<") and p.endswith(">")) for p in partes
+    )
 
 
-def erros(base: str | None, ponta: str):
+def erros(base: str | None, ponta: str, avisos: list[str] | None = None, publicado: bool = False):
+    """Os erros, um por linha. `publicado` (o push ao main): a ordem das pastas vira aviso, porque a pasta que já
+    entrou não pode mais trocar de nome."""
     antes, depois = arvore(base), arvore(ponta)
     if LOCK not in depois:
         yield f"{LOCK} não está no repositório: ele diz ao Prisma qual é o banco das migrações"
@@ -156,31 +167,39 @@ def erros(base: str | None, ponta: str):
         modo, oid = depois[caminho]
         resto = caminho[len(PASTA):]
         pasta = resto.split("/")[0]
-        if modo != b"100644" or not re.fullmatch(r"[^/]+/migration\.sql", resto) or pasta in publicadas:
-            yield f"{caminho} está fora do padrão: a migração nova é uma pasta nova com um migration.sql"
+        if (modo != b"100644" or not re.fullmatch(r"[^/]+/migration\.sql", resto) or pasta in publicadas
+                or not NOME_DA_PASTA.fullmatch(pasta)):
+            yield (f"{caminho} está fora do padrão: a migração nova é uma pasta nova, <AAAAMMDDHHMMSS>_<nome>, "
+                   "com um migration.sql")
             continue
-        if pasta < ultima:
+        if pasta < ultima and publicado:
+            if avisos is not None:
+                avisos.append(f"{caminho} entrou no main ordenando antes de {ultima}. Não renomeie: ela já está "
+                              "publicada. O banco criado do zero a aplica antes, e o que já existia, depois; confira "
+                              "se as duas ordens dão o mesmo banco")
+        elif pasta < ultima:
             yield (f"{caminho} ordena antes de {ultima}, que já está publicada. Renomeie a pasta com a data e a "
-                   "hora de agora: o Prisma aplica pela ordem do nome")
+                   "hora de agora, antes do merge: o Prisma aplica pela ordem do nome")
         sql = git("cat-file", "blob", oid).decode("utf-8-sig")
         achados = sorted(set(riscos(sql)))
         if achados and not declarado(sql):
             yield (f"{caminho} remove dado ({', '.join(achados)}) sem a declaração. Se a remoção é a intenção, "
-                   f"a primeira linha do arquivo diz '{MARCA} <o que se perde> | <como se recupera>', com texto "
-                   "de verdade; se era para renomear, troque por RENAME (knowledge/migracoes.md)")
+                   f"a primeira linha do arquivo, acima de qualquer comentário, diz '{MARCA} <o que se perde> | "
+                   f"<como se recupera>', com pelo menos {MINIMO} letras em cada parte; se era para renomear, "
+                   "troque por RENAME (knowledge/migracoes.md)")
 
 
-def revisoes(argv: list[str]) -> tuple[str | None, str] | None:
-    """(base, ponta) a comparar; None quando não há contra o que comparar (a execução manual)."""
+def revisoes(argv: list[str]) -> tuple[str | None, str, bool] | None:
+    """(base, ponta, já publicado?) a comparar; None quando não há contra o que comparar (a execução manual)."""
     if "--base" in argv:
         ponta = git("rev-parse", "HEAD").decode().strip()
-        return git("merge-base", argv[argv.index("--base") + 1], ponta).decode().strip(), ponta
+        return git("merge-base", argv[argv.index("--base") + 1], ponta).decode().strip(), ponta, False
     evento = os.environ["GITHUB_EVENT_NAME"]
     if evento == "workflow_dispatch":
         return None
     dados = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
     ponta = os.environ["GITHUB_SHA"]
-    return intervalo(evento, dados, ponta), ponta
+    return intervalo(evento, dados, ponta), ponta, evento == "push"
 
 
 def main(argv: list[str]) -> int:
@@ -189,11 +208,15 @@ def main(argv: list[str]) -> int:
         if par is None:
             print("::warning::Execução manual: o histórico das migrações não foi conferido (não há base de comparação).")
             return 0
-        problemas = list(erros(*par))
+        base, ponta, publicado = par
+        avisos: list[str] = []
+        problemas = list(erros(base, ponta, avisos, publicado))
     except (KeyError, IndexError, OSError, ValueError, subprocess.CalledProcessError) as exc:
-        print(f"ERRO: não deu para conferir as migrações ({exc}). No CI, confira o fetch-depth: 0 do checkout; "
-              "na máquina, passe --base <revisão>.")
+        print(f"ERRO: não deu para conferir as migrações ({exc}). No CI, confira o fetch-depth: 0 do checkout "
+              "(depois de um push forçado, o commit anterior pode não existir mais); na máquina, passe --base <revisão>.")
         return 1
+    for aviso in avisos:
+        print(f"::warning::{aviso}")
     for problema in problemas:
         print(f"ERRO: {problema}")
     print(f"{len(problemas)} ERRO")

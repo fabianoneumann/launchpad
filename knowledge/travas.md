@@ -40,6 +40,8 @@ O pedido de permissão do próprio Claude Code (o comando que a pessoa não libe
 | O formato | o `pre-commit` | o arquivo fora do padrão, na versão do índice, que é a que vai no commit. Não reescreve nada, porque quem preparou só parte de um arquivo perderia o resto |
 | O log em ordem | o `pre-commit` e o CI | o cabeçalho partido, a entrada fora do formato e a data que não existe; no `pre-commit`, também a entrada que não vai no fim (as que já estavam no `HEAD` continuam no começo, na mesma ordem). A ordem das datas não se confere: com o `merge=union`, duas branches que escrevem no fim juntam as entradas na ordem do merge, e o commit de merge fica de fora |
 | O roteador e a base sem deriva | o CI (`.github/scripts/conferir_base.py`) | o caminho ou o comando do `CLAUDE.md` que não existe, o passo do CI que o `CLAUDE.md` não lista, a página do `index.md` que não existe; só avisa a página órfã e o código que a base cita e saiu |
+| O histórico das migrações | o CI (`.github/scripts/conferir_migracoes.py`) | a migração que já estava no `main` e mudou, sumiu ou trocou de nome; a pasta nova que ordena antes de uma publicada (recusa no PR e só avisa no push ao `main`, onde ela não pode mais trocar de nome); a migração nova que remove dado (`DROP TABLE`, `DROP` de coluna, `TRUNCATE`, `DELETE` sem `WHERE`) sem a declaração `-- destrutiva:` na primeira linha. A troca de tipo, o `NOT NULL` e o `RENAME` ficam para a leitura do SQL (`migracoes.md`) |
+| As migrações do zero e o schema | o CI, num PostgreSQL descartável do job | a migração que não aplica num banco limpo, e o `schema.prisma` que mudou sem migração (`db:check`, código 2); um passo de controle planta um modelo sem migração e exige o código 2 |
 | A base atrás | o `pre-push` | só avisa, e o push segue; quem recusa o PR atrasado é o hook do agente |
 | Nunca ler credencial | o `deny` do `.claude/settings.json` | o `.env`, o `.env.local` e o `.env.production` pela ferramenta Read e pelos comandos de leitura que o Claude Code reconhece; o `.env.example` segue legível. Um `.env.*` no `deny` negaria também o `.env.example`, porque o `deny` vence qualquer `allow`: outra variante entra pelo nome |
 | Não pular os hooks | o `deny` | o `--no-verify`, o `git commit -n` no começo das flags, o `git config --unset core.hooksPath` e o `git -c core.hooksPath` |
@@ -58,6 +60,7 @@ O pedido de permissão do próprio Claude Code (o comando que a pessoa não libe
 - **Sem Python 3.9 ou mais novo no PATH,** o hook e os hooks do git avisam e deixam passar. A trava real fica no CI.
 - **As travas do `.claude/` valem para o agente no Claude Code.** As pessoas e os outros agentes têm os hooks do git e o CI.
 - **Sem os hooks do git ligados,** o formato e o log só se conferem no CI. O hook do agente avisa a cada commit.
+- **A trava das migrações lê o SQL como texto.** Ela conhece comentário, texto entre aspas e `$$`, mas não o SQL montado dentro de função ou de `EXECUTE`, nem o `DELETE` com um `WHERE` que pega tudo; e a declaração prova que alguém olhou, e não que ela é verdadeira. O teste com dado e a revisão continuam sendo de quem faz a migração.
 - **A regra de tag do GitHub** pode pedir um plano pago em repositório privado; sem ela, a tag fica protegida só pela regra escrita (`versao-e-dependencias.md`).
 
 ## Quem não quiser

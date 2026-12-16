@@ -450,6 +450,7 @@ app.register([nome]Routes)
 2. **Se o módulo tem novo modelo Prisma:**
    - Atualizar `prisma/schema.prisma`
    - Rodar `pnpm --filter @launchpad/api db:generate` (regenera o cliente Prisma)
+   - Rodar `pnpm --filter @launchpad/api db:draft --name <nome>` (cria a migration sem aplicar) e ler o SQL inteiro, pelo `knowledge/migracoes.md`
    - Rodar `pnpm --filter @launchpad/api db:migrate` (aplica a migration)
 
 3. **Verificar** que nenhum arquivo de produção tem `console.log`.

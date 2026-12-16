@@ -12,6 +12,7 @@ Antes de implementar qualquer feature, leia os arquivos relevantes para a tarefa
 | [plano.md](plano.md) | Os arcos da base e a ordem sugerida | Ao abrir uma milestone ou decidir o que vem depois |
 | [metadados.md](metadados.md) | Prioridade, milestone, "blocked by" e a busca do que pegar agora | Ao abrir uma issue |
 | [travas.md](travas.md) | O que cada trava recusa e por quê | Quando uma trava recusar um comando, ou ao mudar o CI ou um hook |
+| [migracoes.md](migracoes.md) | O caminho de toda mudança de schema, o que perguntar ao SQL, a declaração da migração que remove dado e o que o CI cobra | Ao mudar o `schema.prisma`, criar ou revisar uma migração, ou instalar uma versão que traz migração |
 | [versao-e-dependencias.md](versao-e-dependencias.md) | A tag, as portas da versão e o Dependabot | Ao cortar uma versão ou receber um PR do Dependabot |
 | [log.md](log.md) | O que aconteceu e quando | Para saber o histórico recente |
 | [decisions/000-modelo.md](decisions/000-modelo.md) | O modelo de ADR | Ao registrar uma decisão |

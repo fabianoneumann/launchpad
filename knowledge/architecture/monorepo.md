@@ -57,7 +57,8 @@ pnpm --filter api test:e2e        # E2E API (Vitest + Supertest)
 pnpm --filter admin test:e2e      # E2E Admin (Playwright)
 pnpm --filter web test            # unitários Web (Vitest)
 pnpm --filter web test:e2e        # E2E Web (Playwright)
-pnpm --filter api db:migrate      # criar e aplicar migration
-pnpm --filter api db:push         # sync schema sem migration
+pnpm --filter api db:draft --name <nome>   # criar a migration sem aplicar (knowledge/migracoes.md)
+pnpm --filter api db:migrate      # aplicar as pendentes no banco de desenvolvimento
+pnpm --filter api db:check        # o banco migrado contra o schema
 pnpm --filter api db:studio       # Prisma Studio UI
 ```

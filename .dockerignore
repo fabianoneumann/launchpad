@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/dist
+**/build
+**/.env
+**/.env.*
+!**/.env.example
+**/playwright-report
+**/test-results
+**/coverage
+**/.turbo
+knowledge
+onboarding
+blueprints

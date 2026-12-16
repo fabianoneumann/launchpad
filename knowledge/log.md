@@ -11,3 +11,11 @@ O Launchpad já tinha o código (a `api`, o `admin`) e a base em `knowledge/` (a
 ## [2026-12-16] setup | as plantas nascem: blueprints/, com a do CRM em rascunho
 
 A pasta `blueprints/` traz as soluções que se constroem em cima da base, sem o código: a arquitetura, as decisões que ficam com quem implementa e as specs em ordem. A primeira é a do CRM de atendimento, com a arquitetura, três decisões e a spec 001 detalhada.
+
+## [2026-12-16] setup | as dependências em dia: de 253 avisos de segurança (7 críticos) a zero
+
+O `pnpm audit` saiu de 253 avisos para nenhum. Quase tudo se resolveu com a atualização dentro da faixa de cada pacote; dois pacotes subiram de versão maior por causa de aviso (`@fastify/jwt` 10 e `@fastify/swagger-ui` 6), e dois transitivos entraram em `pnpm.overrides` (`effect` e `esbuild`). O pnpm fixado passou de 9.0.0 para 9.15.9: o 9.0.0 não ligava o binário do esbuild na instalação. As versões maiores sem aviso de segurança (Vite, TypeScript, Vitest, `bcryptjs`, `@tanstack/react-table` e outras) ficaram para uma entrega própria.
+
+## [2026-12-16] setup | a base em contêineres: Dockerfile da api e do admin e o compose da raiz
+
+Cada app ganhou o seu `Dockerfile`, com a raiz do repositório como contexto, e a raiz ganhou o `compose.yaml` com o banco, a migração, a `api` e o `admin`. A migração é um alvo à parte da imagem da `api` (`migrate`), porque o Prisma CLI é dependência de desenvolvimento e não vai na imagem que serve. O `pnpm test:e2e` da raiz roda só a bateria da `api`; a do `admin` zera o banco e tem comando próprio (`pnpm test:e2e:admin`).

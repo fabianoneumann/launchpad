@@ -11,10 +11,10 @@ build/
 playwright-report/
 test-results/
 
-# Environment
+# Environment: only .env.example goes to git, with no real value
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Logs
 *.log

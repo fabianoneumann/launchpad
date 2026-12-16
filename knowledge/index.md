@@ -1,6 +1,6 @@
 # Knowledge Base — Índice
 
-Base de conhecimento do projeto launchpad. Mantida automaticamente pelo agente.
+Base de conhecimento do projeto launchpad. Mantida pelo agente, com o texto validado pela pessoa.
 Antes de implementar qualquer feature, leia os arquivos relevantes para a tarefa.
 
 ## Processo

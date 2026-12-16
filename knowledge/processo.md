@@ -30,7 +30,7 @@ O modelo está em `.github/ISSUE_TEMPLATE/spec.md`. Os "Requisitos" dizem só o 
 2. **O plano e o aceite:** a pessoa decide aqui, antes de qualquer código.
 3. **Uma branch por issue,** `<issue>-<tema>`, numa worktree. A branch que depende de um PR aberto não se cria: esperar o merge é mais simples que empilhar e refazer a pilha depois do squash.
 4. **Implementar.**
-5. **O `/code-review`** sobre a branch. As correções de uma rodada de revisão entram num commit só. Cada achado diz o que acontece se for ignorado (o defeito que chega a quem usa, a regra que se quebra), para quem decide pesar o custo de corrigir contra o de deixar. No projeto com tela, a revisão olha também três coisas que o teste não pega:
+5. **O `/code-review`** sobre a branch. As correções de uma rodada de revisão entram num commit só. Cada achado diz o que acontece se for ignorado (o defeito que chega a quem usa, a regra que se quebra), para quem decide pesar o custo de corrigir contra o de deixar. Na entrega com tela, a revisão olha também três coisas que o teste não pega:
    - **a interação acessível:** o teclado chega a tudo, a ordem e o indicador do foco se veem, o alvo de toque tem 44 por 44 px, o campo tem rótulo, o controle tem nome e papel, e a tela aguenta o zoom de 200%;
    - **o texto de interface:** o erro diz o que houve, por quê e como resolver; o botão de confirmação leva o verbo da ação ("Excluir pedido", e não "OK");
    - **os tokens do design system:** a cor, o espaço e a letra vêm dos tokens, e não de valor fixo no código; antes de criar um padrão novo, listar os que existem e dizer por que não bastam.

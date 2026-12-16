@@ -4,7 +4,7 @@ Cada coisa que se quer saber de uma issue mora num lugar só: o campo nativo do 
 
 | Dimensão | Onde |
 |---|---|
-| Natureza | o rótulo `defeito`, que o modelo de defeito já põe; o resto não leva rótulo (o Type nativo só existe em organização) |
+| Natureza | o rótulo `defeito`, que o modelo de defeito já põe (os rótulos desta tabela se criam uma vez por repositório: `README.md`, "Depois de criar o seu repositório"); o resto não leva rótulo (o Type nativo só existe em organização) |
 | Prioridade | os rótulos `prioridade:urgente`, `prioridade:alta`, `prioridade:media` e `prioridade:baixa` (o campo nativo só existe em organização), pela matriz de Eisenhower |
 | Bloqueio | o **"blocked by"** nativo do GitHub, que é da issue inteira e é o que a busca enxerga |
 | Prazo | a **milestone** |

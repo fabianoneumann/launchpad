@@ -33,7 +33,8 @@ test.describe('Users page', () => {
 
     await page.goto('/users')
     await expect(page).toHaveURL(/\/users/)
-    await page.getByRole('row', { name: new RegExp(user.email) })
+    await page
+      .getByRole('row', { name: new RegExp(user.email) })
       .getByRole('button', { name: 'Excluir' })
       .click()
     await page.getByRole('button', { name: /^excluir$/i }).click()
@@ -63,10 +64,9 @@ test.describe('Users page', () => {
       data: { email: API_ADMIN_EMAIL, password: API_ADMIN_PASSWORD },
     })
     const { token } = await loginRes.json()
-    const listRes = await request.get(
-      `${API_BASE}/users?search=${encodeURIComponent(email)}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    )
+    const listRes = await request.get(`${API_BASE}/users?search=${encodeURIComponent(email)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
     const { users } = await listRes.json()
     if (users?.[0]?.id) {
       await request.delete(`${API_BASE}/users/${users[0].id}`, {

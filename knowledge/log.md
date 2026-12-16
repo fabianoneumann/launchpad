@@ -19,3 +19,7 @@ O `pnpm audit` saiu de 253 avisos para nenhum. Quase tudo se resolveu com a atua
 ## [2026-12-16] setup | a base em contêineres: Dockerfile da api e do admin e o compose da raiz
 
 Cada app ganhou o seu `Dockerfile`, com a raiz do repositório como contexto, e a raiz ganhou o `compose.yaml` com o banco, a migração, a `api` e o `admin`. A migração é um alvo à parte da imagem da `api` (`migrate`), porque o Prisma CLI é dependência de desenvolvimento e não vai na imagem que serve. O `pnpm test:e2e` da raiz roda só a bateria da `api`; a do `admin` zera o banco e tem comando próprio (`pnpm test:e2e:admin`).
+
+## [2026-12-16] lint | a revisão da reforma: 36 achados, nenhum crítico, aplicados num commit
+
+Dois revisores que não fizeram o trabalho leram o branch, um o texto e outro o código. Do que mudou: os `.pyc` saíram do git; os hooks do git ganharam o bit de execução (sem ele, o Linux e o macOS os ignoram); a bateria do `admin` só zera banco desta máquina; o formato que o `pre-commit` confere passou a ser o mesmo do repositório inteiro; o `conferir_base.py` passou a conferir os comandos `pnpm`; o `README.md` ganhou o passo "Depois de criar o seu repositório" (rótulos, regra da tag, Dependabot); e a planta do CRM corrigiu a regra do nono dígito e deixou de prometer o Instagram sem decisão.

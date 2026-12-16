@@ -113,7 +113,7 @@ class Casos(unittest.TestCase):
             ("tudo certo", "pr-create", f"gh pr create --title 'a; b' --body-file {c['bom']}", {**topo, **remoto()}, "Bash", "passa", None),
             ("powershell", "pr-create", f"& gh pr create --body-file '{c['bom']}' 2>&1", {**topo, **remoto()}, "PowerShell", "passa", None),
             ("sem rede", "pr-create", f"gh pr create --body-file {c['bom']}", {**topo, "git ls-remote": (128, "", "fatal")}, "Bash", "aviso", None),
-            ("outro repo", "pr-create", "gh pr create -R dono/outro --fill", topo, "Bash", "passa", None),
+            ("outro repo", "pr-create", "gh pr create -R dono/outro --fill", topo, "Bash", "aviso", None),
             ("so cita", "pr-create", "echo 'use gh pr create depois'", topo, "Bash", "passa", None),
             ("merge encadeado", "pr-merge", "gh pr merge 12 --squash; git pull", verde, "Bash", "recusa", "encadeado"),
             ("ci vermelho", "pr-merge", "gh pr merge 12 --squash", {"gh pr checks": (1, json.dumps([{"name": "ci", "bucket": "fail"}]), "")}, "Bash", "recusa", "ci_vermelho"),

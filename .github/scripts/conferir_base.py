@@ -114,9 +114,17 @@ def comandos_do_claude(md: str) -> list[str]:
     return [m.group(1).strip() for m in CRASE.finditer(secao(md, "Stack e comandos")) if " " in m.group(1).strip()]
 
 
+SUBCOMANDOS_PNPM = {
+    "add", "audit", "create", "dedupe", "deploy", "dlx", "exec", "i", "import", "init", "install", "link", "list", "ls",
+    "outdated", "prune", "publish", "rebuild", "remove", "rm", "store", "unlink", "up", "update", "upgrade", "why",
+}
+
+
 def conferir_comando(cmd: str, raiz: Path) -> str | None:
     partes = cmd.split()
-    if partes[0] == "npm":
+    if partes[0] == "pnpm" and any(p in {"--filter", "-F", "-C", "--dir"} or p.startswith("--filter=") for p in partes[1:]):
+        return None  # roda no pacote de um app, e não nos scripts da raiz
+    if partes[0] in {"npm", "pnpm"}:
         resto = [p for p in partes[1:] if not p.startswith("-")]  # as flags (--silent, -s) não são o script
         if not resto:
             return None
@@ -125,6 +133,8 @@ def conferir_comando(cmd: str, raiz: Path) -> str | None:
                 return None
             nome = resto[1]
         elif resto[0] in {"test", "start", "stop", "restart"}:  # os atalhos do npm para o script de mesmo nome
+            nome = resto[0]
+        elif partes[0] == "pnpm" and resto[0] not in SUBCOMANDOS_PNPM:  # o pnpm roda o script sem o "run"
             nome = resto[0]
         else:  # install, ci, audit, exec...: subcomando do npm, e não script do projeto
             return None

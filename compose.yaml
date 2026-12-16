@@ -3,6 +3,7 @@
 #   docker compose up --build
 # For day-to-day development, run only the database (apps/api/docker-compose.yml) and `pnpm dev`.
 # The database port is not published: only the api reaches it.
+# POSTGRES_PASSWORD goes inside a connection URL: use only letters, digits, - and _ (no @ / # : ?).
 services:
   db:
     image: postgres:16
@@ -13,7 +14,7 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -38,11 +39,11 @@ services:
       PORT: 3333
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       DATABASE_URL: postgresql://${POSTGRES_USER:-launchpad}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-launchpad}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
-      APP_URL: ${APP_URL:-http://localhost:8080}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:${ADMIN_PORT:-8080}}
+      APP_URL: ${APP_URL:-http://localhost:${ADMIN_PORT:-8080}}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
     ports:
-      - "${API_PORT:-3333}:3333"
+      - '${API_PORT:-3333}:3333'
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -52,9 +53,9 @@ services:
       context: .
       dockerfile: apps/admin/Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3333}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:${API_PORT:-3333}}
     ports:
-      - "${ADMIN_PORT:-8080}:80"
+      - '${ADMIN_PORT:-8080}:80'
     depends_on:
       - api
 

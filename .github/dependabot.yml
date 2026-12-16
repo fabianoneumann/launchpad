@@ -4,7 +4,7 @@
 # - Este arquivo não liga as de segurança: isso é a opção "Dependabot security updates" do repositório.
 # - Sem "groups": um PR por pacote, uma triagem, um commit de squash.
 # - Sem responsável por padrão: quem acompanha o repositório (o dono, que nasce com o watch ligado) já recebe o alerta
-#   e o PR por e-mail. O --responsavel do montar.py acrescenta o assignees, quando a equipe quer um nome.
+#   e o PR por e-mail. Quando a equipe quer um nome, acrescente o campo assignees em cada bloco.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -12,13 +12,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
-    assignees:
-      - fabianoneumann
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
-    assignees:
-      - fabianoneumann

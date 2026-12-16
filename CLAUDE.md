@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projeto
 
-Monorepo Turborepo com três apps:
+Monorepo Turborepo com dois apps e uma pasta reservada:
 - `apps/api` — Fastify 5 + Prisma 7 (backend)
 - `apps/admin` — React 19 + Vite + TanStack Router (painel administrativo)
-- `apps/web` — site público (não scaffoldado — Next.js 16 + App Router para sites com SEO, i18n e ISR; ver patterns em `knowledge/`)
+- `apps/web` — pasta reservada ao site público, ainda vazia (sugestão: Next.js + App Router; ver os patterns com sufixo `-web` em `knowledge/`)
 
 **Gerenciador de pacotes**: pnpm 9. Sempre instale dependências na raiz — nunca dentro dos apps individualmente.
-**Repositório remoto**: `fabianoneumann/launchpad` (o nome da pasta local pode diferir).
+**Repositório do modelo**: `fabianoneumann/launchpad`. O seu, criado a partir dele, tem outro dono e outro nome: troque esta linha.
 
 ## Stack e comandos
 
@@ -34,11 +34,7 @@ pnpm --filter api test:e2e        # E2E (Vitest + Supertest) — requer Docker r
 
 # Admin — Vitest + Playwright
 pnpm --filter admin test          # Vitest (jsdom)
-pnpm --filter admin test:e2e      # Playwright — requer dev server rodando
-
-# Web — Vitest + Playwright
-pnpm --filter web test            # Vitest (jsdom)
-pnpm --filter web test:e2e        # Playwright — requer dev server rodando
+pnpm --filter admin test:e2e      # Playwright — zera o banco do DATABASE_URL antes de rodar
 ```
 
 ### Banco de dados
@@ -48,7 +44,6 @@ pnpm --filter api db:migrate      # Cria e aplica migration
 ```
 
 > Referência completa (watch, coverage, e2e:ui, studio, etc.): `knowledge/commands/reference.md`
-
 
 ## Regras do projeto
 
@@ -74,7 +69,7 @@ Antes de qualquer tarefa de implementação, leia `knowledge/index.md`.
 - Processo (issue, PR, versão): leia `knowledge/processo.md`, `knowledge/metadados.md` e `knowledge/versao-e-dependencias.md`
 - Travas do fluxo (`.claude/hooks/`, `.githooks/`): leia `knowledge/travas.md`
 - Quem chega ao projeto: `onboarding/index.html`, no navegador
-- Plantas do que dá para construir em cima da base: `blueprints/` (quando existir)
+- Plantas do que dá para construir em cima da base: `blueprints/`
 
 ## Manutenção do knowledge/
 
@@ -91,7 +86,7 @@ Antes de qualquer tarefa de implementação, leia `knowledge/index.md`.
 
 **Cascata obrigatória:** ao escrever em qualquer arquivo de `knowledge/`, se o conteúdo adicionado altera o critério de leitura do arquivo, atualizar `knowledge/index.md` na mesma operação.
 
-- Tamanho máximo por arquivo: ~150 linhas. Se ultrapassar, dividir em arquivo mais específico.
+- Arquivo que passa do teto de linhas se divide em um mais específico.
 - Padrão arquitetural da base: ver `knowledge/llm-wiki.md` (índice, schema, operações de lint)
 
 ### Lint — quando fazer
@@ -110,10 +105,7 @@ feat(api): description of the feature
 fix(admin): description of the fix
 chore(design): design adjustment
 ```
-Scope = name of the app (`api`, `admin`, `web`, `design`). References to issues: `closes #N` or `Issue #N` in the description.
-
-### Branches
-Prefixo convencional igual ao do commit: `feat/*`, `fix/*`, `chore/*`.
+Scope = name of the app (`api`, `admin`, `web`, `design`). O `Closes #N` vai no corpo do PR, e o merge por squash o leva ao commit do `main`.
 
 ### Código
 - Prettier: `printWidth=100`, 2 espaços, trailing commas, LF.
@@ -126,7 +118,6 @@ Copie os arquivos de exemplo antes de rodar localmente:
 ```bash
 cp apps/api/.env.example apps/api/.env
 cp apps/admin/.env.example apps/admin/.env
-cp apps/web/.env.example apps/web/.env
 ```
 
 Variáveis críticas da API: `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, `RESEND_API_KEY`, credenciais `R2_*` (Cloudflare R2 para uploads de imagens).

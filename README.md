@@ -62,12 +62,37 @@ Este repositório está marcado como **GitHub Template**. Para criar um novo pro
 
 > Usar "Use this template" cria um repositório independente, sem vínculo de fork com este projeto.
 
+## Depois de criar o seu repositório
+
+O botão "Use this template" copia os arquivos, e não copia os rótulos, as regras nem as opções do repositório. Uma vez, no seu:
+
+```bash
+# 1. Os hooks do git, uma vez por clone
+python .githooks/hooks.py instalar
+
+# 2. Os rótulos que o processo usa (knowledge/metadados.md)
+gh label create defeito --color d73a4a
+gh label create "prioridade:urgente" --color b60205
+gh label create "prioridade:alta" --color d93f0b
+gh label create "prioridade:media" --color fbca04
+gh label create "prioridade:baixa" --color c2e0c6
+gh label create dependencies --color 0366d6
+```
+
+3. **O seu repositório no lugar do modelo:** troque `fabianoneumann/launchpad` pelo seu `dono/repositório` no `CLAUDE.md`, no `onboarding/index.html` e no `knowledge/metadados.md` (a seção "Recebendo atualizações do template", abaixo, continua apontando para o modelo).
+4. **O Dependabot:** nas configurações do repositório, na parte de segurança, ligue os alertas do Dependabot e as atualizações de segurança. O `.github/dependabot.yml` já limita os PRs aos de segurança.
+5. **A tag que não se move:** em Settings → Rules → Rulesets, crie uma regra de tag para `v*` que restrinja atualizar e apagar. Se o seu plano não oferecer a regra, vale a linha escrita em `knowledge/versao-e-dependencias.md`.
+
+Quem chega ao projeto abre o `onboarding/index.html` no navegador. O que dá para construir em cima da base está em [`blueprints/`](./blueprints/README.md).
+
 ## Pré-requisitos
 
 - **Git** — para clonar o repositório
 - **Docker Desktop** — para o banco de dados PostgreSQL em desenvolvimento (deve estar rodando)
-- **Node.js** ≥ 20 — instalado automaticamente pelo agente se não estiver presente
-- **pnpm** ≥ 9 — instalado automaticamente pelo agente (`npm install -g pnpm`)
+- **Node.js** ≥ 22 — instalado automaticamente pelo agente se não estiver presente
+- **pnpm** — na versão do campo `packageManager` do `package.json`, pelo `corepack enable` (vem com o Node)
+- **Python** ≥ 3.9 — as travas do fluxo e os scripts do CI são em Python, só com a biblioteca padrão
+- **GitHub CLI (`gh`)** — o fluxo por issue abre e fecha issue e PR por ele
 - **Conta no Resend** — serviço de e-mail transacional usado no cadastro ([resend.com](https://resend.com))
 
 ## Setup inicial

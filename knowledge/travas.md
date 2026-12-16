@@ -12,7 +12,7 @@ O lembrete que se repete vira código, **na camada mais baixa que resolve:**
 | Os hooks do git (`.githooks/`) | pessoas e agentes | `python .githooks/hooks.py instalar`, uma vez por clone |
 | As permissões e o hook do agente (`.claude/settings.json`) | o agente no Claude Code | com o clone |
 
-Não há plugin nem linha de estado sob o prompt: bastam o hook e o CI.
+As travas são só o hook e o CI: nada mais se instala.
 
 ## A fronteira: a trava recusa e diz o que falta, e nunca pergunta
 
@@ -40,7 +40,7 @@ O pedido de permissão do próprio Claude Code (o comando que a pessoa não libe
 | O formato | o `pre-commit` | o arquivo fora do padrão, na versão do índice, que é a que vai no commit. Não reescreve nada, porque quem preparou só parte de um arquivo perderia o resto |
 | O log em ordem | o `pre-commit` e o CI | o cabeçalho partido, a entrada fora do formato e a data que não existe; no `pre-commit`, também a entrada que não vai no fim (as que já estavam no `HEAD` continuam no começo, na mesma ordem). A ordem das datas não se confere: com o `merge=union`, duas branches que escrevem no fim juntam as entradas na ordem do merge, e o commit de merge fica de fora |
 | O roteador e a base sem deriva | o CI (`.github/scripts/conferir_base.py`) | o caminho ou o comando do `CLAUDE.md` que não existe, o passo do CI que o `CLAUDE.md` não lista, a página do `index.md` que não existe; só avisa a página órfã e o código que a base cita e saiu |
-| A base atrás | o `pre-push` | só avisa, e o push segue; quem recusa o PR atrasado é o hook do agente e o CI |
+| A base atrás | o `pre-push` | só avisa, e o push segue; quem recusa o PR atrasado é o hook do agente |
 | Nunca ler credencial | o `deny` do `.claude/settings.json` | o `.env`, o `.env.local` e o `.env.production` pela ferramenta Read e pelos comandos de leitura que o Claude Code reconhece; o `.env.example` segue legível. Um `.env.*` no `deny` negaria também o `.env.example`, porque o `deny` vence qualquer `allow`: outra variante entra pelo nome |
 | Não pular os hooks | o `deny` | o `--no-verify`, o `git commit -n` no começo das flags, o `git config --unset core.hooksPath` e o `git -c core.hooksPath` |
 

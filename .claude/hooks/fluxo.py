@@ -57,7 +57,9 @@ class Fluxo:
                 "dos outros comandos. O push e o corpo vão em chamadas antes."
             )
         if tem(args, "--repo", "-R"):
-            return "passa", ""  # outro repositório: as regras são deste
+            # Outro repositório: as regras são deste. O aviso existe porque o --repo com este mesmo repositório
+            # também passa por aqui sem conferência.
+            return "aviso", "O comando leva --repo: o hook não conferiu o PR (as regras dele são as deste repositório, sem o --repo)."
         if not self.mesmo_repo(cwd):
             return "passa", ""
         motivo = self.no_merge(args, cwd) if gatilho == "pr-merge" else self.no_pr(args, cwd)

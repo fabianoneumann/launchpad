@@ -8,7 +8,7 @@
 
 ## As alternativas
 
-| Alternativa | Serve quando | Cuidado |
+| Alternativa | Serve quando | Risco |
 |---|---|---|
 | **Só na sua máquina,** com Docker | você está desenvolvendo, ou atende só com o computador ligado | para de atender quando a máquina desliga |
 | **Banco gerenciado + servidor pequeno + estático** | você quer começar sem custo ou perto disso | confira no dia o que o plano gratuito de cada provedor permite: eles mudam, e o do servidor costuma dormir |
@@ -16,7 +16,7 @@
 
 ## O que o autor escolheu
 
-Desenvolver na máquina; depois, banco gerenciado, `admin` em hospedagem estática e um servidor pequeno para a `api` e os canais.
+Desenvolver na máquina; depois, banco gerenciado, `admin` em hospedagem estática e um servidor pequeno para a `api` e os canais. **Por quê:** o custo começa perto de zero, e o banco comum deixa trocar de provedor com um dump.
 
 ## Quando rever
 

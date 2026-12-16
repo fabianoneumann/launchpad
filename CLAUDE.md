@@ -21,7 +21,8 @@ A stack é Node 22+, TypeScript, pnpm 9 e Turborepo; Fastify 5 e Prisma 7 na api
 - `pnpm lint && pnpm typecheck`: o lint.
 - `pnpm test`: os testes.
 - `pnpm build`: o smoke, que roda em todo PR.
-- `pnpm test:e2e`: a bateria da `api`, com o banco no ar (`docker compose up -d` em `apps/api`), antes de cada versão. A do `admin` (`pnpm test:e2e:admin`, Playwright) **zera o banco** do `DATABASE_URL` antes de rodar: só com banco de desenvolvimento.
+- `pnpm --filter api db:deploy && pnpm --filter api db:check`: as migrações, do zero, num banco descartável do CI, e o schema contra o banco migrado.
+- `pnpm test:e2e`: a bateria da `api`, com o banco no ar (`docker compose up -d` em `apps/api`), antes de cada versão. A do `admin` (`pnpm test:e2e:admin`, Playwright) **zera o banco** do `DATABASE_URL` antes de rodar: só com banco de desenvolvimento. Rodada por agente, o Prisma recusa o reset e pede o consentimento da pessoa para aquela execução; o agente para e pede, e nunca reaproveita um consentimento antigo.
 - `python .githooks/hooks.py instalar`: liga os hooks do git neste clone, uma vez por clone.
 
 ## Comandos por app
@@ -39,9 +40,12 @@ pnpm --filter admin test:e2e      # Playwright — zera o banco do DATABASE_URL 
 
 ### Banco de dados
 ```bash
-pnpm --filter api db:push         # Sincroniza schema sem gerar migration (dev rápido)
-pnpm --filter api db:migrate      # Cria e aplica migration
+pnpm --filter api db:draft --name <nome>   # Cria a migration SEM aplicar: ler o SQL inteiro antes
+pnpm --filter api db:migrate               # Aplica as pendentes no banco de desenvolvimento
+pnpm --filter api db:check                 # Confere que o banco migrado e o schema dizem a mesma coisa
 ```
+
+**Toda mudança de schema segue `knowledge/migracoes.md`:** a migration nasce sem aplicar e se lê antes; renomear campo gera `DROP` e `ADD` (o dado se perde), então se troca por `RENAME` no arquivo; migration que já entrou no `main` não se edita; a que remove dado leva a declaração na primeira linha. O `db:push` não gera migration e fica fora do caminho: só em banco descartável.
 
 > Referência completa (watch, coverage, e2e:ui, studio, etc.): `knowledge/commands/reference.md`
 

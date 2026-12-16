@@ -6,7 +6,7 @@ ERRO (código 1):
 - o caminho citado em crase no CLAUDE.md ou no AGENTS.md que não existe;
 - o comando da seção "Stack e comandos" do CLAUDE.md que aponta para o que não existe (o script do package.json, o
   arquivo que o python roda);
-- o passo do CI (o formato, o lint, o smoke, os testes) cujo comando o CLAUDE.md não lista, ou que sumiu ou mudou de
+- o passo do CI (o formato, o lint, as migrações, o smoke, os testes) cujo comando o CLAUDE.md não lista, ou que sumiu ou mudou de
   nome: um dos dois derivou;
 - a falta do knowledge/index.md, e a página dele que não existe.
 AVISO (código 0):
@@ -40,7 +40,7 @@ FORA_DO_GIT = {".env", ".env.local", ".env.production", ".claude/settings.local.
 PASTAS = {"knowledge", "onboarding", "docs", ".github", ".claude", ".githooks", "src", "app", "test", "tests",
           "spike", "scripts"}
 PULAR = {".git", "node_modules", ".venv", "__pycache__", "dist"}
-PASSOS_DO_CI = ("O formato", "O lint", "O smoke", "Os testes")
+PASSOS_DO_CI = ("O formato", "O lint", "As migrações", "O smoke", "Os testes")
 
 
 def texto(arq: Path) -> str:

@@ -24,6 +24,7 @@ O conhecimento fica em `knowledge/` (entrada: `knowledge/index.md`), e as decis�
 - `npm install`: instala.
 - `npm run format:check`: confere o formato.
 - `npm run typecheck`: o lint.
+- `npm run db:deploy`: as migrações.
 - `npm run smoke`: o smoke.
 - `npm test`: os testes.
 - `npm --silent audit`: as dependências com alerta.
@@ -40,6 +41,8 @@ CI = """jobs:
         run: "npm run format:check"
       - name: O lint
         run: npm run typecheck  # o lint da stack
+      - name: As migrações
+        run: "npm run db:deploy"
       - name: O smoke
         run: "npm run smoke"
       - name: Os testes
@@ -55,7 +58,7 @@ class ConferirBase(unittest.TestCase):
         self.escrever("AGENTS.md", "Leia o `CLAUDE.md` e o `knowledge/index.md`.\n")
         self.escrever(".github/workflows/ci.yml", CI)
         self.escrever(".githooks/hooks.py", "")
-        self.escrever("package.json", json.dumps({"scripts": {"format:check": "x", "typecheck": "t", "smoke": "s", "test": "y"}}))
+        self.escrever("package.json", json.dumps({"scripts": {"format:check": "x", "typecheck": "t", "db:deploy": "d", "smoke": "s", "test": "y"}}))
         self.escrever("knowledge/index.md", "| Página | Ler quando |\n|---|---|\n| `processo.md` | sempre |\n| `decisions/` | ao decidir |\n")
         self.escrever("knowledge/processo.md", "O spike mora em `spike/<tema>/`; o servidor em `src/servidor.ts`.\n")
         self.escrever("knowledge/decisions/000-modelo.md", "# ADR\n")
@@ -84,7 +87,7 @@ class ConferirBase(unittest.TestCase):
         self.assertTrue(any("AGENTS.md" in e for e in erros), erros)
 
     def test_comando_sem_script(self):
-        self.escrever("package.json", json.dumps({"scripts": {"typecheck": "t", "smoke": "s", "test": "y"}}))
+        self.escrever("package.json", json.dumps({"scripts": {"typecheck": "t", "db:deploy": "d", "smoke": "s", "test": "y"}}))
         erros, _ = self.rodar()
         self.assertTrue(any("format:check" in e and "não roda" in e for e in erros), erros)
 

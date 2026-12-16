@@ -1,8 +1,8 @@
 name: CI
 
 # Em todo PR e em todo push ao main (o commit que vai direto ao main não passa pelo PR).
-# Da falha mais barata à mais cara: as travas e o log (só Python, sem instalar nada), o formato, o lint,
-# o smoke e os testes. A bateria inteira roda antes de cada versão, fora daqui (knowledge/versao-e-dependencias.md).
+# Da falha mais barata à mais cara: as travas, o log e o histórico das migrações (só Python, sem instalar nada),
+# o formato, o lint, as migrações num banco descartável, o smoke e os testes. A bateria inteira roda antes de cada versão, fora daqui (knowledge/versao-e-dependencias.md).
 # Só as ações oficiais (actions/*), fixadas pelo hash do commit, com a versão no comentário; o Dependabot de segurança
 # avisa quando uma delas tem alerta. Ação de terceiros não entra: o passo que precisaria dela vai como comando.
 # O teto é de 4 minutos (o primeiro run, sem cache de dependências, levou 54 segundos): passou, o CI falha, e o passo lento se revê antes de subir o teto.
@@ -28,8 +28,27 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    # O banco descartável do job, na versão do compose.yaml. A senha é um valor público, feito do número do run:
+    # o banco nasce e morre com o job, e nenhuma credencial de verdade entra aqui.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_DB: migracoes_ci
+          POSTGRES_PASSWORD: ci_${{ github.run_id }}_${{ github.run_attempt }}
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d migracoes_ci"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 12
     steps:
+      # O histórico inteiro: a conferência das migrações compara a árvore da base com a do commit testado.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - name: As travas do fluxo (os testes)
         run: python3 -m unittest discover -s .claude/hooks -p "test_*.py" && python3 -m unittest discover -s .githooks -p "test_*.py"
       - name: O log da base no formato
@@ -38,6 +57,10 @@ jobs:
         run: python3 onboarding/diagramas/esquema.py onboarding/diagramas/*.html
       - name: Os scripts do CI (os testes)
         run: python3 -m unittest discover -s .github/scripts -p "test_*.py"
+      # A migração publicada não muda, e a nova que remove dado diz o que se perde e como se recupera
+      # (knowledge/migracoes.md). Só git e Python: roda antes de instalar qualquer coisa.
+      - name: O histórico das migrações
+        run: python3 .github/scripts/conferir_migracoes.py
       # O roteador e a base contra o repositório: os caminhos e os comandos do CLAUDE.md existem, os passos daqui são os
       # que ele lista, as páginas do índice existem. A página órfã e o código que a base cita e saiu são só aviso.
       - name: O roteador e a base sem deriva
@@ -55,6 +78,28 @@ jobs:
         run: "pnpm format:check"
       - name: O lint
         run: "pnpm lint && pnpm typecheck"
+      # As migrações sobem do zero no banco do job, e o schema.prisma se compara com o banco migrado: o schema que
+      # mudou sem migração dá código 2. Só este passo e o controle veem o DATABASE_URL.
+      - name: As migrações
+        env:
+          DATABASE_URL: postgresql://ci:ci_${{ github.run_id }}_${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/migracoes_ci
+        run: "pnpm --filter api db:deploy && pnpm --filter api db:check"
+      # O teste negativo pela mesma porta: um modelo a mais numa cópia do schema, sem migração, tem de dar 2.
+      # Código 1 (sem conexão, schema inválido) não prova que a conferência pega.
+      - name: A conferência do schema pega (o controle)
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://ci:ci_${{ github.run_id }}_${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/migracoes_ci
+        run: |
+          copia="$RUNNER_TEMP/negativo.prisma"
+          cp prisma/schema.prisma "$copia"
+          printf '\nmodel ProvaSemMigracao {\n  id Int @id\n}\n' >> "$copia"
+          codigo=0
+          pnpm exec prisma migrate diff --from-config-datasource --to-schema "$copia" --exit-code || codigo=$?
+          if [ "$codigo" != 2 ]; then
+            echo "::error::O schema com um modelo sem migração deveria dar código 2, e deu $codigo"
+            exit 1
+          fi
       - name: O smoke
         run: "pnpm build"
       - name: Os testes

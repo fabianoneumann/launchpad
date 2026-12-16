@@ -110,7 +110,7 @@ cp apps/admin/.env.example apps/admin/.env
 docker compose -f apps/api/docker-compose.yml up -d
 
 # 5. Rodar as migrations
-pnpm --filter api db:migrate
+pnpm --filter api db:deploy
 
 # 6. Popular o banco com dados iniciais
 pnpm --filter api exec prisma db seed

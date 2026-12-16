@@ -6,12 +6,6 @@ import path from 'path'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const apiDir = path.resolve(__dirname, '../../../api')
-const env = {
-  ...process.env,
-  PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION:
-    'Pode adicionar o teste ausente, rodar todos os comandos necessários para realizar os testes, inclusive a operação destrutiva no banco dev. Confirmo explicitamente que estou ciente.',
-}
-
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
 // The same lookup Prisma does: the environment first, then apps/api/.env.
@@ -47,8 +41,11 @@ function assertDisposableDatabase() {
   }
 }
 
+// Prisma refuses `migrate reset` when an AI agent runs it, and asks for the person's explicit consent for that
+// one run (PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION). This file never sets that variable: a consent written
+// here would be inherited by every agent in every project made from this one.
 export default async function globalSetup() {
   assertDisposableDatabase()
-  execSync('pnpm exec prisma migrate reset --force', { stdio: 'inherit', cwd: apiDir, env })
-  execSync('pnpm exec prisma db seed', { stdio: 'inherit', cwd: apiDir, env })
+  execSync('pnpm exec prisma migrate reset --force', { stdio: 'inherit', cwd: apiDir })
+  execSync('pnpm exec prisma db seed', { stdio: 'inherit', cwd: apiDir })
 }

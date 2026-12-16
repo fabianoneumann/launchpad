@@ -30,7 +30,11 @@
       "cache": false
     },
     "test:e2e": {
-      "cache": false
+      "cache": false,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "JWT_SECRET"
+      ]
     }
   }
 }

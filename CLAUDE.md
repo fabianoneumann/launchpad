@@ -21,7 +21,7 @@ A stack é Node 22+, TypeScript, pnpm 9 e Turborepo; Fastify 5 e Prisma 7 na api
 - `pnpm lint && pnpm typecheck`: o lint.
 - `pnpm test`: os testes.
 - `pnpm build`: o smoke, que roda em todo PR.
-- `pnpm test:e2e`: a bateria inteira, com o banco no ar (`docker compose up -d` em `apps/api`), antes de cada versão.
+- `pnpm test:e2e`: a bateria da `api`, com o banco no ar (`docker compose up -d` em `apps/api`), antes de cada versão. A do `admin` (`pnpm test:e2e:admin`, Playwright) **zera o banco** do `DATABASE_URL` antes de rodar: só com banco de desenvolvimento.
 - `python .githooks/hooks.py instalar`: liga os hooks do git neste clone, uma vez por clone.
 
 ## Comandos por app

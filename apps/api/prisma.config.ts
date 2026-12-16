@@ -9,7 +9,8 @@ export default defineConfig({
   },
   datasource: {
     // Fallback allows `prisma generate` to run without DATABASE_URL.
-    // Migrations and db:push require DATABASE_URL set in .env.
-    url: process.env.DATABASE_URL ?? 'postgresql://localhost:5432/placeholder',
+    // It points at a host that never resolves (.invalid), so a migrate or reset
+    // run without DATABASE_URL fails instead of reaching whatever listens on localhost.
+    url: process.env.DATABASE_URL ?? 'postgresql://placeholder.invalid:5432/placeholder',
   },
 })

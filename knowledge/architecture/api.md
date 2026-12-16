@@ -117,7 +117,7 @@ Qualquer service que deva invalidar sessões ativas precisa chamar `incrementTok
 
 ## Variáveis de ambiente
 
-Declaradas e validadas em `src/env/index.ts` via Zod. **Sempre declarar novas vars aqui.**
+Declaradas e validadas em `apps/api/src/env/index.ts` via Zod. **Sempre declarar novas vars aqui.**
 
 Em produção (`NODE_ENV=production`), as vars de R2 são obrigatórias via `superRefine` —
 a API falha na inicialização se estiverem ausentes. Em dev/test são opcionais.

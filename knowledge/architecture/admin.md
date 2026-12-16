@@ -112,4 +112,4 @@ Componente genérico sobre `@tanstack/react-table` v8 com paginação manual:
   Requer import de CSS: `import '@uiw/react-md-editor/markdown-editor.css'`
 - **Recharts:** gráficos no dashboard
 - **MSW 2:** mock de API em testes
-- **Playwright:** E2E (baseURL: localhost:5173, global-setup em `tests/e2e/global-setup.ts`)
+- **Playwright:** E2E (baseURL: localhost:5173, global-setup em `apps/admin/tests/e2e/global-setup.ts`)

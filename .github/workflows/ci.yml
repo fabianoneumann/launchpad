@@ -5,7 +5,7 @@ name: CI
 # o smoke e os testes. A bateria inteira roda antes de cada versão, fora daqui (knowledge/versao-e-dependencias.md).
 # Só as ações oficiais (actions/*), fixadas pelo hash do commit, com a versão no comentário; o Dependabot de segurança
 # avisa quando uma delas tem alerta. Ação de terceiros não entra: o passo que precisaria dela vai como comando.
-# O teto é de 8 minutos (monorepo com dois apps, sem cache de dependências; medir no primeiro run e baixar): passou, o CI falha, e o passo lento se revê antes de subir o teto.
+# O teto é de 4 minutos (o primeiro run, sem cache de dependências, levou 54 segundos): passou, o CI falha, e o passo lento se revê antes de subir o teto.
 # Filtro por caminho (paths) não vai no gatilho: este é o check obrigatório do PR, e o PR que não casa com o filtro
 # fica esperando um check que nunca roda, sem poder entrar. O passo que só vale para parte dos arquivos filtra dentro
 # do job (git diff contra a base), e o job termina verde.
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: As travas do fluxo (os testes)

@@ -105,5 +105,5 @@ test('should create an item', async ({ page }) => {
 
 Config: `playwright.config.ts`
 - `baseURL`: `http://localhost:5173`
-- `globalSetup`: `./tests/e2e/global-setup.ts`
+- `globalSetup`: `apps/admin/tests/e2e/global-setup.ts`
 - Single worker (não-CI), trace on failure, reporter HTML

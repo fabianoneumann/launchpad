@@ -65,7 +65,7 @@ Importar de `@/components/ui/dropdown-menu` — nunca do primitivo diretamente.
 
 ## dark mode
 
-- **Admin:** suporta dark mode (`next-themes`, bloco `.dark {}` em `src/index.css`)
+- **Admin:** suporta dark mode (`next-themes`, bloco `.dark {}` em `apps/admin/src/index.css`)
 - **Web:** light-mode only — sem `.dark {}` no CSS, sem `next-themes`
 
 **Atenção:** o componente `sonner.tsx` gerado pelo CLI importa `useTheme` de `next-themes` por padrão.

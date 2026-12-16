@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -14,6 +14,7 @@ import { useUpdateUser } from '../hooks/useUpdateUser'
 import { useChangeUserRole } from '../hooks/useChangeUserRole'
 import { useDeleteUser } from '../hooks/useDeleteUser'
 import { returnDestination, setReturnFocus, useListMemory } from '../lib/list-memory'
+import { breakableEmail } from '../lib/breakable-email'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -61,6 +62,11 @@ const LAYERS_ABOVE = '[role="dialog"], [role="alertdialog"], [role="listbox"], [
 // The trail goes to `/users` with no parameters, as before: the default of the route holds
 // there. Only "Voltar", Esc and the return after a delete give the filters back.
 const LIST_PATH: string = '/users'
+
+/** A click that leaves this tab where it is (new tab, new window, download). */
+function opensElsewhere(event: MouseEvent) {
+  return event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
+}
 
 function formatDate(value: string | null) {
   if (!value) return '—'
@@ -153,7 +159,10 @@ export function UserDetailPage() {
           to="/users"
           search={backTo}
           className="user-sheet-btn"
-          onClick={() => setReturnFocus({ kind: 'row', userId: id })}
+          onClick={(event) => {
+            // The focus target is kept only when the list is shown again in this tab.
+            if (!opensElsewhere(event)) setReturnFocus({ kind: 'row', userId: id })
+          }}
         >
           Voltar
         </Link>
@@ -255,7 +264,7 @@ export function UserDetailPage() {
           <dt>Nome</dt>
           <dd>{user?.name}</dd>
           <dt>Email</dt>
-          <dd>{user?.email}</dd>
+          <dd>{user && breakableEmail(user.email)}</dd>
           <dt>Perfil</dt>
           <dd className={roleWord?.className}>{roleWord?.label}</dd>
           <dt>Status</dt>

@@ -12,6 +12,26 @@ import bcrypt from 'bcryptjs'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client'
 
+// It writes accounts with a known password and rewrites the role of whoever has one of the
+// proof e-mails: it runs only against a database on this machine.
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+
+function databaseHost(url: string | undefined) {
+  try {
+    return url ? new URL(url).hostname : null
+  } catch {
+    return null
+  }
+}
+
+const host = databaseHost(process.env.DATABASE_URL)
+if (host === null || !LOCAL_HOSTS.includes(host)) {
+  console.error(
+    `Refused: the proof accounts go only to a local database (localhost). DATABASE_URL points to ${host ?? 'nothing readable'}.`,
+  )
+  process.exit(1)
+}
+
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
 const prisma = new PrismaClient({ adapter })
 

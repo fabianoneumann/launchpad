@@ -49,6 +49,8 @@
   font-family: var(--u-font);
   font-size: var(--u-body-size);
   line-height: var(--u-body-lh);
+  /* Alegreya Sans draws old-style figures by default: the stage asks for the lining ones */
+  font-variant-numeric: lining-nums;
 }
 
 .dark .users-stage {
@@ -92,9 +94,15 @@
   border-color: var(--u-rule);
 }
 
+/*
+ * Fixed columns, so a long name or e-mail wraps instead of widening the table. The six
+ * narrow columns add up to 472 px; the name takes 22% and the e-mail the rest. The
+ * minimum width keeps 199 px for the name and 233 px for the e-mail, room for an
+ * ordinary address on one line; under it the table scrolls sideways in its container.
+ */
 .users-stage [data-slot='table'] {
   table-layout: fixed;
-  min-width: 800px;
+  min-width: 904px;
   color: var(--u-text);
   font-size: var(--u-body-size);
   line-height: var(--u-body-lh);
@@ -130,11 +138,14 @@
 }
 
 .users-stage .users-col-name {
-  width: 28%;
+  width: 22%;
 }
 
+/* the two columns that wrap: the row keeps its height on one line (the 1 px is the rule
+   between rows) and breathes on two */
 .users-stage .users-col-name,
 .users-stage .users-col-email {
+  padding-block: calc((var(--u-row-h) - var(--u-body-lh)) / 2 - 1px);
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -153,7 +164,18 @@
 
 .users-stage .users-col-created {
   width: 112px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Tailwind's `tabular-nums` (the footer counters) would drop the lining figures */
+.users-stage .tabular-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* the footer of the list keeps today's skin; its text takes the muted token, which holds
+   4.5 on the plane of the list in both themes */
+.users-stage [data-slot='data-table-pagination'] .text-muted-foreground {
+  color: var(--u-muted);
 }
 
 .users-stage .users-icon-target {
@@ -195,6 +217,28 @@
 
 .users-stage .users-row-open .users-col-name {
   font-weight: var(--u-strong-weight);
+}
+
+/*
+ * Under a covered sheet the eye, the name, the e-mail and the role stand in the strip the
+ * sheet leaves at 1440 px (552 px): 40 + 196 + 236 px, then the role. The slack goes to
+ * "Status", a column the sheet covers; what passes the content area is under the sheet,
+ * so the container does not scroll there.
+ */
+.users-stage[data-layout='covered'] .users-col-name {
+  width: 196px;
+}
+
+.users-stage[data-layout='covered'] .users-col-email {
+  width: 236px;
+}
+
+.users-stage[data-layout='covered'] .users-col-status {
+  width: auto;
+}
+
+.users-stage[data-layout='covered'] [data-slot='table-container'] {
+  overflow-x: hidden;
 }
 
 /* context: the list under a covered sheet, all text in the muted colour, never by opacity */
@@ -253,11 +297,19 @@
   color: var(--u-muted);
 }
 
+/* the link of the trail is a target: 24 px high at least */
+.user-sheet-crumbs a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+}
+
 .user-sheet-crumbs a:hover {
   color: var(--u-text);
 }
 
 .user-sheet-crumbs > span {
+  align-self: center;
   overflow-wrap: anywhere;
 }
 
@@ -342,7 +394,7 @@
 }
 
 .user-sheet-num {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .user-sheet-strong {

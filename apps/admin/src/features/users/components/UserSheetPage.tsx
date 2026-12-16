@@ -27,7 +27,9 @@ export function UserSheetPage() {
           sheet={{ openUserId: id, layout }}
         />
       )}
-      <UserDetailPage />
+      {/* One sheet per person: an open edit never follows to the next person. Resizing
+          keeps the key, so the sheet is not remounted by a change of drawing. */}
+      <UserDetailPage key={id} />
     </UsersStage>
   )
 }

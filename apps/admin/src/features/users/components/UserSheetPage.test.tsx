@@ -462,4 +462,67 @@ describe('o foco e a troca de pessoa', () => {
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bob'))
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
   })
+
+  it('trocar de pessoa com a edição aberta: a edição não segue para a outra pessoa', async () => {
+    let releaseBob: () => void = () => {}
+    const bobHeld = new Promise<void>((resolve) => {
+      releaseBob = resolve
+    })
+    const saved: string[] = []
+    server.use(
+      http.get(`${API_BASE}/users/user-2`, async () => {
+        await bobHeld
+        return HttpResponse.json({ user: bob })
+      }),
+      http.patch(`${API_BASE}/users/:id`, ({ params }) => {
+        saved.push(String(params.id))
+        return HttpResponse.json({ user: bob })
+      }),
+    )
+    setWidth(1280)
+    vi.mocked(Route.useParams).mockImplementation(
+      () => useParams({ strict: false }) as { id: string },
+    )
+    const view = renderSheet()
+    const sheet = await sheetReady()
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Editar' }))
+    await userEvent.clear(screen.getByLabelText('Nome'))
+    await userEvent.type(screen.getByLabelText('Nome'), 'Texto de Alice')
+
+    await act(() => view.router.navigate({ to: '/users/$id', params: { id: 'user-2' } }))
+
+    // while the other person is still being read, nothing of the first one can be saved
+    expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Salvar' })).not.toBeInTheDocument()
+    expect(screen.queryByDisplayValue('Texto de Alice')).not.toBeInTheDocument()
+
+    releaseBob()
+    const other = screen.getByRole('region', { name: SHEET })
+    await within(other).findByText('bob@test.com')
+    expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
+    expect(within(other).getByRole('button', { name: 'Editar' })).toBeInTheDocument()
+    expect(saved).toEqual([])
+  })
+
+  it('"Voltar" aberto em outra aba não guarda o alvo de foco desta', async () => {
+    setWidth(1280)
+    renderSheet()
+    const sheet = await sheetReady()
+    const back = within(sheet).getByRole('link', { name: 'Voltar' })
+    // cancelled after React has seen it, so jsdom does not try to load the address
+    const cancel = (event: Event) => event.preventDefault()
+    document.addEventListener('click', cancel)
+
+    try {
+      fireEvent.click(back, { ctrlKey: true })
+      expect(takeReturnFocus()).toBeNull()
+      fireEvent.click(back, { button: 1 })
+      expect(takeReturnFocus()).toBeNull()
+
+      fireEvent.click(back)
+      expect(takeReturnFocus()).toEqual({ kind: 'row', userId: 'user-1' })
+    } finally {
+      document.removeEventListener('click', cancel)
+    }
+  })
 })

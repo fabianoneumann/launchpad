@@ -15,6 +15,7 @@ import {
   type UsersListState,
 } from '../lib/list-memory'
 import { listAccessFor, OUT_OF_TREE, type SheetLayout } from '../lib/sheet-layout'
+import { breakableEmail } from '../lib/breakable-email'
 import { CreateUserDialog } from './CreateUserDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { DataTable } from '@/components/shared/DataTable/DataTable'
@@ -111,7 +112,11 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
       ),
     },
     { accessorKey: 'name', header: 'Nome' },
-    { accessorKey: 'email', header: 'Email' },
+    {
+      accessorKey: 'email',
+      header: 'Email',
+      cell: ({ row }) => breakableEmail(row.original.email),
+    },
     {
       accessorKey: 'role',
       header: 'Perfil',

@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { defineConfig, env } from 'prisma/config'
+import { defineConfig } from 'prisma/config'
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
@@ -10,6 +10,6 @@ export default defineConfig({
   datasource: {
     // Fallback allows `prisma generate` to run without DATABASE_URL.
     // Migrations and db:push require DATABASE_URL set in .env.
-    url: env('DATABASE_URL') ?? 'postgresql://localhost:5432/placeholder',
+    url: process.env.DATABASE_URL ?? 'postgresql://localhost:5432/placeholder',
   },
 })

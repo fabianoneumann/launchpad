@@ -40,8 +40,8 @@ describe('RefreshTokenService', () => {
 
     await repository.incrementTokenVersion(created.id)
 
-    await expect(() =>
-      sut.execute({ userId: created.id, tokenVersion: 0 }),
-    ).rejects.toBeInstanceOf(InvalidCredentialsError)
+    await expect(() => sut.execute({ userId: created.id, tokenVersion: 0 })).rejects.toBeInstanceOf(
+      InvalidCredentialsError,
+    )
   })
 })

@@ -19,7 +19,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import type { HTMLAttributes, ReactNode } from 'react'
+
+/** Attributes a caller may put on a column (header and cells) or on the pagination footer. */
+export type DataTableRegionAttrs = Pick<
+  HTMLAttributes<HTMLElement>,
+  'className' | 'aria-hidden' | 'inert'
+>
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 
@@ -38,6 +45,8 @@ interface DataTableProps<T> {
   }
   rowClassName?: (row: T) => string
   emptyState?: ReactNode
+  columnAttrs?: (columnId: string) => DataTableRegionAttrs | undefined
+  paginationAttrs?: DataTableRegionAttrs
 }
 
 function formatResultCount(total: number): string {
@@ -52,6 +61,8 @@ export function DataTable<T>({
   pagination,
   rowClassName,
   emptyState,
+  columnAttrs,
+  paginationAttrs,
 }: DataTableProps<T>) {
   const pageSize = pagination?.pageSize ?? DEFAULT_PAGE_SIZE
 
@@ -83,13 +94,13 @@ export function DataTable<T>({
 
   return (
     <div>
-      <div className="rounded-md border">
+      <div data-slot="data-table-frame" className="rounded-md border">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead key={header.id} {...columnAttrs?.(header.column.id)}>
                     {header.isPlaceholder
                       ? null
                       : flexRender(header.column.columnDef.header, header.getContext())}
@@ -119,7 +130,7 @@ export function DataTable<T>({
               table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id} className={rowClassName?.(row.original)}>
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} {...columnAttrs?.(cell.column.id)}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}
@@ -131,7 +142,14 @@ export function DataTable<T>({
       </div>
 
       {showPagination && pagination && (
-        <div className="mt-4 grid grid-cols-3 items-center gap-2 px-1">
+        <div
+          data-slot="data-table-pagination"
+          {...paginationAttrs}
+          className={cn(
+            'mt-4 grid grid-cols-3 items-center gap-2 px-1',
+            paginationAttrs?.className,
+          )}
+        >
           <div className="flex justify-start min-w-0">
             {pagination.onPageSizeChange ? (
               <Select

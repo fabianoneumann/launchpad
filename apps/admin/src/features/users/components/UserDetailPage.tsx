@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { isAxiosError } from 'axios'
-import { Loader2, Pencil, ShieldCheck, Trash2 } from 'lucide-react'
+import { ChevronRight, Loader2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { Route } from '@/app/routes/_layout/users/$id'
 import { router } from '@/app/router'
@@ -13,13 +13,10 @@ import { useUser } from '../hooks/useUser'
 import { useUpdateUser } from '../hooks/useUpdateUser'
 import { useChangeUserRole } from '../hooks/useChangeUserRole'
 import { useDeleteUser } from '../hooks/useDeleteUser'
-import { PageLayout } from '@/components/layout/PageLayout'
-import { RoleBadge } from '@/components/shared/RoleBadge'
-import { StatusBadge } from '@/components/shared/StatusBadge'
+import { returnDestination, setReturnFocus, useListMemory } from '../lib/list-memory'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Form,
   FormControl,
@@ -52,6 +49,19 @@ const editSchema = z.object({
 
 type EditFormData = z.infer<typeof editSchema>
 
+const ROLE_WORD: Record<User['role'], { label: string; className?: string }> = {
+  ADMIN: { label: 'Admin', className: 'user-sheet-strong' },
+  MEMBER: { label: 'Member' },
+  USER: { label: 'User', className: 'user-sheet-muted' },
+}
+
+// Layers that take the Escape key before the sheet does: one thing closes per key press.
+const LAYERS_ABOVE = '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]'
+
+// The trail goes to `/users` with no parameters, as before: the default of the route holds
+// there. Only "Voltar", Esc and the return after a delete give the filters back.
+const LIST_PATH: string = '/users'
+
 function formatDate(value: string | null) {
   if (!value) return '—'
   return new Date(value).toLocaleDateString('pt-BR', {
@@ -63,12 +73,14 @@ function formatDate(value: string | null) {
   })
 }
 
+/** The user sheet: the surface that shows `/users/$id`. A region, never a dialog. */
 export function UserDetailPage() {
   const { id } = Route.useParams()
   const [isEditing, setIsEditing] = useState(false)
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedRole, setSelectedRole] = useState<User['role'] | ''>('')
+  const titleRef = useRef<HTMLHeadingElement>(null)
 
   const { data } = useUser(id)
   const user = data?.user
@@ -78,6 +90,9 @@ export function UserDetailPage() {
   const updateUser = useUpdateUser(id)
   const changeRole = useChangeUserRole(id)
   const deleteUser = useDeleteUser()
+
+  // Where "Voltar", Esc and the return after a delete go: the list as the person left it.
+  const backTo = returnDestination(useListMemory())
 
   const form = useForm<EditFormData>({
     resolver: zodResolver(editSchema),
@@ -90,6 +105,25 @@ export function UserDetailPage() {
     if (user) reset({ name: user.name, email: user.email })
   }, [user, reset])
 
+  // Opening (by the eye, by the URL or switching person) puts the focus on the title.
+  useEffect(() => {
+    titleRef.current?.focus()
+  }, [id])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      // A key another layer already consumed does not close the sheet.
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      // What was typed is not lost by one key: with the edit open, Esc does nothing here.
+      if (isEditing) return
+      if (document.querySelector(LAYERS_ABOVE)) return
+      setReturnFocus({ kind: 'row', userId: id })
+      router.navigate({ to: '/users', search: backTo })
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [id, isEditing, backTo])
+
   const onSubmit = form.handleSubmit((data) => {
     updateUser.mutate(data, {
       onSuccess: () => setIsEditing(false),
@@ -101,174 +135,151 @@ export function UserDetailPage() {
     })
   })
 
-  return (
-    <PageLayout
-      title={user?.name ?? '...'}
-      breadcrumbs={[{ label: 'Usuários', href: '/users' }, { label: user?.name ?? '...' }]}
-      actions={
-        <Button variant="outline" size="sm" asChild>
-          <Link to="/users" search={{ page: 1, perPage: 10, status: 'active' }}>
-            Voltar
-          </Link>
-        </Button>
-      }
-    >
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Informações</CardTitle>
-            {!isEditing && !user?.deleted_at && user && (
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
-                  <Pencil className="h-3.5 w-3.5 mr-1" />
-                  Editar
-                </Button>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isSelf}
-                        onClick={() => {
-                          setSelectedRole(user.role)
-                          setRoleDialogOpen(true)
-                        }}
-                      >
-                        <ShieldCheck className="h-3.5 w-3.5 mr-1" />
-                        Alterar Perfil
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {isSelf
-                      ? 'Você não pode alterar o perfil da sua própria conta'
-                      : 'Alterar perfil'}
-                  </TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:text-destructive"
-                        disabled={isSelf}
-                        onClick={() => setDeleteDialogOpen(true)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 mr-1" />
-                        Excluir
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {isSelf ? 'Você não pode excluir sua própria conta' : 'Excluir usuário'}
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-            )}
-          </CardHeader>
-          <CardContent>
-            {isEditing ? (
-              <Form {...form}>
-                <form onSubmit={onSubmit} className="space-y-4" noValidate>
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nome</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input type="email" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="flex gap-2">
-                    <Button type="submit" size="sm" disabled={updateUser.isPending}>
-                      {updateUser.isPending && <Loader2 className="w-4 h-4 animate-spin mr-1" />}
-                      Salvar
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsEditing(false)}
-                    >
-                      Cancelar
-                    </Button>
-                  </div>
-                </form>
-              </Form>
-            ) : (
-              <dl className="space-y-3">
-                <div className="flex justify-between">
-                  <dt className="text-sm text-muted-foreground">ID</dt>
-                  <dd className="text-sm">
-                    <code className="text-xs bg-muted px-1 py-0.5 rounded">{user?.id}</code>
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-sm text-muted-foreground">Nome</dt>
-                  <dd className="text-sm font-medium">{user?.name}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-sm text-muted-foreground">Email</dt>
-                  <dd className="text-sm">{user?.email}</dd>
-                </div>
-                <div className="flex justify-between items-center">
-                  <dt className="text-sm text-muted-foreground">Perfil</dt>
-                  <dd>{user && <RoleBadge role={user.role} />}</dd>
-                </div>
-                <div className="flex justify-between items-center">
-                  <dt className="text-sm text-muted-foreground">Status</dt>
-                  <dd>{user && <StatusBadge deletedAt={user.deleted_at} />}</dd>
-                </div>
-              </dl>
-            )}
-          </CardContent>
-        </Card>
+  const roleWord = user ? ROLE_WORD[user.role] : undefined
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Datas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-3">
-              <div className="flex justify-between">
-                <dt className="text-sm text-muted-foreground">Criado em</dt>
-                <dd className="text-sm">{formatDate(user?.created_at ?? null)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-sm text-muted-foreground">Atualizado em</dt>
-                <dd className="text-sm">{formatDate(user?.updated_at ?? null)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-sm text-muted-foreground">Validado em</dt>
-                <dd className="text-sm">{formatDate(user?.validated_at ?? null)}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-sm text-muted-foreground">Excluído em</dt>
-                <dd className="text-sm">{formatDate(user?.deleted_at ?? null)}</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
+  return (
+    <section role="region" aria-label="Ficha do usuário" className="user-sheet">
+      <nav className="user-sheet-crumbs">
+        <Link to={LIST_PATH}>Usuários</Link>
+        <ChevronRight aria-hidden="true" className="h-3 w-3 self-center" />
+        <span>{user?.name ?? '...'}</span>
+      </nav>
+
+      <div className="user-sheet-head">
+        <h1 ref={titleRef} tabIndex={-1} className="user-sheet-title">
+          {user?.name ?? '...'}
+        </h1>
+        <Link
+          to="/users"
+          search={backTo}
+          className="user-sheet-btn"
+          onClick={() => setReturnFocus({ kind: 'row', userId: id })}
+        >
+          Voltar
+        </Link>
       </div>
+
+      <div className="user-sheet-section-head">
+        <p className="user-sheet-section-title">Informações</p>
+        {!isEditing && !user?.deleted_at && user && (
+          <div className="user-sheet-actions">
+            <button type="button" className="user-sheet-btn" onClick={() => setIsEditing(true)}>
+              Editar
+            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <button
+                    type="button"
+                    className="user-sheet-btn"
+                    disabled={isSelf}
+                    onClick={() => {
+                      setSelectedRole(user.role)
+                      setRoleDialogOpen(true)
+                    }}
+                  >
+                    Alterar Perfil
+                  </button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {isSelf ? 'Você não pode alterar o perfil da sua própria conta' : 'Alterar perfil'}
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex">
+                  <button
+                    type="button"
+                    className="user-sheet-btn"
+                    data-danger=""
+                    disabled={isSelf}
+                    onClick={() => setDeleteDialogOpen(true)}
+                  >
+                    Excluir
+                  </button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {isSelf ? 'Você não pode excluir sua própria conta' : 'Excluir usuário'}
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        )}
+      </div>
+
+      {isEditing ? (
+        <Form {...form}>
+          <form onSubmit={onSubmit} className="space-y-4" noValidate>
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nome</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input type="email" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" disabled={updateUser.isPending}>
+                {updateUser.isPending && <Loader2 className="w-4 h-4 animate-spin mr-1" />}
+                Salvar
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(false)}>
+                Cancelar
+              </Button>
+            </div>
+          </form>
+        </Form>
+      ) : (
+        <dl className="user-sheet-pairs">
+          <dt>ID</dt>
+          <dd className="user-sheet-num">{user?.id}</dd>
+          <dt>Nome</dt>
+          <dd>{user?.name}</dd>
+          <dt>Email</dt>
+          <dd>{user?.email}</dd>
+          <dt>Perfil</dt>
+          <dd className={roleWord?.className}>{roleWord?.label}</dd>
+          <dt>Status</dt>
+          <dd className={user?.deleted_at ? 'user-sheet-danger' : undefined}>
+            {user && (user.deleted_at ? 'Deletado' : 'Ativo')}
+          </dd>
+        </dl>
+      )}
+
+      <hr className="user-sheet-rule" />
+
+      <div className="user-sheet-section-head">
+        <p className="user-sheet-section-title">Datas</p>
+      </div>
+      <dl className="user-sheet-pairs user-sheet-num">
+        <dt>Criado em</dt>
+        <dd>{formatDate(user?.created_at ?? null)}</dd>
+        <dt>Atualizado em</dt>
+        <dd>{formatDate(user?.updated_at ?? null)}</dd>
+        <dt>Validado em</dt>
+        <dd>{formatDate(user?.validated_at ?? null)}</dd>
+        <dt>Excluído em</dt>
+        <dd>{formatDate(user?.deleted_at ?? null)}</dd>
+      </dl>
 
       <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
         <DialogContent>
@@ -319,11 +330,13 @@ export function UserDetailPage() {
         isPending={deleteUser.isPending}
         onConfirm={() =>
           deleteUser.mutate(id, {
-            onSuccess: () =>
-              router.navigate({ to: '/users', search: { page: 1, perPage: 10, status: 'active' } }),
+            onSuccess: () => {
+              setReturnFocus({ kind: 'title' })
+              router.navigate({ to: '/users', search: backTo })
+            },
           })
         }
       />
-    </PageLayout>
+    </section>
   )
 }

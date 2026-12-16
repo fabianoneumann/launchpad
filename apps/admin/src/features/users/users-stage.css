@@ -1,0 +1,404 @@
+/*
+ * The stage of /users and /users/$id (issue #73, the risk piece of the admin redesign).
+ * The thirteen colour tokens and the typeface hold only inside `.users-stage`: the shell
+ * (menu, top bar), dialogs, selects and toasts keep today's skin.
+ */
+@import '@fontsource/alegreya-sans/latin-400.css';
+@import '@fontsource/alegreya-sans/latin-500.css';
+@import '@fontsource/alegreya-sans/latin-700.css';
+
+.users-stage {
+  /* planes */
+  --u-drawer: #dde2e7;
+  --u-list: #ebeef1;
+  --u-sheet: #ffffff;
+  --u-row-open: #d5e7e5;
+  --u-hover: #d4dadf;
+  /* lines */
+  --u-rule: #cbd2d9;
+  --u-field: #74808c;
+  /* text and signals */
+  --u-text: #18202a;
+  --u-muted: #4f5a66;
+  --u-open: #0f6b66;
+  --u-danger: #b3261e;
+  --u-warning: #7a5200;
+  --u-veil: rgb(24 32 42 / 45%);
+
+  --u-sheet-shadow: -8px 0 16px -8px rgb(24 32 42 / 20%);
+
+  --u-font: 'Alegreya Sans', ui-sans-serif, system-ui, sans-serif;
+  --u-body-size: 16px;
+  --u-body-lh: 22px;
+  --u-title-size: 24px;
+  --u-title-lh: 30px;
+  --u-title-weight: 700;
+  --u-section-size: 20px;
+  --u-section-lh: 26px;
+  --u-section-weight: 700;
+  --u-strong-weight: 500;
+  --u-row-h: 32px;
+  --u-top: 3.5rem;
+
+  /* fills the content area of the shell, whose padding is 1rem (1.5rem from 1024 px) */
+  margin: -1rem;
+  padding: 1rem;
+  min-height: calc(100dvh - var(--u-top));
+  background: var(--u-list);
+  color: var(--u-text);
+  font-family: var(--u-font);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+}
+
+.dark .users-stage {
+  --u-drawer: #14181c;
+  --u-list: #1b2026;
+  --u-sheet: #252c34;
+  --u-row-open: #1f3437;
+  --u-hover: #222932;
+  --u-rule: #333c46;
+  --u-field: #6f7b88;
+  --u-text: #e6eaee;
+  --u-muted: #a3adb8;
+  --u-open: #4fb3a9;
+  --u-danger: #f28b82;
+  --u-warning: #e3b341;
+  --u-veil: rgb(0 0 0 / 55%);
+
+  --u-sheet-shadow: -8px 0 16px -8px rgb(0 0 0 / 45%);
+}
+
+@media (min-width: 1024px) {
+  .users-stage {
+    margin: -1.5rem;
+    padding: 1.5rem;
+  }
+}
+
+/* The three drawings. `data-layout` follows window.innerWidth, as the tree does. */
+.users-stage[data-layout='page'] {
+  padding: 0;
+  background: var(--u-sheet);
+}
+
+.users-stage[data-layout='docked'] {
+  padding-right: calc(720px + 1.5rem);
+}
+
+/* ---------- the list ---------- */
+
+.users-stage [data-slot='data-table-frame'] {
+  border-color: var(--u-rule);
+}
+
+.users-stage [data-slot='table'] {
+  table-layout: fixed;
+  min-width: 800px;
+  color: var(--u-text);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+}
+
+.users-stage [data-slot='table-row'] {
+  border-color: var(--u-rule);
+}
+
+.users-stage [data-slot='table-header'] [data-slot='table-row']:hover {
+  background: transparent;
+}
+
+.users-stage [data-slot='table-body'] [data-slot='table-row']:hover {
+  background: var(--u-hover);
+}
+
+.users-stage [data-slot='table-head'] {
+  height: var(--u-row-h);
+  padding: 0 8px;
+  color: var(--u-muted);
+  font-weight: 400;
+}
+
+.users-stage [data-slot='table-cell'] {
+  height: var(--u-row-h);
+  padding: 0 8px;
+}
+
+.users-stage .users-col-eye,
+.users-stage .users-col-actions {
+  width: 40px;
+}
+
+.users-stage .users-col-name {
+  width: 28%;
+}
+
+.users-stage .users-col-name,
+.users-stage .users-col-email {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.users-stage .users-col-role {
+  width: 96px;
+}
+
+.users-stage .users-col-validated {
+  width: 88px;
+}
+
+.users-stage .users-col-status {
+  width: 96px;
+}
+
+.users-stage .users-col-created {
+  width: 112px;
+  font-variant-numeric: tabular-nums;
+}
+
+.users-stage .users-icon-target {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--u-text);
+  vertical-align: middle;
+}
+
+.users-stage .users-icon-target svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+
+.users-stage .users-icon-target[data-danger] {
+  color: var(--u-danger);
+}
+
+.users-stage .users-icon-target:disabled {
+  color: var(--u-muted);
+  cursor: not-allowed;
+}
+
+/* the open person: background, a 4 px bar on the left edge, the name in medium */
+.users-stage [data-slot='table-body'] [data-slot='table-row'].users-row-open,
+.users-stage [data-slot='table-body'] [data-slot='table-row'].users-row-open:hover {
+  background: var(--u-row-open);
+  color: var(--u-text);
+}
+
+.users-stage .users-row-open > :first-child {
+  box-shadow: inset 4px 0 0 var(--u-open);
+}
+
+.users-stage .users-row-open .users-col-name {
+  font-weight: var(--u-strong-weight);
+}
+
+/* context: the list under a covered sheet, all text in the muted colour, never by opacity */
+.users-stage[data-list='context'] .users-list,
+.users-stage[data-list='context'] [data-slot='table'] {
+  color: var(--u-muted);
+}
+
+.users-stage[data-list='context'] [data-slot='table-body'] [data-slot='table-row']:hover {
+  background: transparent;
+}
+
+.users-stage[data-list='context']
+  [data-slot='table-body']
+  [data-slot='table-row'].users-row-open:hover {
+  background: var(--u-row-open);
+}
+
+/* ---------- the sheet ---------- */
+
+.user-sheet {
+  padding: 24px;
+  background: var(--u-sheet);
+  color: var(--u-text);
+}
+
+.users-stage[data-layout='page'] .user-sheet {
+  min-height: calc(100dvh - var(--u-top));
+}
+
+.users-stage[data-layout='covered'] .user-sheet,
+.users-stage[data-layout='docked'] .user-sheet {
+  position: fixed;
+  top: var(--u-top);
+  right: 0;
+  bottom: 0;
+  z-index: 20; /* over everything of the list, under the top bar (z-30) and the dialogs */
+  overflow-y: auto;
+}
+
+.users-stage[data-layout='covered'] .user-sheet {
+  width: 624px;
+  border-radius: 10px 0 0 10px;
+  box-shadow: var(--u-sheet-shadow);
+}
+
+.users-stage[data-layout='docked'] .user-sheet {
+  width: 720px;
+  border-left: 1px solid var(--u-field);
+}
+
+.user-sheet-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  color: var(--u-muted);
+}
+
+.user-sheet-crumbs a:hover {
+  color: var(--u-text);
+}
+
+.user-sheet-crumbs > span {
+  overflow-wrap: anywhere;
+}
+
+.user-sheet-head,
+.user-sheet-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.user-sheet-head {
+  margin-top: 4px;
+  flex-wrap: nowrap;
+}
+
+.user-sheet-title {
+  min-width: 0;
+  font-size: var(--u-title-size);
+  font-weight: var(--u-title-weight);
+  line-height: var(--u-title-lh);
+  overflow-wrap: break-word;
+}
+
+.user-sheet-section-head {
+  margin: 24px 0 12px;
+  align-items: center;
+}
+
+.user-sheet-section-title {
+  font-size: var(--u-section-size);
+  font-weight: var(--u-section-weight);
+  line-height: var(--u-section-lh);
+}
+
+.user-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.user-sheet-btn {
+  display: inline-flex;
+  flex: none;
+  height: 32px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--u-field);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--u-text);
+  font-weight: var(--u-strong-weight);
+  white-space: nowrap;
+}
+
+.user-sheet-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--u-text) 8%, transparent);
+}
+
+.user-sheet-btn[data-danger] {
+  color: var(--u-danger);
+}
+
+.user-sheet-btn:disabled {
+  color: var(--u-muted);
+  cursor: not-allowed;
+}
+
+.user-sheet-pairs {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  row-gap: calc(28px - var(--u-body-lh));
+}
+
+.user-sheet-pairs dt {
+  color: var(--u-muted);
+}
+
+.user-sheet-pairs dd {
+  overflow-wrap: anywhere;
+}
+
+.user-sheet-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.user-sheet-strong {
+  font-weight: var(--u-strong-weight);
+}
+
+.user-sheet-muted {
+  color: var(--u-muted);
+}
+
+.user-sheet-danger {
+  color: var(--u-danger);
+}
+
+.user-sheet-rule {
+  height: 0;
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--u-rule);
+}
+
+.user-sheet-rule + .user-sheet-section-head {
+  margin-top: 0;
+}
+
+/* under 1024 px the label goes above its value */
+.users-stage[data-layout='page'] .user-sheet-pairs {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+}
+
+.users-stage[data-layout='page'] .user-sheet-pairs dd {
+  margin-bottom: 8px;
+}
+
+/* ---------- focus ---------- */
+
+.users-stage .users-icon-target:focus-visible,
+.users-stage .users-page-title:focus-visible,
+.user-sheet-title:focus-visible,
+.user-sheet-btn:focus-visible,
+.user-sheet-crumbs a:focus-visible {
+  outline: 2px solid var(--u-open);
+  outline-offset: 2px;
+}
+
+.users-stage .users-page-title:focus:not(:focus-visible),
+.user-sheet-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .users-stage *,
+  .users-stage *::before,
+  .users-stage *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+import type { ComponentProps, ReactNode } from 'react'
 
 interface Breadcrumb {
   label: string
@@ -12,9 +13,19 @@ interface PageLayoutProps {
   title: string
   actions?: ReactNode
   children: ReactNode
+  /** The title is the page `h1` unless another surface on the page already holds it. */
+  titleAs?: 'h1' | 'div'
+  titleProps?: ComponentProps<'h1'>
 }
 
-export function PageLayout({ breadcrumbs, title, actions, children }: PageLayoutProps) {
+export function PageLayout({
+  breadcrumbs,
+  title,
+  actions,
+  children,
+  titleAs: Title = 'h1',
+  titleProps,
+}: PageLayoutProps) {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -35,7 +46,12 @@ export function PageLayout({ breadcrumbs, title, actions, children }: PageLayout
               ))}
             </nav>
           )}
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+          <Title
+            {...titleProps}
+            className={cn('text-2xl font-bold tracking-tight', titleProps?.className)}
+          >
+            {title}
+          </Title>
         </div>
         {actions && <div className="flex items-center gap-2">{actions}</div>}
       </div>

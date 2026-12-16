@@ -1,0 +1,300 @@
+import { useEffect, useRef, useState } from 'react'
+import { CheckCircle2, Eye, Plus, Trash2, XCircle } from 'lucide-react'
+import type { ColumnDef } from '@tanstack/react-table'
+import { Link } from '@tanstack/react-router'
+import { router } from '@/app/router'
+import { useUIPreferencesStore } from '@/lib/stores/ui-preferences-store'
+import { useAuthStore } from '@/features/auth/store/auth-store'
+import { useUsers } from '../hooks/useUsers'
+import { useDeleteUser } from '../hooks/useDeleteUser'
+import type { User } from '../types'
+import {
+  returnDestination,
+  setReturnFocus,
+  takeReturnFocus,
+  type UsersListState,
+} from '../lib/list-memory'
+import { listAccessFor, OUT_OF_TREE, type SheetLayout } from '../lib/sheet-layout'
+import { CreateUserDialog } from './CreateUserDialog'
+import { PageLayout } from '@/components/layout/PageLayout'
+import { DataTable } from '@/components/shared/DataTable/DataTable'
+import { RoleBadge } from '@/components/shared/RoleBadge'
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+
+const COLUMN_CLASS: Record<string, string> = {
+  view: 'users-col-eye',
+  name: 'users-col-name',
+  email: 'users-col-email',
+  role: 'users-col-role',
+  validated: 'users-col-validated',
+  status: 'users-col-status',
+  created_at: 'users-col-created',
+  actions: 'users-col-actions',
+}
+
+interface UsersListProps {
+  state: UsersListState
+  onStateChange: (next: UsersListState) => void
+  /** Present when the list is drawn under or beside the user sheet (`/users/$id`). */
+  sheet?: { openUserId: string; layout: SheetLayout }
+}
+
+export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
+  const { page, perPage, role, search, status } = state
+  const { data, isLoading, isError } = useUsers({ page, perPage, role, search, status })
+  const deleteUser = useDeleteUser()
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+  // The name outlives the target, so the sentence does not change while the dialog closes.
+  const [deleteName, setDeleteName] = useState('')
+  const [createOpen, setCreateOpen] = useState(false)
+  const currentUser = useAuthStore((s) => s.user)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+
+  const underSheet = sheet !== undefined
+  const access = sheet ? listAccessFor(sheet.layout) : undefined
+  const controlsOut = access?.controlsHidden ? OUT_OF_TREE : undefined
+
+  // Back from the sheet: the focus returns to the eye of the person who was open, or to
+  // the title when that row is not on the page shown (or the reading failed).
+  useEffect(() => {
+    if (underSheet || isLoading) return
+    const target = takeReturnFocus()
+    if (!target) return
+    const eye =
+      target.kind === 'row' && !isError
+        ? [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-user-eye]') ?? [])].find(
+            (el) => el.dataset.userEye === target.userId,
+          )
+        : undefined
+    ;(eye ?? titleRef.current)?.focus()
+  }, [underSheet, isLoading, isError, data])
+
+  function navigate(patch: Partial<UsersListState>) {
+    if (patch.perPage !== undefined) {
+      useUIPreferencesStore.getState().setUsersPerPage(patch.perPage)
+    }
+    onStateChange({ page, perPage, role, search, status, ...patch })
+  }
+
+  const columns: ColumnDef<User>[] = [
+    {
+      id: 'view',
+      header: '',
+      cell: ({ row }) => (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link
+              to="/users/$id"
+              params={{ id: row.original.id }}
+              className="users-icon-target"
+              aria-label="Ver detalhes"
+              data-user-eye={row.original.id}
+            >
+              <Eye aria-hidden="true" />
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent>Ver detalhes</TooltipContent>
+        </Tooltip>
+      ),
+    },
+    { accessorKey: 'name', header: 'Nome' },
+    { accessorKey: 'email', header: 'Email' },
+    {
+      accessorKey: 'role',
+      header: 'Perfil',
+      cell: ({ row }) => <RoleBadge role={row.original.role} />,
+    },
+    {
+      id: 'validated',
+      header: 'Validado',
+      cell: ({ row }) =>
+        row.original.validated_at ? (
+          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+        ) : (
+          <XCircle className="h-4 w-4 text-muted-foreground/40" />
+        ),
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      cell: ({ row }) => <StatusBadge deletedAt={row.original.deleted_at} />,
+    },
+    {
+      accessorKey: 'created_at',
+      header: 'Criado em',
+      cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString('pt-BR'),
+    },
+    {
+      id: 'actions',
+      header: '',
+      cell: ({ row }) => {
+        const user = row.original
+        if (user.deleted_at) return null
+        return (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <button
+                  type="button"
+                  className="users-icon-target"
+                  data-danger=""
+                  disabled={currentUser?.id === user.id}
+                  aria-label="Excluir"
+                  onClick={() => {
+                    setDeleteTarget({ id: user.id, name: user.name })
+                    setDeleteName(user.name)
+                  }}
+                >
+                  <Trash2 aria-hidden="true" />
+                </button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              {currentUser?.id === user.id ? 'Você não pode excluir sua própria conta' : 'Excluir'}
+            </TooltipContent>
+          </Tooltip>
+        )
+      },
+    },
+  ]
+
+  function confirmDelete() {
+    if (!deleteTarget) return
+    const { id } = deleteTarget
+    deleteUser.mutate(id, {
+      onSuccess: () => {
+        // The person open in the sheet was deleted by the trash can of the list:
+        // the same destination as deleting from the sheet.
+        if (sheet?.openUserId === id) {
+          setReturnFocus({ kind: 'title' })
+          router.navigate({ to: '/users', search: returnDestination() })
+        }
+      },
+      onSettled: () => setDeleteTarget(null),
+    })
+  }
+
+  // With the sheet open, a failed reading leaves the plane of the list bare: the page
+  // header and the filters stay, the table, the footer and the empty state do not.
+  const showTable = !(underSheet && isError)
+
+  return (
+    <div ref={rootRef} className="users-list">
+      <PageLayout
+        title="Usuários"
+        titleAs={underSheet ? 'div' : 'h1'}
+        titleProps={{ ref: titleRef, tabIndex: -1, className: 'users-page-title' }}
+        actions={
+          <div {...controlsOut}>
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Usuário
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col sm:flex-row gap-3" {...controlsOut}>
+          <Input
+            placeholder="Buscar por nome ou email..."
+            className="sm:max-w-xs"
+            defaultValue={search ?? ''}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                navigate({ search: e.currentTarget.value || undefined, page: 1 })
+              }
+            }}
+          />
+          <Select
+            value={role ?? 'all'}
+            onValueChange={(v) =>
+              navigate({ role: v === 'all' ? undefined : (v as User['role']), page: 1 })
+            }
+          >
+            <SelectTrigger className="sm:w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="ADMIN">Admin</SelectItem>
+              <SelectItem value="MEMBER">Member</SelectItem>
+              <SelectItem value="USER">User</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={status}
+            onValueChange={(v) => navigate({ status: v as typeof status, page: 1 })}
+          >
+            <SelectTrigger className="sm:w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="active">Ativos</SelectItem>
+              <SelectItem value="deleted">Deletados</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {showTable && (
+          <DataTable
+            columns={columns}
+            data={data?.users ?? []}
+            isLoading={isLoading}
+            rowCount={data?.total}
+            pagination={{
+              page,
+              pageSize: perPage,
+              onPageChange: (p) => navigate({ page: p }),
+              onPageSizeChange: (size) => navigate({ perPage: size, page: 1 }),
+            }}
+            rowClassName={(row) =>
+              [
+                row.deleted_at ? 'opacity-50' : '',
+                row.id === sheet?.openUserId ? 'users-row-open' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+            }
+            columnAttrs={(columnId) => ({
+              className: COLUMN_CLASS[columnId],
+              ...(access?.hiddenColumns.includes(columnId) ? OUT_OF_TREE : undefined),
+            })}
+            paginationAttrs={controlsOut}
+            emptyState={
+              <EmptyState
+                title="Nenhum usuário encontrado"
+                description="Tente ajustar os filtros."
+              />
+            }
+          />
+        )}
+
+        <ConfirmDialog
+          open={!!deleteTarget}
+          onOpenChange={(open) => !open && setDeleteTarget(null)}
+          title="Excluir usuário"
+          description={`Tem certeza que deseja excluir ${deleteName}?`}
+          confirmLabel="Excluir"
+          variant="destructive"
+          isPending={deleteUser.isPending}
+          onConfirm={confirmDelete}
+        />
+
+        <CreateUserDialog open={createOpen} onOpenChange={setCreateOpen} />
+      </PageLayout>
+    </div>
+  )
+}

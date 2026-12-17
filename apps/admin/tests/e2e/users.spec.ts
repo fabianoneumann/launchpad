@@ -85,11 +85,13 @@ test.describe('Users list — a leitura que falha', () => {
     await loginAsAdmin(page)
     let failing = true
     let reads = 0
+    let held: Promise<void> = Promise.resolve()
     await page.route(
       (url) => url.origin === API_BASE && url.pathname === '/users',
       async (route) => {
         if (route.request().method() !== 'GET' || !failing) return route.fallback()
         reads += 1
+        await held
         await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
       },
     )
@@ -103,12 +105,22 @@ test.describe('Users list — a leitura que falha', () => {
     await expect(page.getByText('Nenhum usuário encontrado')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Próxima página' })).toHaveCount(0)
 
-    // by the keyboard: the wait takes the focus to the title, and a new failure gives it back
+    // by the keyboard, with the new reading held: the region waits, the button is gone and
+    // the focus is on the title; the new failure gives the focus back to the button
     const retry = page.getByRole('button', { name: 'Tentar de novo' })
+    const title = page.getByRole('heading', { level: 1, name: 'Usuários' })
     const address = page.url()
     const before = reads
+    let release = () => {}
+    held = new Promise<void>((resolve) => {
+      release = resolve
+    })
     await retry.focus()
     await page.keyboard.press('Enter')
+    await expect(page.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+    await expect(title).toBeFocused()
+    await expect(retry).toHaveCount(0)
+    release()
     await expect(retry).toBeFocused()
     expect(reads).toBeGreaterThan(before)
     expect(page.url()).toBe(address)

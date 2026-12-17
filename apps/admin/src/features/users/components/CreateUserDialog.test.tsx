@@ -196,6 +196,41 @@ describe('CreateUserDialog — os erros de envio', () => {
     release()
   })
 
+  it('fechado antes da resposta, a falha que chega depois não fica para a próxima abertura', async () => {
+    let release = () => {}
+    server.use(
+      http.post(`${API_BASE}/users`, async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve
+        })
+        return HttpResponse.json(null, { status: 500 })
+      }),
+    )
+    function Harness() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            abrir
+          </button>
+          <CreateUserDialog open={open} onOpenChange={setOpen} />
+        </>
+      )
+    }
+    render(<Harness />, { wrapper: createWrapper() })
+    await fillAndSubmit()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await userEvent.click(screen.getByRole('button', { name: 'abrir' }))
+
+    await screen.findByRole('dialog')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument()
+  })
+
   it('a frase some ao fechar o diálogo', async () => {
     server.use(http.post(`${API_BASE}/users`, () => HttpResponse.json(null, { status: 403 })))
     function Harness() {

@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { configure, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createRoute } from '@tanstack/react-router'
+import { onlineManager } from '@tanstack/react-query'
 import { server } from '@/mocks/node'
 import { renderWithRouter, rootRoute } from '@/tests/router-test-utils'
 
@@ -95,6 +96,10 @@ beforeEach(() => {
   vi.mocked(Route.useSearch).mockReturnValue(SEARCH)
 })
 
+afterEach(() => {
+  onlineManager.setOnline(true)
+})
+
 describe('a lista decide o estado da região', () => {
   it('500: a frase de erro com "Tentar de novo", nunca o vazio, e sem rodapé', async () => {
     listAnswers(500)
@@ -169,7 +174,7 @@ describe('a lista decide o estado da região', () => {
 })
 
 describe('"Tentar de novo"', () => {
-  it('repete a leitura uma vez, mostra a espera e, falhando de novo, devolve a frase', async () => {
+  it('repete a leitura uma vez e mostra a espera até a resposta', async () => {
     const list = listAnswers(500, hold(OK))
     renderPage()
     await screen.findByRole('alert')
@@ -249,6 +254,66 @@ describe('"Tentar de novo"', () => {
 
     list.release()
     await screen.findByRole('alert')
+    await screen.findByRole('button', { name: 'Tentar de novo' })
+    // the effect that would give the focus back has run by now
+    await new Promise((resolve) => setTimeout(resolve, 50))
     expect(search).toHaveFocus()
+    expect(retryButton()).not.toHaveFocus()
+  })
+
+  it('com linhas de uma leitura anterior na tela, a nova tentativa mostra a espera, e não as linhas velhas', async () => {
+    const list = listAnswers(OK, 500, hold(OK))
+    const { queryClient } = renderPage()
+    await screen.findByText('Alice Silva')
+
+    // a reading in the background fails: the sentence takes the place of the rows kept
+    await queryClient.invalidateQueries()
+    await screen.findByRole('alert')
+    expect(screen.queryByText('Alice Silva')).not.toBeInTheDocument()
+    expect(footer()).not.toBeInTheDocument()
+
+    await userEvent.click(retryButton())
+
+    const table = screen.getByRole('table')
+    await waitFor(() => expect(table).toHaveAttribute('aria-busy', 'true'))
+    expect(screen.queryByText('Alice Silva')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(list.calls).toBe(3)
+
+    list.release()
+    await screen.findByText('Alice Silva')
+    expect(table).not.toHaveAttribute('aria-busy')
+  })
+})
+
+describe('sem rede, a leitura fica parada: a região espera, e não diz que a lista é vazia', () => {
+  it('na primeira leitura', async () => {
+    onlineManager.setOnline(false)
+    const list = listAnswers(OK)
+    renderPage()
+
+    const table = await screen.findByRole('table')
+    await waitFor(() => expect(table).toHaveAttribute('aria-busy', 'true'))
+    expect(screen.queryByText(EMPTY)).not.toBeInTheDocument()
+    expect(list.calls).toBe(0)
+
+    onlineManager.setOnline(true)
+    await screen.findByText('Alice Silva')
+  })
+
+  it('depois de "Tentar de novo"', async () => {
+    listAnswers(500, OK)
+    renderPage()
+    await screen.findByRole('alert')
+
+    onlineManager.setOnline(false)
+    await userEvent.click(retryButton())
+
+    const table = screen.getByRole('table')
+    await waitFor(() => expect(table).toHaveAttribute('aria-busy', 'true'))
+    expect(screen.queryByText(EMPTY)).not.toBeInTheDocument()
+
+    onlineManager.setOnline(true)
+    await screen.findByText('Alice Silva')
   })
 })

@@ -252,6 +252,8 @@ describe('a regra dos três desenhos, nas larguras de borda', () => {
     expect(phrase.closest('table')).not.toBeNull()
     expect(phrase).toHaveClass('text-muted-foreground')
     expect(phrase).not.toHaveClass('text-destructive')
+    // the list under a covered sheet is context: its failure is not announced as an alert
+    expect(phrase).toHaveAttribute('role', 'status')
     expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
     const button = screen.getByText('Tentar de novo').closest('button')!
     expect(button.closest('[aria-hidden="true"]')).toHaveAttribute('inert')

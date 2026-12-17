@@ -293,7 +293,7 @@
           <p class="tabular-nums">27 resultados</p>
         </div>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">A 16 px da tabela. Setas de 32 × 32 sem contorno; a desabilitada em texto apagado. O rodapé aparece sobre o conteúdo e sobre a página fora do intervalo; some na espera, no erro, no sem permissão e no vazio.</p>
+      <p class="ds-cap" style="margin-top: 8px">A 16 px da tabela. Setas de 32 × 32 sem contorno; a desabilitada em texto apagado. Na lista de usuários, o rodapé aparece sobre o conteúdo e sobre a página fora do intervalo; some na espera, no erro, no sem permissão e no vazio.</p>
 
       <h2>Estados de região</h2>
       <div class="ds-plane">
@@ -301,9 +301,9 @@
         <table data-slot="table" role="table">
           <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
           <tbody data-slot="table-body" role="rowgroup">
-            <tr data-slot="table-row" data-kind="wait" aria-hidden="true"><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
-            <tr data-slot="table-row" data-kind="wait" aria-hidden="true"><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
-            <tr data-slot="table-row" data-kind="wait" aria-hidden="true"><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="wait" aria-hidden="true" inert><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="wait" aria-hidden="true" inert><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="wait" aria-hidden="true" inert><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
           </tbody>
         </table>
         <p class="ds-cap" style="margin-top: 24px">erro de leitura (500 ou rede)</p>
@@ -317,25 +317,25 @@
         <table data-slot="table" role="table">
           <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
           <tbody data-slot="table-body" role="rowgroup">
-            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span>Você não tem permissão para acessar esta página</span></span></div></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span role="status">Você não tem permissão para acessar esta página</span></span></div></td></tr>
           </tbody>
         </table>
         <p class="ds-cap" style="margin-top: 24px">fora do intervalo (a página além da última), com o rodapé</p>
         <table data-slot="table" role="table">
           <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
           <tbody data-slot="table-body" role="rowgroup">
-            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span>Esta página está fora do intervalo.</span></span></div></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span role="status">Esta página está fora do intervalo.</span></span></div></td></tr>
           </tbody>
         </table>
         <p class="ds-cap" style="margin-top: 24px">vazio</p>
         <table data-slot="table" role="table">
           <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
           <tbody data-slot="table-body" role="rowgroup">
-            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span>Nenhum usuário encontrado</span><span class="ds-word-muted">Tente ajustar os filtros.</span></span></div></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span role="status">Nenhum usuário encontrado</span><span class="ds-word-muted">Tente ajustar os filtros.</span></span></div></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">O cabeçalho fica de pé em todos. A mensagem é uma linha da tabela, de 48 px, à esquerda, sem ícone, e não realça. A ordem, quando mais de um vale: espera, mensagem (sem permissão, erro, fora do intervalo), vazio, conteúdo. Só o erro de leitura tem botão.</p>
+      <p class="ds-cap" style="margin-top: 8px">O cabeçalho fica de pé em todos. A mensagem é uma linha da tabela, de 48 px no mínimo, à esquerda, sem ícone, e não realça. A ordem, quando mais de um vale: espera, mensagem (sem permissão, erro, fora do intervalo), vazio, conteúdo. Na lista de usuários, só o erro de leitura tem botão.</p>
 
       <h2>Diálogo</h2>
       <div class="ds-row">
@@ -402,9 +402,9 @@
         <tr><td>2026-12-16</td><td>No escuro, a ficha coberta tem uma linha clara fina na borda esquerda (borda da ficha); no claro, não.</td><td>No escuro a sombra quase não aparece; a linha separa os dois planos com 3,5 ou mais.</td><td>O painel inteiro</td></tr>
         <tr><td>2026-12-16</td><td>O fundo em perigo é só do botão que confirma uma exclusão ou um descarte; "Sair" é botão principal.</td><td>Sair não apaga nada.</td><td>O painel inteiro</td></tr>
         <tr><td>2026-12-16</td><td>A aparência chega aos componentes de base por três camadas: tokens e variáveis do tema; componentes do projeto; variante ou classe no próprio arquivo de <code>src/components/ui/</code>, listado em <code>ALTERADOS.md</code>.</td><td>CSS de fora preso ao <code>data-slot</code> vencia também a classe que uma tela passa, sem aviso; a classe no componente se lê onde ele está.</td><td>O painel inteiro</td></tr>
-        <tr><td>2026-12-17</td><td>A tabela não tem caixa: sem contorno, raio nem fundo próprio; cabeçalho e linhas de 32 px com um fio.</td><td>O plano da lista já separa a tabela do menu e da ficha; a caixa era um plano a mais.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-17</td><td>A tabela não tem caixa: sem contorno, raio nem fundo próprio; cabeçalho e linhas de 32 px com um fio.</td><td>O plano da lista já separa a tabela do menu e da ficha; a caixa era um plano a mais.</td><td>O componente de tabela; no dashboard ela ainda fica dentro de um cartão</td></tr>
         <tr><td>2026-12-17</td><td>Perfil, validado e status se dizem por palavra, nunca só por cor nem por opacidade; o excluído vai em texto apagado.</td><td>Selo em pílula e ícone de estado são sinais de tela gerada, e a opacidade derruba o contraste.</td><td>O painel inteiro</td></tr>
-        <tr><td>2026-12-17</td><td>Os estados de uma região têm ordem: espera, mensagem (sem permissão, erro de leitura, fora do intervalo), vazio, conteúdo. Só o erro de leitura tem botão ("Tentar de novo").</td><td>Uma leitura que falha não pode se mostrar como lista vazia; quem não tem permissão não tem o que tentar de novo.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-17</td><td>Os estados de uma região têm ordem: espera, mensagem (sem permissão, erro de leitura, fora do intervalo), vazio, conteúdo. Só o erro de leitura tem botão ("Tentar de novo").</td><td>Uma leitura que falha não pode se mostrar como lista vazia; quem não tem permissão não tem o que tentar de novo.</td><td>A lista de usuários; o dashboard ainda não diz o erro de leitura</td></tr>
         <tr><td>2026-12-17</td><td>Abaixo de 1024 px, o registro se reagrupa dentro da própria linha, sem rolagem lateral e sem trocar a árvore.</td><td>É o mesmo corte da moldura e da ficha; a linha continua linha, com suas células, para quem lê pela árvore.</td><td>A lista de usuários</td></tr>
       </table>
     </div>

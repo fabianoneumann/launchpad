@@ -91,14 +91,14 @@ Os tokens moram no CSS do admin, e não em `packages/ui` (que só tem um `README
 | `apps/admin/src/index.css` | as variáveis do tema (`--background`, `--primary`, `--border`…), cada uma apontando um token; a escala de letra (`text-sm` = 16/22, `text-xs` = 14/20); as classes novas do tema; o import da letra |
 | `apps/admin/src/styles/base.css` | o que vale para todo elemento: algarismos, o anel de foco (2 px em `--u-open`, afastado 2 px) e o movimento reduzido |
 | `apps/admin/src/styles/shell.css` | a moldura: menu, topo, área de conteúdo, cabeçalho de página, a espera da abertura da sessão |
-| `apps/admin/src/features/users/users-stage.css` | só o que é da lista e da ficha do usuário (larguras das colunas, linha aberta, reagrupamento abaixo de 1024 px); a pele da tabela é de `ui/table.tsx`; lê os mesmos tokens |
+| `apps/admin/src/features/users/users-stage.css` | só o que é da lista e da ficha do usuário (larguras das colunas, alvos de ícone, linha aberta, a lista sob a ficha coberta, reagrupamento abaixo de 1024 px); a pele da tabela é de `ui/table.tsx`; lê os mesmos tokens |
 
 - **Três planos de tom:** gaveta (fundo da janela, menu e topo), lista (área de conteúdo) e ficha (ficha, diálogo, lista de seletor, dica, aviso). Escuro por padrão, claro opcional, guardado em `admin-theme`.
 - **Letra:** Alegreya Sans (`@fontsource/alegreya-sans`, pesos 400, 500 e 700), com algarismos alinhados. Nenhum texto com menos de 14 px.
 - **Regras de cor:** `--u-open` diz só "aberto ou em foco", nunca em botão nem em texto; nenhum estado só por cor; no botão, no campo, no gatilho e na opção do seletor e no rótulo o desabilitado usa `--u-muted`, sem opacidade; o fundo em `--u-danger` é só do botão que confirma uma exclusão ou um descarte. Pisos: 4,5 no texto, 3 no contorno e na marca.
 - **A página do design system:** `design/design-system/admin/index.html`, que se abre direto do arquivo. `apps/admin/src/styles/design-system.test.ts` falha quando o bloco de tokens dela e o `tokens.css` divergem, ou quando um valor de cor de token aparece em outro arquivo de `apps/admin/src/` (`.css`, `.ts` e `.tsx`, fora os de teste). Os componentes ali são um retrato (`components.css`, ao lado): quem muda um componente em `ui/` muda o retrato.
 - **Abrindo a sessão:** a rota `_layout` tem `pendingComponent` (`SessionOpening`), com `pendingMs: 0` e `pendingMinMs: 0`; o componente espera 400 ms antes de desenhar o bloco. O roteador mostra o componente de espera também durante o `beforeLoad`.
-- **Foco de volta:** o `ConfirmDialog` e o `CreateUserDialog`, abertos por estado, devolvem o foco com `apps/admin/src/lib/return-focus.ts`; a gaveta do menu abre com o foco no primeiro item e o devolve por um `ref` do botão; o diálogo de perfil da ficha do usuário ainda não devolve.
+- **Foco de volta:** o `ConfirmDialog` (ao cancelar; depois de confirmar, quem decide o foco é a tela) e o `CreateUserDialog`, abertos por estado, devolvem o foco com `apps/admin/src/lib/return-focus.ts`; a gaveta do menu abre com o foco no primeiro item e o devolve por um `ref` do botão; o diálogo de perfil da ficha do usuário ainda não devolve.
 
 ## DataTable, estados de região e rodapé
 

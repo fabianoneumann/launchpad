@@ -254,6 +254,8 @@
   .users-stage .users-list tbody > tr > td[data-label]::before {
     margin-right: 6px;
     color: var(--u-muted);
+    /* the first line is for a browser that does not read the text alternative */
+    content: attr(data-label);
     content: attr(data-label) / '';
   }
 

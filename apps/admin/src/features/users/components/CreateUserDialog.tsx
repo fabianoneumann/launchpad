@@ -60,6 +60,10 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
+      // A submission still without answer is let go: its failure, arriving after the
+      // dialog closed, says nothing on the next opening. (The request itself goes on, and
+      // the list is still read again if the account was created.)
+      createUser.reset()
       form.reset()
       setSubmitError(null)
     }

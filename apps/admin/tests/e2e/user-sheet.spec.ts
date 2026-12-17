@@ -117,6 +117,16 @@ test.describe('Columns of the users list', () => {
     // the label drawn before a value is not part of the name of the cell
     await expect(row.getByRole('cell', { name: 'Member', exact: true })).toHaveCount(1)
     await expect(row.getByRole('cell', { name: 'member@test.com', exact: true })).toHaveCount(1)
+    // and it is drawn: each of the four pairs shows the name of its column
+    const labels = await row.evaluate((tr) =>
+      [3, 4, 5, 6].map((i) => getComputedStyle(tr.children[i], '::before').content),
+    )
+    expect(labels.map((label) => label.match(/^"([^"]*)"/)?.[1])).toEqual([
+      'Perfil',
+      'Validado',
+      'Status',
+      'Criado em',
+    ])
 
     // an ordinary e-mail stays on one line, under the name and over the role
     const boxes = await seedRows(page).evaluateAll((rows) =>

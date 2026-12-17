@@ -69,8 +69,18 @@ interface UsersListProps {
 
 export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const { page, perPage, role, search, status } = state
-  const { data, error, isLoading, isError, isFetching, dataUpdatedAt, errorUpdatedAt, refetch } =
-    useUsers({ page, perPage, role, search, status })
+  const {
+    data,
+    error,
+    isLoading,
+    isPending,
+    isError,
+    isFetching,
+    fetchStatus,
+    dataUpdatedAt,
+    errorUpdatedAt,
+    refetch,
+  } = useUsers({ page, perPage, role, search, status })
   const deleteUser = useDeleteUser()
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   // The name outlives the target, so the sentence does not change while the dialog closes.
@@ -146,8 +156,10 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
 
   // What the region shows, in this order: waiting; no permission; reading error (even
   // with older rows kept); out of range; empty; content.
-  const retrying = retryOf === listKey && isFetching
-  const waiting = isLoading || retrying
+  // A reading held with no network is neither fetching nor answered: it still waits, and
+  // never reads as an empty list.
+  const retrying = retryOf === listKey && fetchStatus !== 'idle'
+  const waiting = isPending || retrying
   const forbidden = isError && isAxiosError(error) && error.response?.status === 403
   const readError = isError && !forbidden
   const outOfRange = !isError && !!data && data.users.length === 0 && data.total > 0
@@ -176,8 +188,9 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   } else if (readError) {
     message = {
       text: REGION_TEXTS.readError,
-      role: 'alert',
-      // under a covered sheet the list is context: muted text, and no control in the tree
+      // under a covered sheet the list is context: muted text, no control in the tree, and
+      // a failure that is not announced as an alert
+      role: access?.controlsHidden ? 'status' : 'alert',
       tone: access?.controlsHidden ? 'muted' : 'danger',
       action: (
         <span {...controlsOut}>

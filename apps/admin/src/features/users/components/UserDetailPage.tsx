@@ -20,7 +20,10 @@ import {
   useListMemory,
 } from '../lib/list-memory'
 import { breakableEmail } from '../lib/breakable-email'
+import { useSheetLayout, type SheetLayout } from '../lib/sheet-layout'
+import { SheetSurface, type SheetEdge } from '@/components/layout/SheetSurface'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { Pair, Pairs } from '@/components/shared/Pairs'
 import { RegionNotice } from '@/components/shared/RegionNotice'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import { cn } from '@/lib/utils'
@@ -59,10 +62,10 @@ const editSchema = z.object({
 
 type EditFormData = z.infer<typeof editSchema>
 
-const ROLE_WORD: Record<User['role'], { label: string; className?: string }> = {
-  ADMIN: { label: 'Admin', className: 'user-sheet-strong' },
+const ROLE_WORD: Record<User['role'], { label: string; strong?: boolean; tone?: 'muted' }> = {
+  ADMIN: { label: 'Admin', strong: true },
   MEMBER: { label: 'Member' },
-  USER: { label: 'User', className: 'user-sheet-muted' },
+  USER: { label: 'User', tone: 'muted' },
 }
 
 // Layers that take the Escape key before the sheet does: one thing closes per key press.
@@ -71,6 +74,13 @@ const LAYERS_ABOVE = '[role="dialog"], [role="alertdialog"], [role="listbox"], [
 // The trail goes to `/users` with no parameters, as before: the default of the route holds
 // there. Only "Voltar", Esc and the return after a delete give the filters back.
 const LIST_PATH: string = '/users'
+
+/** The edge of the surface in each drawing of the sheet. */
+const SHEET_EDGE: Record<SheetLayout, SheetEdge> = {
+  page: 'flush',
+  covered: 'right',
+  docked: 'docked',
+}
 
 /** Whether the key was typed with the cursor in a text field (an input, a textarea). */
 function typedInTextField(event: KeyboardEvent) {
@@ -269,6 +279,10 @@ export function UserDetailPage() {
   }, [showRetry])
 
   const roleWord = user ? ROLE_WORD[user.role] : undefined
+  // The drawing of the sheet, by window width: the edge of the surface and, under
+  // 1024 px, each label above its value.
+  const layout = useSheetLayout()
+  const stacked = layout === 'page'
   const isWaiting = state === 'waiting'
   // With no name to show, the title and the trail say "Usuário"; while waiting, a bar.
   const shownName = user?.name ?? REGION_TEXTS.userTitle
@@ -279,10 +293,12 @@ export function UserDetailPage() {
   const sectionsStand = state === 'record' || isWaiting || state === 'readError'
 
   return (
-    <section
+    <SheetSurface
+      as="section"
       role="region"
       aria-label="Ficha do usuário"
       aria-busy={isWaiting ? true : undefined}
+      edge={SHEET_EDGE[layout]}
       className="user-sheet"
     >
       <nav className="user-sheet-crumbs">
@@ -326,7 +342,7 @@ export function UserDetailPage() {
       {sectionsStand && (
         <>
           <div className="user-sheet-section-head">
-            <p className="user-sheet-section-title">Informações</p>
+            <p className="section-title">Informações</p>
             {/* without a record (waiting, reading error) the three buttons keep their room,
                 drawn by themselves and not seen: nothing under them moves when they come,
                 whatever the letter and the labels are */}
@@ -463,39 +479,42 @@ export function UserDetailPage() {
               </form>
             </Form>
           ) : (
-            <dl className="user-sheet-pairs">
-              <dt>ID</dt>
-              <dd className="user-sheet-num">{value(user?.id)}</dd>
-              <dt>Nome</dt>
-              <dd>{value(user?.name)}</dd>
-              <dt>Email</dt>
-              <dd>{value(user && breakableEmail(user.email))}</dd>
-              <dt>Perfil</dt>
-              <dd className={roleWord?.className}>{value(roleWord?.label)}</dd>
-              <dt>Status</dt>
-              <dd className={user?.deleted_at ? 'user-sheet-danger' : undefined}>
+            <Pairs stacked={stacked}>
+              <Pair label="ID" num>
+                {value(user?.id)}
+              </Pair>
+              <Pair label="Nome">{value(user?.name)}</Pair>
+              <Pair label="Email">{value(user && breakableEmail(user.email))}</Pair>
+              <Pair label="Perfil" strong={roleWord?.strong} tone={roleWord?.tone}>
+                {value(roleWord?.label)}
+              </Pair>
+              <Pair label="Status" tone={user?.deleted_at ? 'danger' : undefined}>
                 {value(user && (user.deleted_at ? 'Deletado' : 'Ativo'))}
-              </dd>
-            </dl>
+              </Pair>
+            </Pairs>
           )}
 
-          <hr className="user-sheet-rule" />
+          <hr className="sheet-rule" />
 
           <div className="user-sheet-section-head">
-            <p className="user-sheet-section-title">Datas</p>
+            <p className="section-title">Datas</p>
           </div>
           {/* over a reading error nothing stands under "Datas": no sentence, no pair, no "—" */}
           {state !== 'readError' && (
-            <dl className="user-sheet-pairs user-sheet-num">
-              <dt>Criado em</dt>
-              <dd>{value(formatDate(user?.created_at ?? null))}</dd>
-              <dt>Atualizado em</dt>
-              <dd>{value(formatDate(user?.updated_at ?? null))}</dd>
-              <dt>Validado em</dt>
-              <dd>{value(formatDate(user?.validated_at ?? null))}</dd>
-              <dt>Excluído em</dt>
-              <dd>{value(formatDate(user?.deleted_at ?? null))}</dd>
-            </dl>
+            <Pairs stacked={stacked}>
+              <Pair label="Criado em" num>
+                {value(formatDate(user?.created_at ?? null))}
+              </Pair>
+              <Pair label="Atualizado em" num>
+                {value(formatDate(user?.updated_at ?? null))}
+              </Pair>
+              <Pair label="Validado em" num>
+                {value(formatDate(user?.validated_at ?? null))}
+              </Pair>
+              <Pair label="Excluído em" num>
+                {value(formatDate(user?.deleted_at ?? null))}
+              </Pair>
+            </Pairs>
           )}
         </>
       )}
@@ -579,6 +598,6 @@ export function UserDetailPage() {
           discard.proceed?.()
         }}
       />
-    </section>
+    </SheetSurface>
   )
 }

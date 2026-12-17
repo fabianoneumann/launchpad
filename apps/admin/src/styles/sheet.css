@@ -1,0 +1,93 @@
+/*
+ * The sheet inside the shell (admin redesign, part 4): the surface the dashboard, the
+ * profile and the user sheet stand on, the title of a section and what goes with it.
+ * `components/layout/SheetSurface.tsx` draws the surface. It has no place and no width of
+ * its own: the screen gives those, and says which of the four edges holds in each window.
+ */
+
+/* ---------- the surface ---------- */
+
+.sheet-surface {
+  --sheet-radius: var(--u-radius-surface);
+  --sheet-line: 0px;
+
+  padding: 24px;
+  border-left: var(--sheet-line) solid var(--u-field);
+  border-radius: var(--sheet-radius);
+  background: var(--u-sheet);
+  color: var(--u-text);
+}
+
+/* The edges: a block (the default), against the right edge of the window, docked beside
+   what it stands next to, and flush, when the sheet is the whole content area. */
+.sheet-surface[data-edge='flush'] {
+  --sheet-radius: 0;
+}
+
+.sheet-surface[data-edge='right'] {
+  --sheet-radius: var(--u-radius-surface) 0 0 var(--u-radius-surface);
+  --sheet-line: 0px;
+}
+
+.sheet-surface[data-edge='docked'] {
+  --sheet-radius: 0;
+  --sheet-line: 1px;
+}
+
+/* the same three from 1024 px up and from 1920 px up, the two cuts of the panel */
+@media (min-width: 1024px) {
+  .sheet-surface[data-edge-1024='block'] {
+    --sheet-radius: var(--u-radius-surface);
+    --sheet-line: 0px;
+  }
+
+  .sheet-surface[data-edge-1024='right'] {
+    --sheet-radius: var(--u-radius-surface) 0 0 var(--u-radius-surface);
+    --sheet-line: 0px;
+  }
+
+  .sheet-surface[data-edge-1024='docked'] {
+    --sheet-radius: 0;
+    --sheet-line: 1px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .sheet-surface[data-edge-1920='block'] {
+    --sheet-radius: var(--u-radius-surface);
+    --sheet-line: 0px;
+  }
+
+  .sheet-surface[data-edge-1920='right'] {
+    --sheet-radius: var(--u-radius-surface) 0 0 var(--u-radius-surface);
+    --sheet-line: 0px;
+  }
+
+  .sheet-surface[data-edge-1920='docked'] {
+    --sheet-radius: 0;
+    --sheet-line: 1px;
+  }
+}
+
+/* ---------- the title of a section, and the muted text that goes with it ---------- */
+
+.section-title {
+  font-size: var(--u-section-size);
+  font-weight: var(--u-section-weight);
+  line-height: var(--u-section-lh);
+}
+
+.section-note {
+  color: var(--u-muted);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+}
+
+/* ---------- the rule between two blocks of a sheet ---------- */
+
+.sheet-rule {
+  height: 0;
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--u-rule);
+}

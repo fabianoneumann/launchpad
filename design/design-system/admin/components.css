@@ -730,6 +730,111 @@ input[data-slot='form-control']:disabled,
   line-height: var(--u-body-lh);
 }
 
+/* ---------- the summary sheet, the chart and the profile ---------- */
+
+/* The surface, the title of a section, its note and the rule are drawn by the app's own
+   `sheet.css`, which the page loads. Here only the room of each portrait. */
+.ds-summary {
+  flex: 1 1 280px;
+  max-width: 624px;
+}
+
+.ds-summary > .ds-cap {
+  margin: 0 0 12px;
+}
+
+.ds-summary > .sheet-rule {
+  margin-bottom: 0;
+}
+
+/* waiting for a number: a bar of 12 by 32 px */
+.ds-wait.ds-wait-num > [data-slot='skeleton'] {
+  width: 32px;
+}
+
+/* a sentence in the place of the four pairs keeps their height: four lines 28 px apart */
+.ds-summary-place {
+  min-height: calc(4 * var(--u-body-lh) + 3 * (28px - var(--u-body-lh)));
+}
+
+.ds-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+
+/* the chart in outline: 1 px in the muted text, on whole pixels */
+svg.ds-chart {
+  display: block;
+  width: 100%;
+  max-width: 576px;
+  height: auto;
+  margin-top: 12px;
+  stroke: var(--u-muted);
+  stroke-width: 1;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+  shape-rendering: crispEdges;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+svg.ds-chart text {
+  fill: var(--u-muted);
+  stroke: none;
+  font-size: var(--u-small-size);
+}
+
+/* the tip of the chart: the skin of the tip of the panel */
+.ds-chart-tip {
+  display: grid;
+  padding: 6px 12px;
+  border: 1px solid var(--u-field);
+  border-radius: var(--u-radius-control);
+  background: var(--u-sheet);
+  color: var(--u-text);
+  font-size: var(--u-small-size);
+  line-height: var(--u-small-lh);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* the profile: two equal columns 32 px apart; the first field 16 px under the description */
+.ds-profile {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+  max-width: 1104px;
+}
+
+.ds-profile p {
+  max-width: none;
+  margin: 0;
+}
+
+.ds-profile .section-note {
+  margin-top: 4px;
+}
+
+.ds-profile .ds-fields {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.ds-profile .ds-field {
+  display: grid;
+  gap: 8px;
+}
+
+.ds-profile [data-slot='input'] {
+  width: 100%;
+}
+
+.ds-profile .ds-field > [data-slot='skeleton'],
+.ds-profile .ds-button-place {
+  height: 40px;
+}
+
 /* ---------- icons of the base components: 16 px, stroke 1.5 ---------- */
 
 [data-slot='select-trigger'] svg,

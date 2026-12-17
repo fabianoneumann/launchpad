@@ -270,12 +270,6 @@
 
 /* ---------- the sheet ---------- */
 
-.user-sheet {
-  padding: 24px;
-  background: var(--u-sheet);
-  color: var(--u-text);
-}
-
 .users-stage[data-layout='page'] .user-sheet {
   min-height: calc(100dvh - var(--u-top));
 }
@@ -292,13 +286,11 @@
 
 .users-stage[data-layout='covered'] .user-sheet {
   width: 624px;
-  border-radius: 10px 0 0 10px;
   box-shadow: var(--u-sheet-shadow);
 }
 
 .users-stage[data-layout='docked'] .user-sheet {
   width: 720px;
-  border-left: 1px solid var(--u-field);
 }
 
 .user-sheet-crumbs {
@@ -357,12 +349,6 @@
   visibility: hidden;
 }
 
-.user-sheet-section-title {
-  font-size: var(--u-section-size);
-  font-weight: var(--u-section-weight);
-  line-height: var(--u-section-lh);
-}
-
 .user-sheet-actions {
   display: flex;
   flex-wrap: wrap;
@@ -392,44 +378,8 @@
   flex: 1 1 auto;
 }
 
-.user-sheet-pairs {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  row-gap: calc(28px - var(--u-body-lh));
-}
-
-.user-sheet-pairs dt {
-  color: var(--u-muted);
-}
-
-.user-sheet-pairs dd {
-  overflow-wrap: anywhere;
-}
-
-.user-sheet-num {
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.user-sheet-strong {
-  font-weight: var(--u-strong-weight);
-}
-
-.user-sheet-muted {
-  color: var(--u-muted);
-}
-
-.user-sheet-danger {
-  color: var(--u-danger);
-}
-
-.user-sheet-rule {
-  height: 0;
-  margin: 24px 0;
-  border: 0;
-  border-top: 1px solid var(--u-rule);
-}
-
-.user-sheet-rule + .user-sheet-section-head {
+/* after the rule of the sheet (`styles/sheet.css`), which brings its own 24 px */
+.sheet-rule + .user-sheet-section-head {
   margin-top: 0;
 }
 
@@ -442,16 +392,6 @@
 
 .users-stage[data-layout='page'] .user-sheet-pairs-place {
   min-height: calc(5 * (2 * var(--u-body-lh) + 8px));
-}
-
-/* under 1024 px the label goes above its value */
-.users-stage[data-layout='page'] .user-sheet-pairs {
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: 0;
-}
-
-.users-stage[data-layout='page'] .user-sheet-pairs dd {
-  margin-bottom: 8px;
 }
 
 /* ---------- focus ---------- */

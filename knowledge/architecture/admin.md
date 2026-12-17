@@ -45,7 +45,7 @@ apps/admin/src/
 
 ## HTTP Client (src/lib/api/client.ts)
 
-Axios com interceptors automáticos:
+Axios com interceptors automáticos e `timeout` de 30 s (`REQUEST_TIMEOUT_MS`): todo pedido termina, e o que o servidor não responde vira falha (um diálogo com o pedido em curso não se fecha, issue 98):
 - **Request:** injeta `Authorization: Bearer {token}` se autenticado
 - **Response 401:** tenta refresh via `PATCH /auth/token/refresh` (máx 1 tentativa, flag `_retry`)
 - Se refresh falhar: `clearSession()` + navega para `/login`

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { isAxiosError } from 'axios'
 import { useCreateUser } from '../hooks/useCreateUser'
 import { Button } from '@/components/ui/button'
+import { useReturnFocus } from '@/lib/return-focus'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -44,6 +45,7 @@ interface CreateUserDialogProps {
 }
 
 export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) {
+  const returnFocus = useReturnFocus()
   const createUser = useCreateUser()
 
   const form = useForm<FormData>({
@@ -75,7 +77,7 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent {...returnFocus}>
         <DialogHeader>
           <DialogTitle>Novo Usuário</DialogTitle>
           <DialogDescription>Preencha os dados para criar um novo usuário.</DialogDescription>

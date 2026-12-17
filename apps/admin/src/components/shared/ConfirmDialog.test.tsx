@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfirmDialog } from './ConfirmDialog'
 
@@ -58,5 +59,46 @@ describe('ConfirmDialog', () => {
       'data-variant',
       'default',
     )
+  })
+
+  // The dialog is opened by state, with no trigger of its own: it remembers who opened it.
+  function Opened({ onConfirm = () => {} }: { onConfirm?: () => void }) {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Abrir
+        </button>
+        <ConfirmDialog {...defaultProps} open={open} onOpenChange={setOpen} onConfirm={onConfirm} />
+      </>
+    )
+  }
+
+  it('o Esc e o "Cancelar" devolvem o foco a quem abriu', async () => {
+    const user = userEvent.setup()
+    render(<Opened />)
+    const opener = screen.getByRole('button', { name: 'Abrir' })
+
+    await user.click(opener)
+    await screen.findByRole('alertdialog')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(opener).toHaveFocus()
+
+    await user.click(opener)
+    await user.click(await screen.findByRole('button', { name: /cancelar/i }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(opener).toHaveFocus()
+  })
+
+  it('depois de confirmar, o foco não é puxado de volta: a tela decide', async () => {
+    const user = userEvent.setup()
+    render(<Opened />)
+    const opener = screen.getByRole('button', { name: 'Abrir' })
+
+    await user.click(opener)
+    await user.click(await screen.findByRole('button', { name: /confirmar/i }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(opener).not.toHaveFocus()
   })
 })

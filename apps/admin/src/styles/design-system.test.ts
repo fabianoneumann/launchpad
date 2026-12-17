@@ -263,9 +263,13 @@ describe('a página do design system e as respostas da entrega (issue #98)', () 
     }
   })
 
-  it('o véu do claro separa o diálogo da ficha velada: 3:1 ou mais', () => {
+  it('o véu do claro separa o diálogo da ficha velada: o plano e o fio da borda, 3:1 ou mais', () => {
     const sheet = rgba(light['--u-sheet'])
-    expect(contrast(sheet, over(rgba(light['--u-veil']), sheet))).toBeGreaterThanOrEqual(3)
+    const veiled = over(rgba(light['--u-veil']), sheet)
+    expect(contrast(sheet, veiled)).toBeGreaterThanOrEqual(3)
+    // the 1 px line of the edge of the dialog, a variable of the theme
+    expect(indexCss).toMatch(/:root\s*\{[^}]*--dialog-edge:\s*var\(--u-text\)/)
+    expect(contrast(rgba(light['--u-text']), veiled)).toBeGreaterThanOrEqual(3)
   })
 
   it('os desligados: o contorno de campo contra a ficha e a lixeira em texto apagado contra a lista, 3:1 ou mais nos dois temas', () => {

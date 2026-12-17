@@ -32,6 +32,7 @@
   --color-warning: var(--u-warning);
   --color-row-open: var(--u-row-open);
   --color-wait: var(--wait);
+  --color-dialog-edge: var(--dialog-edge);
   --radius-surface: var(--u-radius-surface);
   --radius-control: var(--u-radius-control);
   --radius-mark: var(--u-radius-mark);
@@ -125,6 +126,11 @@
   --bar-line: var(--u-text);
   --bar-cursor-line: transparent;
 
+  /* The 1 px line of the edge of a dialog (review of issue #98): over the veiled sheet of
+     the light theme the field outline measured 1.08; the colour of the text measures 3 or
+     more. The dark theme keeps the field outline, as it was. */
+  --dialog-edge: var(--u-text);
+
   /* No screen uses these two today: they are of the shell, and stay as they were. */
   --sidebar-primary: oklch(0.452 0.245 264);
   --sidebar-primary-foreground: oklch(1 0 0);
@@ -134,6 +140,7 @@
   --wait: var(--u-rule);
   --bar-line: var(--u-muted);
   --bar-cursor-line: var(--u-field);
+  --dialog-edge: var(--u-field);
   --sidebar-primary: oklch(0.537 0.245 264);
   --sidebar-primary-foreground: oklch(1 0 0);
 }

@@ -263,11 +263,18 @@ input[data-slot='form-control']:disabled,
   max-width: min(440px, calc(100% - 32px));
   gap: 24px;
   padding: 24px;
-  border: 1px solid var(--u-field);
+  /* the edge: the colour of the text in the light theme, which reads against the veiled
+     sheet; the field outline in the dark one (issue #98) */
+  border: 1px solid var(--u-text);
   border-radius: var(--u-radius-surface);
   background: var(--u-sheet);
   box-shadow: none;
   color: var(--u-text);
+}
+
+.dark [data-slot='dialog-content'],
+.dark [data-slot='alert-dialog-content'] {
+  border-color: var(--u-field);
 }
 
 /* opens and closes in 160 ms, by opacity only, the box and the veil together */

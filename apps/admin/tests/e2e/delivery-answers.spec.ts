@@ -497,6 +497,12 @@ for (const theme of THEMES) {
         return [dialogBg, `rgb(${mix(vr, sr)}, ${mix(vg, sg)}, ${mix(vb, sb)})`]
       })
       expect(contrast(dialog, under)).toBeGreaterThanOrEqual(3)
+      // review of issue #98: the decision measures the edge, and the 1 px line of the edge
+      // reads against the veiled sheet too
+      const edge = await page
+        .getByRole('dialog')
+        .evaluate((el) => getComputedStyle(el).borderTopColor)
+      expect(contrast(edge, under)).toBeGreaterThanOrEqual(3)
     })
 
     test('o gráfico: no claro, o contorno das barras na cor do texto; no escuro, a faixa sob o ponteiro se vê contra a ficha', async ({

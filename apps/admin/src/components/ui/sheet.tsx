@@ -67,7 +67,7 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close className="absolute top-3 right-3 rounded-mark p-1 text-muted-foreground disabled:pointer-events-none">
             <XIcon className="size-4" strokeWidth={1.5} />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Fechar</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

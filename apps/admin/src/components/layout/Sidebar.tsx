@@ -122,6 +122,16 @@ export function Sidebar({ mobileOpen, onClose, returnFocusTo }: SidebarProps) {
         <SheetContent
           side="left"
           className="w-(--u-menu) p-0"
+          // The drawer opens with the focus on the first item of the menu: left to the base
+          // component, the first focus skips the links and lands on the last button.
+          onOpenAutoFocus={(event) => {
+            const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+              'a.menu-item',
+            )
+            if (!first) return
+            event.preventDefault()
+            first.focus()
+          }}
           onCloseAutoFocus={(event) => {
             if (!returnFocusTo?.current) return
             event.preventDefault()

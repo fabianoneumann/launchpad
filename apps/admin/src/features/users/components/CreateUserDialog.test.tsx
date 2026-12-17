@@ -110,6 +110,14 @@ describe('CreateUserDialog', () => {
   })
 })
 
+describe('CreateUserDialog — o "X"', () => {
+  it('o "X" do diálogo se chama "Fechar"', () => {
+    renderDialog()
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  })
+})
+
 describe('CreateUserDialog — os erros de envio', () => {
   const FORBIDDEN = 'Você não tem permissão para criar usuários.'
   const FAILED = 'Não foi possível criar o usuário.'

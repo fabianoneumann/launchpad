@@ -77,7 +77,9 @@ test.describe('User detail page', () => {
 
     await expect(page.getByText('Perfil alterado com sucesso')).toBeVisible()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    await expect(page.getByText('Member')).toBeVisible()
+    await expect(
+      page.getByRole('region', { name: 'Ficha do usuário' }).getByText('Member'),
+    ).toBeVisible()
 
     await request.delete(`${API_BASE}/users/${user.id}`, {
       headers: { Authorization: `Bearer ${token}` },

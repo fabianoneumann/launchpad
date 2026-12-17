@@ -113,6 +113,8 @@ export function UserDetailPage() {
   const [selectedRole, setSelectedRole] = useState<User['role'] | ''>('')
   const titleRef = useRef<HTMLHeadingElement>(null)
 
+  const discarding = useRef(false)
+
   const { data } = useUser(id)
   const user = data?.user
   const currentUser = useAuthStore((s) => s.user)
@@ -138,6 +140,8 @@ export function UserDetailPage() {
   const discard = useBlocker({
     shouldBlockFn: () => {
       if (!isEditing || !user) return false
+      // The session is over (signed out, expired): the way to the login is not held.
+      if (!useAuthStore.getState().isAuthenticated) return false
       const typed = getValues()
       return typed.name !== user.name || typed.email !== user.email
     },
@@ -148,6 +152,10 @@ export function UserDetailPage() {
   useEffect(() => {
     if (user) reset({ name: user.name, email: user.email })
   }, [user, reset])
+
+  useEffect(() => {
+    if (discard.status === 'blocked') discarding.current = false
+  }, [discard.status])
 
   // Opening (by the eye, by the URL or switching person) puts the focus on the title.
   useEffect(() => {
@@ -391,8 +399,9 @@ export function UserDetailPage() {
       <ConfirmDialog
         open={discard.status === 'blocked'}
         onOpenChange={(open) => {
-          if (open) return
-          // The exit was given up: the focus target it had set is not kept for a later one.
+          // "Descartar" closes the dialog too: only giving the exit up comes through here.
+          if (open || discarding.current) return
+          // The focus target the exit had set is not kept for a later one.
           takeReturnFocus()
           discard.reset?.()
         }}
@@ -401,7 +410,10 @@ export function UserDetailPage() {
         confirmLabel="Descartar"
         cancelLabel="Continuar editando"
         variant="destructive"
-        onConfirm={() => discard.proceed?.()}
+        onConfirm={() => {
+          discarding.current = true
+          discard.proceed?.()
+        }}
       />
     </section>
   )

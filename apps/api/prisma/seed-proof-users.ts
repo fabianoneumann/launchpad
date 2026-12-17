@@ -25,6 +25,11 @@ function databaseHost(url: string | undefined) {
 }
 
 const host = databaseHost(process.env.DATABASE_URL)
+// A local port can lead elsewhere (a tunnel, a port-forward): production is refused by name.
+if (process.env.NODE_ENV === 'production') {
+  console.error('Refused: the proof accounts never go to production (NODE_ENV=production).')
+  process.exit(1)
+}
 if (host === null || !LOCAL_HOSTS.includes(host)) {
   console.error(
     `Refused: the proof accounts go only to a local database (localhost). DATABASE_URL points to ${host ?? 'nothing readable'}.`,

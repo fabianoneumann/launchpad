@@ -6,6 +6,7 @@ import { createRoute, useParams } from '@tanstack/react-router'
 import { server } from '@/mocks/node'
 import { renderWithRouter, rootRoute } from '@/tests/router-test-utils'
 import { useUIPreferencesStore } from '@/lib/stores/ui-preferences-store'
+import { useAuthStore } from '@/features/auth/store/auth-store'
 
 vi.mock('@/app/router', () => ({ router: { navigate: vi.fn() } }))
 vi.mock('@/app/routes/_layout/users/$id', () => ({
@@ -81,6 +82,11 @@ beforeEach(() => {
   takeReturnFocus()
   vi.mocked(Route.useParams).mockReturnValue({ id: 'user-1' })
   useUIPreferencesStore.setState({ usersPerPage: 20 })
+  useAuthStore.setState({
+    user: { id: 'admin-1', name: 'Admin', email: 'admin@test.com', role: 'ADMIN', locale: 'pt-BR' },
+    token: 'token',
+    isAuthenticated: true,
+  })
   server.use(
     http.get(`${API_BASE}/users`, ({ request }) => {
       listRequests.push(new URL(request.url))
@@ -608,6 +614,28 @@ describe('o foco e a troca de pessoa', () => {
       ask = await screen.findByRole('alertdialog')
       await userEvent.click(within(ask).getByRole('button', { name: 'Descartar' }))
       await waitFor(() => expect(view.router.state.location.pathname).toBe('/users'))
+    })
+
+    it('"Voltar" e "Descartar": o foco segue marcado para o olho da linha', async () => {
+      const { view, sheet } = await openEdit()
+      await userEvent.type(screen.getByLabelText('Nome'), ' Lima')
+
+      await userEvent.click(within(sheet).getByRole('link', { name: 'Voltar' }))
+      const ask = await screen.findByRole('alertdialog')
+      await userEvent.click(within(ask).getByRole('button', { name: 'Descartar' }))
+      await waitFor(() => expect(view.router.state.location.pathname).toBe('/users'))
+      expect(takeReturnFocus()).toEqual({ kind: 'row', userId: 'user-1' })
+    })
+
+    it('com a sessão encerrada, a ida ao login não é segurada', async () => {
+      const { view } = await openEdit()
+      await userEvent.type(screen.getByLabelText('Nome'), ' Lima')
+
+      // any other address of the test router stands for the login
+      act(() => useAuthStore.getState().clearSession())
+      act(() => view.router.history.push('/users'))
+      await waitFor(() => expect(view.router.state.location.pathname).toBe('/users'))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
   })
 

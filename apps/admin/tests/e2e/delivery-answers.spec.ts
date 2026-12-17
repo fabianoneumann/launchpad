@@ -12,7 +12,40 @@ async function useTheme(page: Page, theme: (typeof THEMES)[number]) {
   await page.addInitScript((value) => localStorage.setItem('admin-theme', value), theme)
 }
 
+/** The value of a token of `styles/tokens.css` on the page, as the browser computes a colour. */
+async function tokenColour(page: Page, token: string) {
+  return page.evaluate((name) => {
+    const probe = document.createElement('i')
+    probe.style.color = `var(${name})`
+    document.body.appendChild(probe)
+    const value = getComputedStyle(probe).color
+    probe.remove()
+    return value
+  }, token)
+}
+
 for (const theme of THEMES) {
+  test.describe(`os formulários, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await useTheme(page, theme)
+    })
+
+    test('no campo com erro, o nome do campo fica na cor de sempre; o contorno e a mensagem vão para o perigo', async ({
+      page,
+    }) => {
+      await page.goto('/login')
+      await page.getByRole('button', { name: /entrar/i }).click()
+      const message = page.getByText('E-mail inválido')
+      await expect(message).toBeVisible()
+      const muted = await tokenColour(page, '--u-muted')
+      const danger = await tokenColour(page, '--u-danger')
+      const label = page.locator('label', { hasText: 'E-mail' })
+      await expect(label).toHaveCSS('color', muted)
+      await expect(page.getByLabel('E-mail')).toHaveCSS('border-top-color', danger)
+      await expect(message).toHaveCSS('color', danger)
+    })
+  })
+
   test.describe(`a moldura, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
     test.beforeEach(async ({ page }) => {
       await useTheme(page, theme)

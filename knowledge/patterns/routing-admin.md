@@ -86,7 +86,26 @@ A rota do detalhe desenha a ficha da pessoa e, de 1024 px para cima, a lista por
 - **"Voltar", Esc e a volta depois de excluir** levam a `/users` com o estado da memória; com ela vazia, com o estado sem origem. A trilha "Usuários" vai a `/users` sem parâmetros.
 - **O Esc** fecha uma coisa por toque (dica ou seletor, diálogo, ficha). Não fecha a ficha com a edição aberta, nem com o cursor num campo de texto (a busca da lista viva incluída): ali a tecla é do campo.
 - **Sair com a edição mudada** pergunta antes de descartar, pelo `ConfirmDialog` ("Descartar as alterações?"). Quem segura a saída é o roteador (`useBlocker`, em `UserDetailPage`), então vale para toda navegação: o olho de outra pessoa, "Voltar", a trilha, o menu, o botão de voltar do navegador. Sem mudança, sai direto. A navegação que não deve perguntar passa `ignoreBlocker: true` (hoje, a volta depois de excluir pela lixeira a pessoa aberta). Fechar a aba ou recarregar não pergunta.
-- **O foco** vai ao título da ficha ao abrir (`h1`, `tabindex="-1"`), sem anel: o título não é controle. Ao fechar, vai ao olho da linha da pessoa ou, sem ela na página, ao título "Usuários".
+- **O foco** vai ao título da ficha ao abrir (`h1`, `tabindex="-1"`), sem anel: o título não é controle. O `h1` é o mesmo elemento em todos os estados da ficha, então o foco fica nele quando o dado chega. Ao fechar, vai ao olho da linha da pessoa ou, sem ela na página, ao título "Usuários".
 - **A letra e as cores** são as do painel: Alegreya Sans 16/22, com `lining-nums` e, nos números, `tabular-nums`; a linha da tabela tem 32 px.
 - **A ficha coberta** se separa da lista pela sombra; no tema escuro, em que a sombra quase não aparece, leva também uma linha clara de 1 px na borda esquerda, com contraste de pelo menos 3 contra a lista. A ancorada tem borda esquerda de 1 px nos dois temas, sem sombra.
 - **A tabela** tem largura fixa de colunas e mínimo de 904 px (abaixo disso rola de lado no contêiner); nome e e-mail longos quebram, o e-mail depois do `@` e dos pontos (`features/users/lib/breakable-email.tsx`).
+
+### Os estados da ficha
+
+A região da ficha mostra **uma coisa por vez**, decidida numa função só (`sheetStateOf`, em `UserDetailPage.tsx`), nesta ordem de precedência:
+
+| Nº | Quando | O que mostra |
+|---|---|---|
+| 1 | há registro na tela | a ficha com os dados, mesmo que uma releitura falhe (404 ou 500) |
+| 2 | sem registro e sem resposta (`isPending`, que cobre a leitura parada sem rede), ou a leitura que "Tentar de novo" pediu | a espera: `aria-busy` na região, os rótulos de pé, uma barra no lugar de cada valor, do nome na trilha e do título |
+| 3 | a leitura responde 403 | "Você não tem permissão para acessar esta página", sem botão |
+| 4 | a leitura responde 404, ou 400 (o ID que não é um UUID) | "Este usuário não está disponível.", sem botão |
+| 5 | qualquer outra falha (500, rede) | "Não foi possível carregar os dados." em perigo, com `role="alert"`, e "Tentar de novo" |
+
+- **O caso 1 é o contrário da lista:** na lista, a releitura que falha troca as linhas pela frase; na ficha, o registro na tela fica.
+- **Sem registro** (2 a 5) não há nenhum "—" nem os botões "Editar", "Alterar Perfil" e "Excluir"; o título e a trilha dizem "Usuário" (na espera, uma barra, e o `h1` leva `aria-label="Usuário"`). Nos estados 3 e 4 a ficha tem só a trilha, o título, "Voltar" e a frase; no 5, "Informações" e "Datas" ficam de pé, com a frase no lugar dos pares.
+- **A leitura que falha com 400, 403 ou 404 não é tentada de novo em seguida** (`retry`, em `features/users/hooks/useUser.ts`); a releitura de fundo (a janela de volta ao foco, uma invalidação) continua valendo. Nas outras falhas, segue a repetição do cliente de consulta, lida dele e não escrita de novo no hook.
+- **Uma releitura de fundo** com uma frase na tela não volta à espera: a ficha guarda a última falha até uma resposta chegar.
+- **"Tentar de novo"** repete só a leitura da ficha, sem mudar o endereço e sem reler a lista. O foco segue a regra da lista: se estava no botão, vai ao título durante a espera; se falha de novo, volta ao botão, desde que não tenha ido a outro lugar; se dá certo, fica no título.
+- A frase é o `RegionNotice` (`knowledge/patterns/data-table-admin.md`); as frases moram em `apps/admin/src/lib/region-texts.ts`.

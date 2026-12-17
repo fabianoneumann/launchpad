@@ -119,6 +119,7 @@ describe('a página do design system e a tabela, a paginação e os estados de r
       'Perfil, validado e status por palavra',
       'Paginação',
       'Estados de região',
+      'Ficha do usuário',
     ]) {
       expect(page, title).toContain(`<h2>${title}</h2>`)
     }
@@ -133,6 +134,7 @@ describe('a página do design system e a tabela, a paginação e os estados de r
       'outOfRange',
       'noUsers',
       'noUsersHint',
+      'userUnavailable',
     ] as const) {
       expect(page, key).toContain(`>${REGION_TEXTS[key]}<`)
     }

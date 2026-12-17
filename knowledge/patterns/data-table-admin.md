@@ -5,9 +5,9 @@ Vale para toda lista do painel que usa o `DataTable` (hoje: `/users` e a tabela 
 ## A tabela de base e onde mora a pele
 
 - **`apps/admin/src/components/ui/table.tsx`** (alterado, ver `ALTERADOS.md`) guarda a pele da tabela, da linha, do cabeçalho e da célula (`TableFooter` e `TableCaption`, sem uso, não foram tocados): sem contorno, raio nem fundo próprio; cabeçalho e células de 32 px (`h-8`), com um fio de 1 px por linha; cabeçalho em texto apagado e peso 400; texto em 16/22 (`text-sm`).
-- A linha (`TableRow`) tem duas variantes `cva`: `interactive` (o realce sob o ponteiro, sem transição) e `tone="muted"` (a linha inteira em texto apagado, nunca por opacidade).
+- A linha (`TableRow`) tem três variantes `cva`: `interactive` (o realce sob o ponteiro, sem transição), `tone="muted"` (a linha inteira em texto apagado, nunca por opacidade) e `open` (a linha do registro aberto: fundo `bg-row-open`, texto comum e uma barra de 4 px na primeira célula; vence o tom apagado e o realce). A célula (`TableCell`) tem `strong` (peso 500).
 - **Os papéis vão escritos nos elementos** (`role="table"`, `rowgroup`, `row`, `columnheader`, `cell`): assim valem quando uma tela troca o `display` das células.
-- A tela não repete a cor, a letra nem o fio. `apps/admin/src/features/users/users-stage.css` guarda o que é da lista e da ficha do usuário: as larguras das colunas, o respiro das duas colunas que quebram linha, os alvos de ícone, a linha aberta, a lista como contexto sob a ficha coberta e o reagrupamento (que refaz, em bloco, a altura da linha de mensagem).
+- A tela não repete a cor, a letra nem o fio. `apps/admin/src/features/users/users-stage.css` guarda o que é da lista e da ficha do usuário: as larguras das colunas, o respiro das duas colunas que quebram linha, os alvos de ícone e o reagrupamento (que refaz, em bloco, a altura da linha de mensagem). A linha aberta e o tom das linhas e das mensagens sob a ficha coberta saíram dali na parte 3 (issue 91): a primeira é a variante `open` de `ui/table.tsx`, o segundo é a propriedade `context` do `DataTable`. Ali ficou só o título da lista em apagado sob a ficha coberta.
 
 ## DataTable (`apps/admin/src/components/shared/DataTable/DataTable.tsx`)
 
@@ -23,6 +23,9 @@ Genérico sobre `@tanstack/react-table` v8, com paginação manual:
   message={message}            // RegionMessage: o que a região mostra no lugar das linhas
   emptyState={{ text, secondary }}  // RegionMessage, ou um nó de quem chama
   isRowMuted={(row) => !!row.deleted_at}
+  isRowOpen={(row) => row.id === openId}  // a linha aberta
+  rowTitleColumn="name"       // a coluna que vai em peso 500 na linha aberta
+  context={covered}            // a tabela como contexto: linhas e mensagens apagadas, menos a linha aberta; sem realce
   rowClassName={...} columnAttrs={...} paginationAttrs={...}
 />
 ```
@@ -37,7 +40,7 @@ Genérico sobre `@tanstack/react-table` v8, com paginação manual:
 A região da tabela mostra **uma coisa**, nesta ordem, com o cabeçalho de pé em todas:
 
 1. **Espera** (`isLoading`): `WaitRows`, uma linha por item da página pedida (`pagination.pageSize`; 5 sem paginação), com uma barra de 12 px a 60% em cada coluna cujo cabeçalho não é a cadeia vazia. As linhas levam `aria-hidden` e `inert`, e a tabela, `aria-busy`.
-2. **Mensagem** (`message`): `RegionMessageRow`, uma linha de 48 px no mínimo, com a frase à esquerda, sem ícone, e a ação depois dela.
+2. **Mensagem** (`message`): `RegionMessageRow`, uma linha de 48 px no mínimo, com a frase à esquerda, sem ícone, e a ação depois dela. Por dentro, a frase é o `RegionNotice` (`apps/admin/src/components/shared/RegionNotice.tsx`), que também serve fora de tabela (a ficha do usuário): 16/22, tom de texto, de perigo ou apagado, `role="alert"` no perigo e `role="status"` nos outros (quem usa pode dizer outro; a linha de mensagem da tabela passa `status` em qualquer tom, e o `alert` do erro da lista vem de `UsersList`), a ação 12 px depois da frase ou 8 px abaixo quando não cabe. A cor e a letra são dele; o respiro em volta é de quem o usa.
 3. **Vazio** (`data` sem linhas): a mensagem de `emptyState`, ou "Nenhum resultado encontrado.".
 4. **Conteúdo.**
 
@@ -54,7 +57,7 @@ Só a linha de dado (`data-kind="data"`) realça sob o ponteiro; as de espera e 
 
 - As frases moram em `apps/admin/src/lib/region-texts.ts`, e só lá.
 - **"Tentar de novo"** repete a leitura (`refetch`) sem mudar o endereço. Durante a nova leitura a região mostra a espera, e o botão deixa de existir: se o foco estava nele, vai ao título da página; se a leitura falha de novo, volta ao botão, desde que o foco ainda esteja no título.
-- Sob a ficha coberta, a frase do erro vai em texto apagado e o botão sai da árvore (`aria-hidden` e `inert`), como o resto da lista.
+- Sob a ficha coberta (`context`), as linhas vão em texto apagado, menos a linha aberta, e nenhuma realça; a frase do erro vai em texto apagado e o botão sai da árvore (`aria-hidden` e `inert`), como o resto da lista.
 - No diálogo de criar usuário, a falha de envio que não é de um campo (403, 500, rede) aparece como uma frase com `role="alert"` acima dos botões; some ao enviar de novo e ao fechar. O 409 segue sob o campo do e-mail.
 
 ## O rodapé

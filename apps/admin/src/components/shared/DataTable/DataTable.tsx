@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import type { HTMLAttributes, ReactNode } from 'react'
+import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react'
 
 /**
  * Attributes a caller may put on a column (header and cells) or on the pagination footer.
@@ -118,6 +118,34 @@ export function DataTable<T>({
   })
 
   const showPagination = pagination !== undefined && rowCount !== undefined && rowCount > 0
+
+  // The footer leaves the page while the caller gives no total (a region that waits). The
+  // control of the footer that was used is owed the focus when the footer comes back, so
+  // the focus is not left on the body; it is given back only if nobody took it meanwhile.
+  const footerRef = useRef<HTMLDivElement>(null)
+  const focusOwed = useRef<'previous' | 'next' | 'size' | null>(null)
+  const page = pagination?.page
+  useEffect(() => {
+    const owed = focusOwed.current
+    const footer = footerRef.current
+    if (!owed || !showPagination || isLoading || !footer) return
+    focusOwed.current = null
+    const active = document.activeElement
+    if (active && active !== document.body) return
+    const control = (name: string) =>
+      footer.querySelector<HTMLElement>(`[aria-label="${name}"]:not(:disabled)`)
+    const previous = control('Página anterior')
+    const next = control('Próxima página')
+    const size = control('Itens por página')
+    // the arrow that was used may be disabled now (the first or the last page): the other one
+    const order =
+      owed === 'size'
+        ? [size, next, previous]
+        : owed === 'next'
+          ? [next, previous, size]
+          : [previous, next, size]
+    order.find((element) => element)?.focus()
+  }, [showPagination, isLoading, page, pageSize])
   const rows = table.getRowModel().rows
 
   function region() {
@@ -184,6 +212,7 @@ export function DataTable<T>({
         // Three groups on one line when they fit, the middle one centred on the table;
         // when they do not, the pagination goes to a second line, centred.
         <div
+          ref={footerRef}
           data-slot="data-table-pagination"
           {...paginationAttrs}
           className={cn('@container mt-4', paginationAttrs?.className)}
@@ -193,7 +222,10 @@ export function DataTable<T>({
               {pagination.onPageSizeChange ? (
                 <Select
                   value={String(pagination.pageSize)}
-                  onValueChange={(v) => pagination.onPageSizeChange?.(Number(v))}
+                  onValueChange={(v) => {
+                    focusOwed.current = 'size'
+                    pagination.onPageSizeChange?.(Number(v))
+                  }}
                 >
                   <SelectTrigger
                     size="sm"
@@ -222,7 +254,10 @@ export function DataTable<T>({
                 size="icon"
                 className="border-0"
                 aria-label="Página anterior"
-                onClick={() => pagination.onPageChange(pagination.page - 1)}
+                onClick={() => {
+                  focusOwed.current = 'previous'
+                  pagination.onPageChange(pagination.page - 1)
+                }}
                 disabled={!table.getCanPreviousPage()}
               >
                 <ChevronLeft aria-hidden="true" strokeWidth={1.5} />
@@ -236,7 +271,10 @@ export function DataTable<T>({
                 size="icon"
                 className="border-0"
                 aria-label="Próxima página"
-                onClick={() => pagination.onPageChange(pagination.page + 1)}
+                onClick={() => {
+                  focusOwed.current = 'next'
+                  pagination.onPageChange(pagination.page + 1)
+                }}
                 disabled={!table.getCanNextPage()}
               >
                 <ChevronRight aria-hidden="true" strokeWidth={1.5} />

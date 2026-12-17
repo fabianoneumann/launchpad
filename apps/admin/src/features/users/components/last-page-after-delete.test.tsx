@@ -158,6 +158,25 @@ describe('excluir a única pessoa da última página (issue 76)', () => {
     expect(vi.mocked(router.navigate)).toHaveBeenCalledTimes(1)
   })
 
+  it('pela lixeira em /users: a frase do fora do intervalo não chega a ser desenhada', async () => {
+    server.use(listOf21(bob), deleteAnswers())
+    renderUsers()
+    // every text the page draws from here on, however briefly
+    let drawn = false
+    const observer = new MutationObserver(() => {
+      if (document.body.textContent?.includes('Esta página está fora do intervalo.')) drawn = true
+    })
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+
+    await deleteByTrash(/bob@test\.com/)
+    await waitFor(() => expect(vi.mocked(router.navigate)).toHaveBeenCalledTimes(1))
+    observer.disconnect()
+
+    expect(drawn).toBe(false)
+    // the region waits meanwhile
+    expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+  })
+
   it('pelo "Excluir" da ficha: a ficha deixa a marca e volta ao estado da memória', async () => {
     listMemory.set(LAST_PAGE)
     server.use(listOf21(alice), deleteAnswers())

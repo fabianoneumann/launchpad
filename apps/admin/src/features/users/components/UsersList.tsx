@@ -162,7 +162,11 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const waiting = isPending || retrying
   const forbidden = isError && isAxiosError(error) && error.response?.status === 403
   const readError = isError && !forbidden
-  const outOfRange = !isError && !!data && data.users.length === 0 && data.total > 0
+  const emptyPage = !isError && !!data && data.users.length === 0 && data.total > 0
+  // After a delete, the page that emptied is on its way to the last one that exists (the
+  // effect above): until it gets there the region waits, and never says "out of range".
+  const settlingDelete = emptyPage && peekDeletion() !== null
+  const outOfRange = emptyPage && !settlingDelete
   const showRetry = readError && !waiting
 
   function retry() {
@@ -204,7 +208,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     message = { text: REGION_TEXTS.outOfRange }
   }
   // The footer needs the total: it shows only over content and over a page out of range.
-  const footerTotal = waiting || isError ? undefined : data?.total
+  const footerTotal = waiting || settlingDelete || isError ? undefined : data?.total
 
   function navigate(patch: Partial<UsersListState>) {
     if (patch.perPage !== undefined) {
@@ -384,7 +388,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
           <DataTable
             columns={columns}
             data={data?.users ?? []}
-            isLoading={waiting}
+            isLoading={waiting || settlingDelete}
             rowCount={footerTotal}
             message={message}
             pagination={{

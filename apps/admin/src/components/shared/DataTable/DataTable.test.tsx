@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { useState } from 'react'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DataTable } from './DataTable'
@@ -312,5 +313,91 @@ describe('DataTable — os estados da região', () => {
 
     rerender(<DataTable columns={columns} data={[]} isLoading />)
     for (const row of bodyRows()) expect(row).not.toHaveClass('hover:bg-accent')
+  })
+})
+
+// The footer leaves the page while the region waits. Whoever used one of its controls is
+// owed the focus when it comes back: it must not be left on the body.
+describe('DataTable — o foco depois de usar o rodapé', () => {
+  function Paged({ total }: { total: number }) {
+    const [page, setPage] = useState(1)
+    const [pageSize, setPageSize] = useState(10)
+    const [waiting, setWaiting] = useState(false)
+    const read = () => {
+      setWaiting(true)
+      setTimeout(() => setWaiting(false), 30)
+    }
+    return (
+      <DataTable
+        columns={columns}
+        data={data}
+        isLoading={waiting}
+        rowCount={waiting ? undefined : total}
+        pagination={{
+          page,
+          pageSize,
+          onPageChange: (next) => {
+            setPage(next)
+            read()
+          },
+          onPageSizeChange: (size) => {
+            setPageSize(size)
+            read()
+          },
+        }}
+      />
+    )
+  }
+
+  it('"Próxima página" pelo teclado: o foco volta à seta quando o rodapé volta', async () => {
+    render(<Paged total={25} />)
+    screen.getByRole('button', { name: 'Próxima página' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true'))
+    await screen.findByText('2 / 3')
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Próxima página' })).toHaveFocus(),
+    )
+  })
+
+  it('na última página a seta usada fica desabilitada: o foco vai à outra', async () => {
+    render(<Paged total={15} />)
+    screen.getByRole('button', { name: 'Próxima página' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    await screen.findByText('2 / 2')
+    expect(screen.getByRole('button', { name: 'Próxima página' })).toBeDisabled()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Página anterior' })).toHaveFocus(),
+    )
+  })
+
+  it('"Itens por página": o foco volta ao seletor quando o rodapé volta', async () => {
+    render(<Paged total={25} />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Itens por página' }))
+    await waitFor(() => screen.getByRole('option', { name: '50 por página' }))
+    fireEvent.click(screen.getByRole('option', { name: '50 por página' }))
+
+    await screen.findByText('1 / 1')
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Itens por página' })).toHaveFocus(),
+    )
+  })
+
+  it('com o foco já em outro lugar, o rodapé não o toma', async () => {
+    render(
+      <>
+        <input aria-label="outro" />
+        <Paged total={25} />
+      </>,
+    )
+    screen.getByRole('button', { name: 'Próxima página' }).focus()
+    await userEvent.keyboard('{Enter}')
+    screen.getByRole('textbox', { name: 'outro' }).focus()
+
+    await screen.findByText('2 / 3')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.getByRole('textbox', { name: 'outro' })).toHaveFocus()
   })
 })

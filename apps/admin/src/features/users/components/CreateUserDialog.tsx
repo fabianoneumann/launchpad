@@ -8,6 +8,7 @@ import { useCreateUser } from '../hooks/useCreateUser'
 import { Button } from '@/components/ui/button'
 import { useReturnFocus } from '@/lib/return-focus'
 import { REGION_TEXTS } from '@/lib/region-texts'
+import { SubmitError } from '@/components/shared/SubmitError'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -156,11 +157,7 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                 </FormItem>
               )}
             />
-            {submitError && (
-              <p role="alert" className="text-sm text-destructive">
-                {submitError}
-              </p>
-            )}
+            {submitError && <SubmitError>{submitError}</SubmitError>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
                 Cancelar

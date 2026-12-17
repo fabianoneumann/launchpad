@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { CheckCircle2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { forgotPassword } from '../api/auth.api'
-import { EntryStage } from '@/components/layout/EntrySheet'
+import { ENTRY_SUBMIT_ERRORS } from '../submit-error-texts'
+import { EntrySheet } from '@/components/layout/EntrySheet'
+import { SubmitError } from '@/components/shared/SubmitError'
+import { useFocusKeptOverSubmit } from '@/lib/submit-focus'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Form,
   FormControl,
@@ -26,78 +28,100 @@ type FormData = z.infer<typeof schema>
 
 export function ForgotPasswordForm() {
   const [submitted, setSubmitted] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { email: '' },
   })
 
+  const keepFocus = useFocusKeptOverSubmit(form.formState.isSubmitting)
+
   const onSubmit = async ({ email }: FormData) => {
-    await forgotPassword(email)
-    setSubmitted(true)
+    setSubmitError(null)
+    try {
+      await forgotPassword(email)
+      setSubmitted(true)
+    } catch {
+      // The same sentence whatever the e-mail and whatever the status: it says only that
+      // the call failed, never whether an account exists.
+      setSubmitError(ENTRY_SUBMIT_ERRORS.forgot)
+    }
+  }
+
+  if (submitted) {
+    return (
+      <EntrySheet
+        brand
+        title="Recuperar senha"
+        description="Instruções enviadas com sucesso"
+        state="confirmed"
+      >
+        <div className="flex flex-col items-start gap-6">
+          <p>
+            Se o e-mail informado estiver cadastrado, você receberá as instruções para redefinir sua
+            senha.
+          </p>
+          <Button variant="outline" asChild>
+            <Link to="/login">Voltar ao login</Link>
+          </Button>
+        </div>
+      </EntrySheet>
+    )
   }
 
   return (
-    <EntryStage>
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Recuperar senha</CardTitle>
-          <CardDescription>
-            {submitted
-              ? 'Instruções enviadas com sucesso'
-              : 'Informe seu e-mail para receber as instruções'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {submitted ? (
-            <div className="flex flex-col items-center gap-4 py-4">
-              <CheckCircle2 className="h-12 w-12 text-emerald-500" />
-              <p className="text-sm text-muted-foreground text-center">
-                Se o e-mail informado estiver cadastrado, você receberá as instruções para redefinir
-                sua senha.
-              </p>
-              <Button variant="outline" asChild>
-                <Link to="/login">Voltar ao login</Link>
-              </Button>
-            </div>
-          ) : (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>E-mail</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="email"
-                          placeholder="seu@email.com"
-                          autoComplete="email"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                  Enviar instruções
-                </Button>
-                <div className="text-center">
-                  <Link
-                    to="/login"
-                    className="text-sm text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    Voltar ao login
-                  </Link>
-                </div>
-              </form>
-            </Form>
-          )}
-        </CardContent>
-      </Card>
-    </EntryStage>
+    <EntrySheet
+      brand
+      title="Recuperar senha"
+      description="Informe seu e-mail para receber as instruções"
+    >
+      <Form {...form}>
+        <form
+          {...keepFocus}
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col"
+          noValidate
+        >
+          <div className="grid gap-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>E-mail</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="email"
+                      placeholder="seu@email.com"
+                      autoComplete="email"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {submitError && <SubmitError>{submitError}</SubmitError>}
+          </div>
+
+          <Button
+            type="submit"
+            className={submitError ? 'mt-4 w-full' : 'mt-6 w-full'}
+            disabled={form.formState.isSubmitting}
+          >
+            {form.formState.isSubmitting && (
+              <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden="true" />
+            )}
+            Enviar instruções
+          </Button>
+
+          <Link to="/login" className="entry-link mt-6">
+            Voltar ao login
+          </Link>
+        </form>
+      </Form>
+    </EntrySheet>
   )
 }

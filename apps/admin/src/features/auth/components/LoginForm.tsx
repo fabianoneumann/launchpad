@@ -9,7 +9,10 @@ import { router } from '@/app/router'
 import { Route } from '@/app/routes/login'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { loginAdmin } from '../api/auth.api'
-import { EntryStage } from '@/components/layout/EntrySheet'
+import { ENTRY_SUBMIT_ERRORS } from '../submit-error-texts'
+import { EntrySheet } from '@/components/layout/EntrySheet'
+import { SubmitError } from '@/components/shared/SubmitError'
+import { useFocusKeptOverSubmit } from '@/lib/submit-focus'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -28,8 +31,25 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
+/**
+ * The sentence of a login that failed and is not a 401. The 403 only comes after the right
+ * password: its sentence is the one the API sends, when it is a text. The limit of attempts
+ * says neither how many are left nor for how long.
+ */
+function submitErrorOf(err: unknown): string {
+  if (isAxiosError(err)) {
+    if (err.response?.status === 403) {
+      const message = (err.response.data as { message?: unknown } | null | undefined)?.message
+      if (typeof message === 'string' && message.trim() !== '') return message
+    }
+    if (err.response?.status === 429) return ENTRY_SUBMIT_ERRORS.loginRateLimit
+  }
+  return ENTRY_SUBMIT_ERRORS.login
+}
+
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const { redirect: redirectTo } = Route.useSearch()
 
   const form = useForm<FormData>({
@@ -37,7 +57,10 @@ export function LoginForm() {
     defaultValues: { email: '', password: '' },
   })
 
+  const keepFocus = useFocusKeptOverSubmit(form.formState.isSubmitting)
+
   const onSubmit = async ({ email, password }: FormData) => {
+    setSubmitError(null)
     try {
       const { token, user } = await loginAdmin(email, password)
       useAuthStore.getState().setSession(user, token)
@@ -49,23 +72,26 @@ export function LoginForm() {
     } catch (err) {
       if (isAxiosError(err) && err.response?.status === 401) {
         toast.error('Credenciais inválidas')
+      } else {
+        setSubmitError(submitErrorOf(err))
       }
     }
   }
 
   return (
-    <EntryStage>
-      <div className="w-full max-w-sm space-y-8">
-        <div className="space-y-2">
-          <p className="text-lg font-bold text-foreground">launchpad</p>
-          <h1 className="text-2xl font-bold tracking-tight">Entrar no painel</h1>
-          <p className="text-sm text-muted-foreground">
-            Acesse com suas credenciais de administrador
-          </p>
-        </div>
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+    <EntrySheet
+      brand
+      title="Entrar no painel"
+      description="Acesse com suas credenciais de administrador"
+    >
+      <Form {...form}>
+        <form
+          {...keepFocus}
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col"
+          noValidate
+        >
+          <div className="grid gap-4">
             <FormField
               control={form.control}
               name="email"
@@ -97,6 +123,7 @@ export function LoginForm() {
                         type={showPassword ? 'text' : 'password'}
                         placeholder="••••••"
                         autoComplete="current-password"
+                        className="pr-9"
                         {...field}
                       />
                     </FormControl>
@@ -105,10 +132,14 @@ export function LoginForm() {
                       variant="ghost"
                       size="icon-sm"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground"
+                      className="absolute top-1.5 right-1"
                       aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? (
+                        <EyeOff strokeWidth={1.5} aria-hidden="true" />
+                      ) : (
+                        <Eye strokeWidth={1.5} aria-hidden="true" />
+                      )}
                     </Button>
                   </div>
                   <FormMessage />
@@ -116,22 +147,25 @@ export function LoginForm() {
               )}
             />
 
-            <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-              Entrar
-            </Button>
-          </form>
-        </Form>
+            {submitError && <SubmitError>{submitError}</SubmitError>}
+          </div>
 
-        <div className="text-center">
-          <a
-            href="/forgot-password"
-            className="text-sm text-muted-foreground hover:text-primary transition-colors"
+          <Button
+            type="submit"
+            className={submitError ? 'mt-4 w-full' : 'mt-6 w-full'}
+            disabled={form.formState.isSubmitting}
           >
-            Esqueci minha senha
-          </a>
-        </div>
-      </div>
-    </EntryStage>
+            {form.formState.isSubmitting && (
+              <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden="true" />
+            )}
+            Entrar
+          </Button>
+        </form>
+      </Form>
+
+      <a href="/forgot-password" className="entry-link mt-6">
+        Esqueci minha senha
+      </a>
+    </EntrySheet>
   )
 }

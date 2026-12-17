@@ -1,13 +1,114 @@
 /*
  * The entry screens: login, forgot password, reset password, 403 and 404 (admin redesign,
- * part 5). They sit outside the frame of the panel, on the plane of the drawer. Only tokens
- * are read here; the look of the buttons and fields comes from the base components.
+ * part 5). They sit outside the frame of the panel: one sheet on the plane of the drawer,
+ * in the same place in the five. Only tokens are read here; the look of the buttons, the
+ * fields and the sentence of a failed submission comes from their own components.
  */
 
 /* ---------- the stage: the whole window, on the plane of the drawer ---------- */
 
 .entry-stage {
+  /*
+   * The height of the sheet of the login at rest, 440 px wide, measured on the screen. The
+   * top of the sheet is what centres that one, and it is the same in every screen and in
+   * every state: the sheet grows downwards. The number holds while the content of the login
+   * at rest keeps its height (a text that breaks in two lines or one more element changes
+   * it); the screen test of the vertical centre, in `tests/e2e/entry-screens.spec.ts`,
+   * fails when it no longer does.
+   */
+  --entry-rest-height: 481px;
+
   min-height: 100dvh;
+  padding: max(24px, calc(50dvh - var(--entry-rest-height) / 2)) 16px 24px;
+  /* on a whole pixel, where the browser knows how to round */
+  padding-top: max(24px, round(down, calc(50dvh - var(--entry-rest-height) / 2), 1px));
   background: var(--u-drawer);
   color: var(--u-text);
+}
+
+/* ---------- the sheet ---------- */
+
+.entry-sheet {
+  width: min(440px, 100%);
+  margin-inline: auto;
+  padding: 24px;
+  border-radius: var(--u-radius-surface);
+  background: var(--u-sheet);
+  color: var(--u-text);
+  overflow-wrap: break-word;
+}
+
+/* from 1024 px up, the centre of the sheet is at 61.8% of the width of the window */
+@media (min-width: 1024px) {
+  .entry-stage {
+    padding-inline: 0;
+  }
+
+  .entry-sheet {
+    margin-inline: calc(61.8% - 220px) 0;
+  }
+}
+
+/* ---------- the header: the name of the product, the line under it and the rule ---------- */
+
+.entry-brand {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--u-rule);
+}
+
+.entry-brand-name {
+  font-size: var(--u-section-size);
+  font-weight: var(--u-section-weight);
+  line-height: var(--u-section-lh);
+}
+
+.entry-brand-line {
+  margin-top: 4px;
+  color: var(--u-muted);
+}
+
+/* ---------- the title, the description and the icon of the state ---------- */
+
+.entry-title {
+  font-size: var(--u-title-size);
+  font-weight: var(--u-title-weight);
+  line-height: var(--u-title-lh);
+}
+
+.entry-description {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--u-muted);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+}
+
+/* 20 px beside the first line of 22: the state is said by the words, the icon repeats it */
+.entry-state-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--u-text);
+}
+
+.entry-state-icon-invalid {
+  color: var(--u-danger);
+}
+
+.entry-body {
+  margin-top: 24px;
+}
+
+/* ---------- the text link: a target of 24 px, said by the underline ---------- */
+
+.entry-link {
+  display: flex;
+  width: fit-content;
+  min-height: 24px;
+  align-items: center;
+  color: var(--u-text);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+  text-decoration-line: underline;
 }

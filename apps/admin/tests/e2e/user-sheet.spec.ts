@@ -126,3 +126,110 @@ test.describe('Columns of the users list', () => {
     expect(Math.max(...(await rowHeights(page)))).toBeLessThanOrEqual(33)
   })
 })
+
+// What was decided with the piece in view (2026-12-16), which only the screen shows.
+test.describe('The sheet as decided at the stop', () => {
+  const luminance = (rgb: string) => {
+    const [r, g, b] = rgb
+      .match(/[\d.]+/g)!
+      .slice(0, 3)
+      .map((v) => {
+        const c = Number(v) / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+    return (hi + 0.05) / (lo + 0.05)
+  }
+
+  async function openMemberByAddress(page: Page, theme: 'dark' | 'light') {
+    await page.addInitScript((t) => localStorage.setItem('admin-theme', t), theme)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await loginAsAdmin(page)
+    await page.goto('/users')
+    const href = await page
+      .getByRole('row', { name: /member@test\.com/ })
+      .getByRole('link', { name: 'Ver detalhes' })
+      .getAttribute('href')
+    // a full load of the address: the memory of the list is empty
+    await page.goto(href!)
+    const sheet = page.getByRole('region', { name: 'Ficha do usuário' })
+    await expect(sheet.getByRole('heading', { level: 1, name: 'Member User' })).toBeFocused()
+    return sheet
+  }
+
+  test('aberta pelo endereço, a lista vem por baixo, a 32 px e em Alegreya Sans', async ({
+    page,
+  }) => {
+    await openMemberByAddress(page, 'dark')
+    await expect(page).toHaveURL(/\/users\/[0-9a-f-]+$/)
+
+    const row = page.getByRole('row', { name: /member@test\.com/ })
+    await expect(row).toHaveClass(/users-row-open/)
+    expect((await row.boundingBox())!.height).toBe(32)
+    const font = await row.evaluate((el) => getComputedStyle(el).fontFamily)
+    expect(font).toMatch(/^"?Alegreya Sans/)
+    expect(await page.evaluate(() => document.fonts.check('16px "Alegreya Sans"'))).toBe(true)
+  })
+
+  test('no escuro, a ficha coberta tem uma linha clara na borda esquerda; no claro, não', async ({
+    page,
+  }) => {
+    const sheet = await openMemberByAddress(page, 'dark')
+    const read = () =>
+      sheet.evaluate((el) => ({
+        shadow: getComputedStyle(el).boxShadow,
+        list: getComputedStyle(el.closest('.users-stage')!).backgroundColor,
+      }))
+
+    const dark = await read()
+    const line = dark.shadow.match(/(rgba?\([^)]+\)) 1px 0px 0px 0px inset/)
+    expect(line, dark.shadow).not.toBeNull()
+    // non-text contrast against the list under the sheet
+    expect(contrast(line![1], dark.list)).toBeGreaterThanOrEqual(3)
+
+    await page.evaluate(() => localStorage.setItem('admin-theme', 'light'))
+    await page.addInitScript(() => localStorage.setItem('admin-theme', 'light'))
+    await page.reload()
+    await expect(sheet.getByRole('heading', { level: 1 })).toBeFocused()
+    expect((await read()).shadow).not.toContain('inset')
+  })
+
+  test('o título recebe o foco sem anel; os controles seguem com o anel', async ({ page }) => {
+    const sheet = await openMemberByAddress(page, 'dark')
+    const title = sheet.getByRole('heading', { level: 1 })
+    expect(await title.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('none')
+
+    await page.keyboard.press('Tab')
+    const back = sheet.getByRole('link', { name: 'Voltar' })
+    await expect(back).toBeFocused()
+    expect(await back.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid')
+    expect(await back.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe('2px')
+  })
+
+  test('com a edição mudada, o olho de outra pessoa pergunta antes de descartar', async ({
+    page,
+  }) => {
+    const sheet = await openMemberByAddress(page, 'dark')
+    const address = page.url()
+    await sheet.getByRole('button', { name: 'Editar' }).click()
+    await sheet.getByLabel('Nome').fill('Member User mudado')
+
+    const otherEye = page
+      .getByRole('row', { name: /user@test\.com/ })
+      .getByRole('link', { name: 'Ver detalhes' })
+    await otherEye.click()
+    const ask = page.getByRole('alertdialog', { name: 'Descartar as alterações?' })
+    await ask.getByRole('button', { name: 'Continuar editando' }).click()
+    await expect(ask).toHaveCount(0)
+    expect(page.url()).toBe(address)
+    await expect(sheet.getByLabel('Nome')).toHaveValue('Member User mudado')
+
+    await otherEye.click()
+    await ask.getByRole('button', { name: 'Descartar' }).click()
+    await expect(sheet.getByRole('heading', { level: 1, name: 'Regular User' })).toBeFocused()
+    await expect(sheet.getByLabel('Nome')).toHaveCount(0)
+  })
+})

@@ -88,9 +88,6 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.4)(immer@11.2.14)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
-      '@fontsource/fira-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@launchpad/eslint-config':
         specifier: workspace:^
         version: link:../../packages/eslint-config
@@ -942,9 +939,6 @@ packages:
 
   '@fontsource/alegreya-sans@5.3.1':
     resolution: {integrity: sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg==}
-
-  '@fontsource/fira-sans@5.3.1':
-    resolution: {integrity: sha512-sBUso9lfQLENKKZXRPOesCtp7t/JmiivYGGI0lmK2s4eVneQxD1gkDcu8MoU39ovpJilcfU0VYraKLBMa2MHZA==}
 
   '@hookform/resolvers@5.9.2':
     resolution: {integrity: sha512-RtjTnZqsC38s4NKp2XO3fD8IA5uyN4tB7McQ5C6uiMPcV+WWO8F+wVa3e+BXUpH2ScgxghAlwFRMVqjT9WChAQ==}
@@ -6421,8 +6415,6 @@ snapshots:
   '@fontsource-variable/geist@5.3.1': {}
 
   '@fontsource/alegreya-sans@5.3.1': {}
-
-  '@fontsource/fira-sans@5.3.1': {}
 
   '@hookform/resolvers@5.9.2(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(effect@3.22.6)(react-hook-form@7.93.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@5.9.3))(zod@4.6.7)':
     dependencies:

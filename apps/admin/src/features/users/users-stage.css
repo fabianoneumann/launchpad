@@ -68,7 +68,9 @@
   --u-warning: #e3b341;
   --u-veil: rgb(0 0 0 / 55%);
 
-  --u-sheet-shadow: -8px 0 16px -8px rgb(0 0 0 / 45%);
+  /* In the dark the shadow hardly shows: a thin light line on the left edge of the covered
+     sheet (3.8 against the list under it) is what parts the two planes. */
+  --u-sheet-shadow: inset 1px 0 0 var(--u-field), -8px 0 16px -8px rgb(0 0 0 / 45%);
 }
 
 @media (min-width: 1024px) {
@@ -434,15 +436,19 @@
 
 .users-stage .users-icon-target:focus-visible,
 .users-stage .users-page-title:focus-visible,
-.user-sheet-title:focus-visible,
 .user-sheet-btn:focus-visible,
 .user-sheet-crumbs a:focus-visible {
   outline: 2px solid var(--u-open);
   outline-offset: 2px;
 }
 
-.users-stage .users-page-title:focus:not(:focus-visible),
-.user-sheet-title:focus:not(:focus-visible) {
+.users-stage .users-page-title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* The title of the sheet takes the focus when the sheet opens, and shows no ring: it is
+   where reading starts, not a control. */
+.user-sheet-title:focus {
   outline: none;
 }
 

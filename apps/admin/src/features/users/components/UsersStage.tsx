@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { proofStageAttrs } from '@/dev/proof'
 import type { SheetLayout } from '../lib/sheet-layout'
 import '../users-stage.css'
 
@@ -16,7 +15,6 @@ export function UsersStage({ layout, children }: UsersStageProps) {
       className="users-stage"
       data-layout={layout}
       data-list={layout === 'covered' ? 'context' : undefined}
-      {...proofStageAttrs()}
     >
       {children}
     </div>

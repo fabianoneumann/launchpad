@@ -185,7 +185,8 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
         // the same destination as deleting from the sheet.
         if (sheet?.openUserId === id) {
           setReturnFocus({ kind: 'title' })
-          router.navigate({ to: '/users', search: returnDestination() })
+          // Nothing to ask about an edit left open on a person who no longer exists.
+          router.navigate({ to: '/users', search: returnDestination(), ignoreBlocker: true })
         }
       },
       onSettled: () => setDeleteTarget(null),

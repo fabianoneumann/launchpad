@@ -41,7 +41,6 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@fontsource/fira-sans": "^5.3.1",
     "@launchpad/eslint-config": "workspace:^",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",

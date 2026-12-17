@@ -360,6 +360,23 @@ describe('"Voltar", o Esc e a volta depois de excluir', () => {
     expect(screen.getByLabelText('Nome')).toHaveValue('Alice Silva Lima')
   })
 
+  it('com o cursor num campo de texto (a busca da lista viva), o Esc não fecha a ficha', async () => {
+    setWidth(1920)
+    renderSheet()
+    await sheetReady()
+    const search = await screen.findByPlaceholderText('Buscar por nome ou email...')
+    await userEvent.type(search, 'ali')
+
+    await userEvent.keyboard('{Escape}')
+    expect(vi.mocked(router.navigate)).not.toHaveBeenCalled()
+    expect(search).toHaveValue('ali')
+
+    // out of the field the key closes the sheet, as before
+    await userEvent.click(screen.getByRole('heading', { level: 1 }))
+    await userEvent.keyboard('{Escape}')
+    expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({ to: '/users', search: NO_ORIGIN })
+  })
+
   it('excluir pela ficha volta com o estado da memória, e o foco vai ao título', async () => {
     listMemory.set(FROM_LIST)
     server.use(
@@ -414,7 +431,11 @@ describe('excluir pela lixeira da lista, na ancorada', () => {
     await deleteByTrash(/alice@test\.com/, 'Alice Silva')
 
     await waitFor(() =>
-      expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({ to: '/users', search: NO_ORIGIN }),
+      expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({
+        to: '/users',
+        search: NO_ORIGIN,
+        ignoreBlocker: true,
+      }),
     )
     expect(takeReturnFocus()).toEqual({ kind: 'title' })
   })
@@ -489,7 +510,11 @@ describe('o foco e a troca de pessoa', () => {
     await userEvent.clear(screen.getByLabelText('Nome'))
     await userEvent.type(screen.getByLabelText('Nome'), 'Texto de Alice')
 
-    await act(() => view.router.navigate({ to: '/users/$id', params: { id: 'user-2' } }))
+    // something was changed: the exit asks first, and here the answer is to discard
+    void view.router.navigate({ to: '/users/$id', params: { id: 'user-2' } })
+    const ask = await screen.findByRole('alertdialog')
+    await userEvent.click(within(ask).getByRole('button', { name: 'Descartar' }))
+    await waitFor(() => expect(view.router.state.location.pathname).toBe('/users/user-2'))
 
     // while the other person is still being read, nothing of the first one can be saved
     expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
@@ -502,6 +527,88 @@ describe('o foco e a troca de pessoa', () => {
     expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
     expect(within(other).getByRole('button', { name: 'Editar' })).toBeInTheDocument()
     expect(saved).toEqual([])
+  })
+
+  describe('sair com a edição aberta', () => {
+    async function openEdit() {
+      server.use(http.get(`${API_BASE}/users/user-2`, () => HttpResponse.json({ user: bob })))
+      setWidth(1280)
+      vi.mocked(Route.useParams).mockImplementation(
+        () => useParams({ strict: false }) as { id: string },
+      )
+      const view = renderSheet()
+      const sheet = await sheetReady()
+      await userEvent.click(within(sheet).getByRole('button', { name: 'Editar' }))
+      return { view, sheet }
+    }
+    const eyeOfBob = async () =>
+      within(await screen.findByRole('row', { name: /bob@test\.com/ })).getByRole('link', {
+        name: 'Ver detalhes',
+      })
+
+    it('com algo mudado, o olho de outra pessoa pergunta antes; "Continuar editando" mantém tudo', async () => {
+      const { view } = await openEdit()
+      await userEvent.type(screen.getByLabelText('Nome'), ' Lima')
+
+      await userEvent.click(await eyeOfBob())
+      const ask = await screen.findByRole('alertdialog')
+      expect(ask).toHaveTextContent('Descartar as alterações?')
+      expect(view.router.state.location.pathname).toBe('/users/user-1')
+
+      await userEvent.click(within(ask).getByRole('button', { name: 'Continuar editando' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      expect(view.router.state.location.pathname).toBe('/users/user-1')
+      expect(screen.getByLabelText('Nome')).toHaveValue('Alice Silva Lima')
+    })
+
+    it('com algo mudado, "Descartar" segue para a outra pessoa, sem a edição', async () => {
+      const { view } = await openEdit()
+      await userEvent.type(screen.getByLabelText('Email'), 'x')
+
+      await userEvent.click(await eyeOfBob())
+      const ask = await screen.findByRole('alertdialog')
+      await userEvent.click(within(ask).getByRole('button', { name: 'Descartar' }))
+
+      await waitFor(() => expect(view.router.state.location.pathname).toBe('/users/user-2'))
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bob'),
+      )
+      expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
+    })
+
+    it('sem mudança, troca direto, sem perguntar', async () => {
+      const { view } = await openEdit()
+
+      await userEvent.click(await eyeOfBob())
+      await waitFor(() => expect(view.router.state.location.pathname).toBe('/users/user-2'))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+
+    it('o texto mudado e desfeito à mão não conta como mudança', async () => {
+      const { view } = await openEdit()
+      await userEvent.type(screen.getByLabelText('Nome'), 'x{Backspace}')
+
+      await userEvent.click(await eyeOfBob())
+      await waitFor(() => expect(view.router.state.location.pathname).toBe('/users/user-2'))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+
+    it('"Voltar" e a trilha perguntam do mesmo jeito; desistir não guarda o alvo de foco', async () => {
+      const { view, sheet } = await openEdit()
+      await userEvent.type(screen.getByLabelText('Nome'), ' Lima')
+
+      await userEvent.click(within(sheet).getByRole('link', { name: 'Voltar' }))
+      let ask = await screen.findByRole('alertdialog')
+      await userEvent.click(within(ask).getByRole('button', { name: 'Continuar editando' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      expect(view.router.state.location.pathname).toBe('/users/user-1')
+      expect(takeReturnFocus()).toBeNull()
+
+      await userEvent.click(within(sheet).getByRole('link', { name: 'Usuários' }))
+      ask = await screen.findByRole('alertdialog')
+      await userEvent.click(within(ask).getByRole('button', { name: 'Descartar' }))
+      await waitFor(() => expect(view.router.state.location.pathname).toBe('/users'))
+    })
   })
 
   it('"Voltar" aberto em outra aba não guarda o alvo de foco desta', async () => {

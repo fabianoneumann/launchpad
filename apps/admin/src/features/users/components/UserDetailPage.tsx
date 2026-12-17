@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { isAxiosError } from 'axios'
 import { ChevronRight, Loader2 } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import { Link, useBlocker } from '@tanstack/react-router'
 import { Route } from '@/app/routes/_layout/users/$id'
 import { router } from '@/app/router'
 import { useAuthStore } from '@/features/auth/store/auth-store'
@@ -13,7 +13,12 @@ import { useUser } from '../hooks/useUser'
 import { useUpdateUser } from '../hooks/useUpdateUser'
 import { useChangeUserRole } from '../hooks/useChangeUserRole'
 import { useDeleteUser } from '../hooks/useDeleteUser'
-import { returnDestination, setReturnFocus, useListMemory } from '../lib/list-memory'
+import {
+  returnDestination,
+  setReturnFocus,
+  takeReturnFocus,
+  useListMemory,
+} from '../lib/list-memory'
 import { breakableEmail } from '../lib/breakable-email'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Button } from '@/components/ui/button'
@@ -63,6 +68,26 @@ const LAYERS_ABOVE = '[role="dialog"], [role="alertdialog"], [role="listbox"], [
 // there. Only "Voltar", Esc and the return after a delete give the filters back.
 const LIST_PATH: string = '/users'
 
+/** Whether the key was typed with the cursor in a text field (an input, a textarea). */
+function typedInTextField(event: KeyboardEvent) {
+  const target = event.target
+  if (!(target instanceof HTMLElement)) return false
+  if (target instanceof HTMLTextAreaElement || target.isContentEditable) return true
+  return target instanceof HTMLInputElement && !NOT_TEXT_INPUTS.includes(target.type)
+}
+
+const NOT_TEXT_INPUTS = [
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+]
+
 /** A click that leaves this tab where it is (new tab, new window, download). */
 function opensElsewhere(event: MouseEvent) {
   return event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
@@ -105,7 +130,20 @@ export function UserDetailPage() {
     defaultValues: { name: '', email: '' },
   })
 
-  const { reset } = form
+  const { reset, getValues } = form
+
+  // Leaving the sheet with an edit that changed something asks first. Every way out goes
+  // through the router (the eye of another person, "Voltar", the trail, the menu, the
+  // back button), so it is the router that holds the exit. With nothing changed, it goes.
+  const discard = useBlocker({
+    shouldBlockFn: () => {
+      if (!isEditing || !user) return false
+      const typed = getValues()
+      return typed.name !== user.name || typed.email !== user.email
+    },
+    withResolver: true,
+    enableBeforeUnload: false,
+  })
 
   useEffect(() => {
     if (user) reset({ name: user.name, email: user.email })
@@ -122,6 +160,9 @@ export function UserDetailPage() {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       // What was typed is not lost by one key: with the edit open, Esc does nothing here.
       if (isEditing) return
+      // Nor with the cursor in a text field, the search of the live list included: there
+      // the key belongs to the field.
+      if (typedInTextField(event)) return
       if (document.querySelector(LAYERS_ABOVE)) return
       setReturnFocus({ kind: 'row', userId: id })
       router.navigate({ to: '/users', search: backTo })
@@ -345,6 +386,22 @@ export function UserDetailPage() {
             },
           })
         }
+      />
+
+      <ConfirmDialog
+        open={discard.status === 'blocked'}
+        onOpenChange={(open) => {
+          if (open) return
+          // The exit was given up: the focus target it had set is not kept for a later one.
+          takeReturnFocus()
+          discard.reset?.()
+        }}
+        title="Descartar as alterações?"
+        description={`O que você mudou em ${user?.name ?? 'este usuário'} ainda não foi salvo.`}
+        confirmLabel="Descartar"
+        cancelLabel="Continuar editando"
+        variant="destructive"
+        onConfirm={() => discard.proceed?.()}
       />
     </section>
   )

@@ -85,6 +85,8 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   // The name outlives the target, so the sentence does not change while the dialog closes.
   const [deleteName, setDeleteName] = useState('')
+  // The sentence of a delete that failed, said inside the confirmation (issue #98).
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const currentUser = useAuthStore((s) => s.user)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -313,8 +315,10 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   function confirmDelete() {
     if (!deleteTarget) return
     const { id } = deleteTarget
+    setDeleteError(null)
     deleteUser.mutate(id, {
       onSuccess: () => {
+        setDeleteTarget(null)
         // The person open in the sheet was deleted by the trash can of the list:
         // the same destination as deleting from the sheet.
         if (sheet?.openUserId === id) {
@@ -323,7 +327,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
           router.navigate({ to: '/users', search: returnDestination(), ignoreBlocker: true })
         }
       },
-      onSettled: () => setDeleteTarget(null),
+      onError: () => setDeleteError(REGION_TEXTS.deleteUserError),
     })
   }
 
@@ -415,12 +419,17 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
 
         <ConfirmDialog
           open={!!deleteTarget}
-          onOpenChange={(open) => !open && setDeleteTarget(null)}
+          onOpenChange={(open) => {
+            if (open) return
+            setDeleteTarget(null)
+            setDeleteError(null)
+          }}
           title="Excluir usuário"
           description={`Tem certeza que deseja excluir ${deleteName}?`}
           confirmLabel="Excluir"
           variant="destructive"
           isPending={deleteUser.isPending}
+          error={deleteError}
           onConfirm={confirmDelete}
         />
 

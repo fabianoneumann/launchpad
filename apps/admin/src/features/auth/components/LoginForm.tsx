@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { isAxiosError } from 'axios'
-import { toast } from 'sonner'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { router } from '@/app/router'
 import { Route } from '@/app/routes/login'
@@ -32,12 +31,13 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>
 
 /**
- * The sentence of a login that failed and is not a 401. The 403 only comes after the right
- * password: its sentence is the one the API sends, when it is a text. The limit of attempts
- * says neither how many are left nor for how long.
+ * The sentence of a login that failed. The 403 only comes after the right password: its
+ * sentence is the one the API sends, when it is a text. The limit of attempts says neither
+ * how many are left nor for how long.
  */
 function submitErrorOf(err: unknown): string {
   if (isAxiosError(err)) {
+    if (err.response?.status === 401) return ENTRY_SUBMIT_ERRORS.loginCredentials
     if (err.response?.status === 403) {
       const message = (err.response.data as { message?: unknown } | null | undefined)?.message
       if (typeof message === 'string' && message.trim() !== '') return message
@@ -74,11 +74,7 @@ export function LoginForm() {
         router.navigate({ to: '/dashboard' })
       }
     } catch (err) {
-      if (isAxiosError(err) && err.response?.status === 401) {
-        toast.error('Credenciais inválidas')
-      } else {
-        setSubmitError(submitErrorOf(err))
-      }
+      setSubmitError(submitErrorOf(err))
     }
   }
 

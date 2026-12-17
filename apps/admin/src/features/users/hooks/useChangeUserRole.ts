@@ -12,8 +12,5 @@ export function useChangeUserRole(id: string) {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Perfil alterado com sucesso')
     },
-    onError: () => {
-      toast.error('Erro ao alterar perfil')
-    },
   })
 }

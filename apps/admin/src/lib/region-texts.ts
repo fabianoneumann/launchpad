@@ -9,6 +9,14 @@ export const REGION_TEXTS = {
   noUsersHint: 'Tente ajustar os filtros.',
   createForbidden: 'Você não tem permissão para criar usuários.',
   createError: 'Não foi possível criar o usuário.',
+  // The sentences of a submission that failed, next to its button (the ones the toasts
+  // said before issue #98): the edit of the user sheet, "Alterar Perfil", the delete, and
+  // the two columns of the profile.
+  updateUserError: 'Erro ao atualizar usuário',
+  changeRoleError: 'Erro ao alterar perfil',
+  deleteUserError: 'Erro ao excluir usuário',
+  updateProfileError: 'Erro ao atualizar perfil',
+  changePasswordError: 'Erro ao alterar senha',
   userUnavailable: 'Este usuário não está disponível.',
   // The title of the user sheet and the last item of its trail with no name to show.
   userTitle: 'Usuário',

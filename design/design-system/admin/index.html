@@ -494,13 +494,19 @@
       <p class="ds-cap" style="margin-top: 8px">De cima para baixo: o nome do produto em 20/26 peso 700 e a linha apagada (parágrafos, e não títulos), o fio, o título em 24/30 (o <code>h1</code> da tela; neste retrato, um parágrafo, porque a página já tem o seu), a descrição apagada em 16/22, o corpo a 24 px. Campos a 16 px um do outro; 24 px até o botão (16 quando a frase de erro fica entre os dois, como neste retrato), que ocupa a largura do conteúdo; 24 px até o link de texto. O link de texto: 16/22, na cor do texto, sublinhado, à esquerda, com 24 px de altura de alvo, sem mudar de cor sob o ponteiro. 403 e 404 não têm o cabeçalho do produto, e o botão deles fica na largura do texto.</p>
 
       <h3>O erro de envio de um formulário</h3>
-      <p class="ds-cap">Uma frase acima do botão, a 16 px do último campo e a 16 px do botão: 16/22, em "perigo", com <code>role="alert"</code>, sem ícone e sem caixa. Some ao enviar de novo, e o formulário fica com o que foi digitado. É a mesma do diálogo de criar usuário; os formulários do perfil e da ficha do usuário ainda dizem a falha no aviso flutuante. Nas telas de entrada, só o 401 do login segue no aviso ("Credenciais inválidas"). No 403 do login a frase é a que a API manda (a do retrato acima).</p>
+      <p class="ds-cap">Uma frase acima do botão, a 16 px do último campo e a 16 px do botão: 16/22, em "perigo", com <code>role="alert"</code>, sem ícone e sem caixa. Some ao enviar de novo, e o formulário fica com o que foi digitado. É a mesma em todo o painel: nas telas de entrada, no diálogo de criar usuário, na edição da ficha do usuário, dentro do diálogo "Alterar Perfil", dentro da confirmação de exclusão (entre a descrição e os botões; a confirmação fica aberta até a resposta) e nas duas colunas do perfil. O aviso flutuante só diz o que deu certo. A falha que é de um campo (o e-mail em uso, a senha atual errada) fica só sob o campo. No 403 do login a frase é a que a API manda (a do retrato acima).</p>
       <table style="margin-top: 8px">
         <tr><th>Tela</th><th>Resposta</th><th>O que aparece</th></tr>
+        <tr><td>Login</td><td>401</td><td><span class="ds-submit-error">Credenciais inválidas</span></td></tr>
         <tr><td>Login</td><td>429</td><td><span class="ds-submit-error">Muitas tentativas. Aguarde antes de entrar novamente.</span></td></tr>
         <tr><td>Login</td><td>qualquer outra falha (500, rede)</td><td><span class="ds-submit-error">Não foi possível entrar.</span></td></tr>
         <tr><td>Esqueci a senha</td><td>qualquer falha</td><td><span class="ds-submit-error">Não foi possível enviar as instruções.</span></td></tr>
         <tr><td>Redefinir senha</td><td>falha que não é 400</td><td><span class="ds-submit-error">Não foi possível redefinir a senha.</span></td></tr>
+        <tr><td>Ficha do usuário, edição</td><td>falha que não é 409</td><td><span class="ds-submit-error">Erro ao atualizar usuário</span></td></tr>
+        <tr><td>Alterar Perfil</td><td>qualquer falha</td><td><span class="ds-submit-error">Erro ao alterar perfil</span></td></tr>
+        <tr><td>Excluir (lixeira ou ficha)</td><td>qualquer falha</td><td><span class="ds-submit-error">Erro ao excluir usuário</span></td></tr>
+        <tr><td>Perfil, nome</td><td>qualquer falha</td><td><span class="ds-submit-error">Erro ao atualizar perfil</span></td></tr>
+        <tr><td>Perfil, senha</td><td>falha que não é 401</td><td><span class="ds-submit-error">Erro ao alterar senha</span></td></tr>
       </table>
 
       <h3>A descrição com o ícone de estado</h3>

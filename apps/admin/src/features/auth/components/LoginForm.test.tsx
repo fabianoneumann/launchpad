@@ -80,7 +80,7 @@ describe('LoginForm — submit bem-sucedido', () => {
 })
 
 describe('LoginForm — credenciais inválidas', () => {
-  it('exibe toast de erro e não navega quando a API retorna 401', async () => {
+  it('diz "Credenciais inválidas" junto do botão, sem aviso flutuante, e não navega quando a API retorna 401', async () => {
     server.use(
       http.post(`${API_BASE}/auth/admin/login`, () => {
         return HttpResponse.json(null, { status: 401 })
@@ -92,9 +92,8 @@ describe('LoginForm — credenciais inválidas', () => {
     await userEvent.type(screen.getByLabelText('Senha'), '123456')
     await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
 
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Credenciais inválidas')
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Credenciais inválidas')
+    expect(toast.error).not.toHaveBeenCalled()
     expect(router.navigate).not.toHaveBeenCalled()
   })
 })

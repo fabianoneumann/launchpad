@@ -197,5 +197,16 @@ describe('a página do design system e a ficha de entrada', () => {
     for (const sentence of Object.values(ENTRY_SUBMIT_ERRORS)) {
       expect(page, sentence).toContain(`>${sentence}<`)
     }
+    // issue #98: the panel's forms say their failure the same way
+    const { REGION_TEXTS } = await import('@/lib/region-texts')
+    for (const key of [
+      'updateUserError',
+      'changeRoleError',
+      'deleteUserError',
+      'updateProfileError',
+      'changePasswordError',
+    ] as const) {
+      expect(page, key).toContain(`>${REGION_TEXTS[key]}<`)
+    }
   })
 })

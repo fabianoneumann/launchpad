@@ -25,6 +25,7 @@ import { SheetSurface, type SheetEdge } from '@/components/layout/SheetSurface'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Pair, Pairs } from '@/components/shared/Pairs'
 import { RegionNotice } from '@/components/shared/RegionNotice'
+import { SubmitError } from '@/components/shared/SubmitError'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -151,6 +152,11 @@ export function UserDetailPage() {
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedRole, setSelectedRole] = useState<User['role'] | ''>('')
+  // The sentences of a submission that failed, next to its button (issue #98): the edit,
+  // "Alterar Perfil" and the delete.
+  const [editError, setEditError] = useState<string | null>(null)
+  const [roleError, setRoleError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   // The reading "Tentar de novo" asked for: while it does not answer, the region waits.
@@ -238,16 +244,30 @@ export function UserDetailPage() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [id, isEditing, backTo])
 
-  const onSubmit = form.handleSubmit((data) => {
-    updateUser.mutate(data, {
-      onSuccess: () => setIsEditing(false),
-      onError: (error) => {
-        if (isAxiosError(error) && error.response?.status === 409) {
-          form.setError('email', { message: 'Este email já está em uso' })
-        }
-      },
-    })
-  })
+  const onSubmit = form.handleSubmit(
+    (data) => {
+      // sending again takes the sentence of the last failure away, before the answer
+      setEditError(null)
+      updateUser.mutate(data, {
+        onSuccess: () => setIsEditing(false),
+        onError: (error) => {
+          // the 409 is of the e-mail field, and is said only under it
+          if (isAxiosError(error) && error.response?.status === 409) {
+            form.setError('email', { message: 'Este email já está em uso' })
+          } else {
+            setEditError(REGION_TEXTS.updateUserError)
+          }
+        },
+      })
+    },
+    // a submission the validation stops is a new one too: the fields say what is wrong
+    () => setEditError(null),
+  )
+
+  function closeEdit() {
+    setEditError(null)
+    setIsEditing(false)
+  }
 
   function retry() {
     retryHadFocus.current = document.activeElement === retryRef.current
@@ -366,7 +386,10 @@ export function UserDetailPage() {
                   variant="outline"
                   size="sm"
                   disabled={deleting}
-                  onClick={() => setIsEditing(true)}
+                  onClick={() => {
+                    setEditError(null)
+                    setIsEditing(true)
+                  }}
                 >
                   Editar
                 </Button>
@@ -465,6 +488,7 @@ export function UserDetailPage() {
                     </FormItem>
                   )}
                 />
+                {editError && <SubmitError>{editError}</SubmitError>}
                 <div className="flex gap-2">
                   <Button type="submit" disabled={updateUser.isPending}>
                     {updateUser.isPending && (
@@ -472,7 +496,7 @@ export function UserDetailPage() {
                     )}
                     Salvar
                   </Button>
-                  <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
+                  <Button type="button" variant="outline" onClick={closeEdit}>
                     Cancelar
                   </Button>
                 </div>
@@ -519,7 +543,13 @@ export function UserDetailPage() {
         </>
       )}
 
-      <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+      <Dialog
+        open={roleDialogOpen}
+        onOpenChange={(open) => {
+          setRoleDialogOpen(open)
+          if (!open) setRoleError(null)
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Alterar Perfil</DialogTitle>
@@ -537,16 +567,25 @@ export function UserDetailPage() {
               <SelectItem value="USER">User</SelectItem>
             </SelectContent>
           </Select>
+          {roleError && <SubmitError>{roleError}</SubmitError>}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRoleDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setRoleDialogOpen(false)
+                setRoleError(null)
+              }}
+            >
               Cancelar
             </Button>
             <Button
               disabled={!selectedRole || changeRole.isPending}
               onClick={() => {
                 if (selectedRole) {
+                  setRoleError(null)
                   changeRole.mutate(selectedRole as User['role'], {
                     onSuccess: () => setRoleDialogOpen(false),
+                    onError: () => setRoleError(REGION_TEXTS.changeRoleError),
                   })
                 }
               }}
@@ -562,21 +601,28 @@ export function UserDetailPage() {
 
       <ConfirmDialog
         open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
+        onOpenChange={(open) => {
+          setDeleteDialogOpen(open)
+          if (!open) setDeleteError(null)
+        }}
         title="Excluir usuário"
         description={`Tem certeza que deseja excluir ${user?.name ?? 'este usuário'}?`}
         confirmLabel="Excluir"
         variant="destructive"
         isPending={deleteUser.isPending}
-        onConfirm={() =>
+        error={deleteError}
+        onConfirm={() => {
+          setDeleteError(null)
           deleteUser.mutate(id, {
             onSuccess: () => {
+              setDeleteDialogOpen(false)
               setReturnFocus({ kind: 'title' })
               // Nothing to ask about an edit left open on a person who no longer exists.
               router.navigate({ to: '/users', search: backTo, ignoreBlocker: true })
             },
+            onError: () => setDeleteError(REGION_TEXTS.deleteUserError),
           })
-        }
+        }}
       />
 
       <ConfirmDialog

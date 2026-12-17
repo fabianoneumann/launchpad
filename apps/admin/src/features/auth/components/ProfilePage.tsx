@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -11,6 +11,7 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { SheetSurface } from '@/components/layout/SheetSurface'
 import { RegionNotice } from '@/components/shared/RegionNotice'
 import { RegionRetry } from '@/components/shared/RegionRetry'
+import { SubmitError } from '@/components/shared/SubmitError'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import { useReadRegion } from '@/lib/use-read-region'
 import { Button } from '@/components/ui/button'
@@ -78,6 +79,9 @@ export function ProfilePage() {
 
   const updateProfile = useUpdateProfile()
   const changePassword = useChangePassword()
+  // The sentence of a submission that failed, next to the button of its column (issue #98).
+  const [nameError, setNameError] = useState<string | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
 
   const profileForm = useForm<NameFormData>({
     resolver: zodResolver(nameSchema),
@@ -95,22 +99,37 @@ export function ProfilePage() {
     if (user) resetProfileForm({ name: user.name })
   }, [user, resetProfileForm])
 
-  const onSubmitProfile = profileForm.handleSubmit((data) => {
-    updateProfile.mutate(data)
-  })
+  // Sending again takes the sentence of the last failure away, before the answer; so does a
+  // submission the validation stops.
+  const onSubmitProfile = profileForm.handleSubmit(
+    (data) => {
+      setNameError(null)
+      updateProfile.mutate(data, {
+        onError: () => setNameError(REGION_TEXTS.updateProfileError),
+      })
+    },
+    () => setNameError(null),
+  )
 
-  const onSubmitPassword = passwordForm.handleSubmit((data) => {
-    changePassword.mutate(
-      { currentPassword: data.currentPassword, newPassword: data.newPassword },
-      {
-        onError: (error) => {
-          if (isAxiosError(error) && error.response?.status === 401) {
-            passwordForm.setError('currentPassword', { message: 'Senha atual incorreta' })
-          }
+  const onSubmitPassword = passwordForm.handleSubmit(
+    (data) => {
+      setPasswordError(null)
+      changePassword.mutate(
+        { currentPassword: data.currentPassword, newPassword: data.newPassword },
+        {
+          onError: (error) => {
+            // the wrong current password is of its field, and is said only under it
+            if (isAxiosError(error) && error.response?.status === 401) {
+              passwordForm.setError('currentPassword', { message: 'Senha atual incorreta' })
+            } else {
+              setPasswordError(REGION_TEXTS.changePasswordError)
+            }
+          },
         },
-      },
-    )
-  })
+      )
+    },
+    () => setPasswordError(null),
+  )
 
   return (
     <PageLayout title="Meu Perfil" titleProps={{ ref: titleRef, tabIndex: -1 }}>
@@ -152,6 +171,7 @@ export function ProfilePage() {
                     <Label htmlFor="email">Email</Label>
                     <Input id="email" value={user?.email ?? ''} disabled />
                   </div>
+                  {nameError && <SubmitError>{nameError}</SubmitError>}
                   <Button type="submit" disabled={updateProfile.isPending}>
                     {updateProfile.isPending && (
                       <Loader2 className="mr-2 size-4 animate-spin" strokeWidth={1.5} />
@@ -216,6 +236,7 @@ export function ProfilePage() {
                       </FormItem>
                     )}
                   />
+                  {passwordError && <SubmitError>{passwordError}</SubmitError>}
                   <Button type="submit" disabled={changePassword.isPending}>
                     {changePassword.isPending && (
                       <Loader2 className="mr-2 size-4 animate-spin" strokeWidth={1.5} />

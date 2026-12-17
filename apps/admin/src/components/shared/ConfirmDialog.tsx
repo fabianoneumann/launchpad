@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Loader2 } from 'lucide-react'
+import { SubmitError } from '@/components/shared/SubmitError'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,6 +23,8 @@ interface ConfirmDialogProps {
   onConfirm: () => void
   variant?: 'default' | 'destructive'
   isPending?: boolean
+  /** The sentence of a confirmation that failed, between the description and the buttons. */
+  error?: string | null
 }
 
 export function ConfirmDialog({
@@ -34,6 +37,7 @@ export function ConfirmDialog({
   onConfirm,
   variant = 'default',
   isPending = false,
+  error = null,
 }: ConfirmDialogProps) {
   const returnFocus = useReturnFocus()
   // After the confirmation the screen decides where the focus goes (the row may be gone,
@@ -44,6 +48,16 @@ export function ConfirmDialog({
   const cancelled = () => {
     confirmed.current = false
   }
+
+  // The confirm button is disabled while its action runs, and the browser takes the focus
+  // away from it: when the action ends with the dialog still open (it failed), the focus
+  // goes back to it, unless it went somewhere else meanwhile.
+  const actionRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (isPending || !open || !confirmed.current) return
+    const active = document.activeElement
+    if (!active || active === document.body) actionRef.current?.focus()
+  }, [isPending, open])
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -61,10 +75,15 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {error && <SubmitError>{error}</SubmitError>}
         <AlertDialogFooter>
           <AlertDialogCancel onClick={cancelled}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
-            onClick={() => {
+            ref={actionRef}
+            onClick={(event) => {
+              // The dialog does not close by itself: the screen closes it when the action
+              // is done, and keeps it open with the sentence of the failure when it fails.
+              event.preventDefault()
               confirmed.current = true
               onConfirm()
             }}

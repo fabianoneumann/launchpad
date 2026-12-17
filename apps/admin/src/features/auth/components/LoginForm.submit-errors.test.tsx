@@ -97,12 +97,13 @@ describe('LoginForm — os erros de envio, numa frase acima do botão', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('401: só o aviso flutuante, nenhuma frase na ficha', async () => {
+  // issue #98, decision 4: the 401 is a sentence next to the button too, and no toast
+  it('401: "Credenciais inválidas" é a frase junto do botão, sem aviso flutuante', async () => {
     server.use(http.post(LOGIN, () => HttpResponse.json(null, { status: 401 })))
     await submit()
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Credenciais inválidas'))
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Credenciais inválidas')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('a frase some ao reenviar, antes da resposta, e os campos ficam com o que foi digitado', async () => {
@@ -138,7 +139,7 @@ describe('LoginForm — os erros de envio, numa frase acima do botão', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('o 401 depois de uma falha tira a frase da ficha', async () => {
+  it('o 401 depois de uma falha troca a frase pela das credenciais', async () => {
     let calls = 0
     server.use(
       http.post(LOGIN, () => {
@@ -150,8 +151,11 @@ describe('LoginForm — os erros de envio, numa frase acima do botão', () => {
     await screen.findByRole('alert')
 
     await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Credenciais inválidas'))
-    expect(screen.queryByRole('alert')).toBeNull()
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Credenciais inválidas'),
+    )
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })
 

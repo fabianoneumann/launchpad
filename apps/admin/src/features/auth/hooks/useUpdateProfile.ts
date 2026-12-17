@@ -12,8 +12,5 @@ export function useUpdateProfile() {
       queryClient.invalidateQueries({ queryKey: ['profile'] })
       toast.success('Perfil atualizado com sucesso')
     },
-    onError: () => {
-      toast.error('Erro ao atualizar perfil')
-    },
   })
 }

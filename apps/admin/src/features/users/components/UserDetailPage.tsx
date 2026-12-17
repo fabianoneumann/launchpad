@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type BaseSyntheticEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -276,28 +283,31 @@ export function UserDetailPage() {
   // on the page: when the sending fails, the focus goes back to it.
   const keepFocus = useFocusKeptOverSubmit(updateUser.isPending)
 
-  const onSubmit = form.handleSubmit(
-    (data) => {
-      // sending again takes the sentence of the last failure away, before the answer
-      setEditError(null)
-      updateUser.mutate(data, {
-        onSuccess: () => {
-          editFocusOwed.current = 'edit'
-          setIsEditing(false)
-        },
-        onError: (error) => {
-          // the 409 is of the e-mail field, and is said only under it
-          if (isAxiosError(error) && error.response?.status === 409) {
-            form.setError('email', { message: 'Este email já está em uso' })
-          } else {
-            setEditError(REGION_TEXTS.updateUserError)
-          }
-        },
-      })
-    },
-    // a submission the validation stops is a new one too: the fields say what is wrong
-    () => setEditError(null),
-  )
+  // a handler, and not the result of `handleSubmit` built during the render: the success
+  // writes the focus owed (a ref)
+  const onSubmit = (event?: BaseSyntheticEvent) =>
+    form.handleSubmit(
+      (data) => {
+        // sending again takes the sentence of the last failure away, before the answer
+        setEditError(null)
+        updateUser.mutate(data, {
+          onSuccess: () => {
+            editFocusOwed.current = 'edit'
+            setIsEditing(false)
+          },
+          onError: (error) => {
+            // the 409 is of the e-mail field, and is said only under it
+            if (isAxiosError(error) && error.response?.status === 409) {
+              form.setError('email', { message: 'Este email já está em uso' })
+            } else {
+              setEditError(REGION_TEXTS.updateUserError)
+            }
+          },
+        })
+      },
+      // a submission the validation stops is a new one too: the fields say what is wrong
+      () => setEditError(null),
+    )(event)
 
   function closeEdit() {
     setEditError(null)

@@ -35,6 +35,23 @@ describe('ForgotPasswordService', () => {
     expect(mailProvider.sent[0].subject).toBe(getForgotPasswordContent('pt-BR').subject)
   })
 
+  it('should link the email to the reset password route the admin panel serves', async () => {
+    await usersRepository.create({
+      name: 'John Doe',
+      email: 'john@example.com',
+      password_hash: await hash('123456', 6),
+    })
+
+    await sut.execute({ email: 'john@example.com' })
+
+    const href = mailProvider.sent[0].html.match(/href="([^"]*token=[^"]*)"/)?.[1]
+    expect(href).toBeDefined()
+
+    const link = new URL(href!)
+    expect(link.pathname).toBe('/reset-password')
+    expect(link.searchParams.get('token')).toMatch(/^[0-9a-f]{64}$/)
+  })
+
   it('should do nothing when user does not exist', async () => {
     await sut.execute({ email: 'nonexistent@example.com' })
 

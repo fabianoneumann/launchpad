@@ -9,7 +9,7 @@ import type { PasswordResetTokensRepository } from '@/repositories/password-rese
 import type { MailProvider } from '@/lib/mail/mail-provider'
 import { InviteEmail } from '@/lib/mail/emails/invite'
 import { getInviteContent } from '@/lib/mail/content/invite-content'
-import { env } from '@/env'
+import { buildResetPasswordLink } from '@/lib/mail/reset-password-link'
 import { UserAlreadyExistsError } from '@/shared/errors/user-already-exists-error'
 
 interface CreateUserServiceRequest {
@@ -59,7 +59,7 @@ export class CreateUserService {
 
     await this.passwordResetTokensRepository.create({ tokenHash, userId: user.id, expiresAt })
 
-    const inviteLink = `${env.APP_URL ?? 'http://localhost:5173'}/auth/reset-password?token=${token}`
+    const inviteLink = buildResetPasswordLink(token)
 
     const content = getInviteContent(locale as Locale)
     const html = await render(InviteEmail({ name: user.name, inviteLink, content }))

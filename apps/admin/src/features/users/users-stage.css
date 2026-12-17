@@ -33,46 +33,17 @@
 
 /* ---------- the list ---------- */
 
-.users-stage [data-slot='data-table-frame'] {
-  border-color: var(--u-rule);
-}
-
 /*
  * Fixed columns, so a long name or e-mail wraps instead of widening the table. The six
  * narrow columns add up to 472 px; the name takes 22% and the e-mail the rest. The
  * minimum width keeps 199 px for the name and 233 px for the e-mail, room for an
  * ordinary address on one line; under it the table scrolls sideways in its container.
+ * The skin of the table (row height, rule, hover, header, the colour and the letter) is
+ * the one of the base component, `components/ui/table.tsx`: nothing of it is repeated here.
  */
 .users-stage [data-slot='table'] {
   table-layout: fixed;
   min-width: 904px;
-  color: var(--u-text);
-  font-size: var(--u-body-size);
-  line-height: var(--u-body-lh);
-}
-
-.users-stage [data-slot='table-row'] {
-  border-color: var(--u-rule);
-}
-
-.users-stage [data-slot='table-header'] [data-slot='table-row']:hover {
-  background: transparent;
-}
-
-.users-stage [data-slot='table-body'] [data-slot='table-row']:hover {
-  background: var(--u-hover);
-}
-
-.users-stage [data-slot='table-head'] {
-  height: var(--u-row-h);
-  padding: 0 8px;
-  color: var(--u-muted);
-  font-weight: 400;
-}
-
-.users-stage [data-slot='table-cell'] {
-  height: var(--u-row-h);
-  padding: 0 8px;
 }
 
 .users-stage .users-col-eye,

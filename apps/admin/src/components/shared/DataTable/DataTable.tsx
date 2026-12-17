@@ -94,7 +94,7 @@ export function DataTable<T>({
 
   return (
     <div>
-      <div data-slot="data-table-frame" className="rounded-md border">
+      <div data-slot="data-table-frame">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -128,7 +128,7 @@ export function DataTable<T>({
               </TableRow>
             ) : (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className={rowClassName?.(row.original)}>
+                <TableRow key={row.id} interactive className={rowClassName?.(row.original)}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id} {...columnAttrs?.(cell.column.id)}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}

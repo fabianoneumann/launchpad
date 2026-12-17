@@ -1,15 +1,20 @@
 'use client'
 
 import type * as React from 'react'
+import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
+
+// The roles are written out: under 1024 px the users list lays each row out as a block
+// (a `display` other than the table ones), and a browser drops the implicit table roles then.
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto">
       <table
+        role="table"
         data-slot="table"
-        className={cn('w-full caption-bottom text-sm', className)}
+        className={cn('w-full caption-bottom text-sm text-foreground', className)}
         {...props}
       />
     </div>
@@ -17,17 +22,11 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
-  return <thead data-slot="table-header" className={cn('[&_tr]:border-b', className)} {...props} />
+  return <thead role="rowgroup" data-slot="table-header" className={className} {...props} />
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
-  return (
-    <tbody
-      data-slot="table-body"
-      className={cn('[&_tr:last-child]:border-0', className)}
-      {...props}
-    />
-  )
+  return <tbody role="rowgroup" data-slot="table-body" className={className} {...props} />
 }
 
 function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
@@ -40,14 +39,36 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
   )
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
+// Every row carries the rule under it, the last one too. Only a row of data says
+// `interactive`: the header, a message and the waiting rows never light up under the pointer.
+const tableRowVariants = cva('border-b border-border', {
+  variants: {
+    interactive: {
+      true: 'hover:bg-accent',
+      false: '',
+    },
+    tone: {
+      default: '',
+      muted: 'text-muted-foreground',
+    },
+  },
+  defaultVariants: {
+    interactive: false,
+    tone: 'default',
+  },
+})
+
+function TableRow({
+  className,
+  interactive,
+  tone,
+  ...props
+}: React.ComponentProps<'tr'> & VariantProps<typeof tableRowVariants>) {
   return (
     <tr
+      role="row"
       data-slot="table-row"
-      className={cn(
-        'border-b hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted',
-        className,
-      )}
+      className={cn(tableRowVariants({ interactive, tone }), className)}
       {...props}
     />
   )
@@ -56,9 +77,10 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   return (
     <th
+      role="columnheader"
       data-slot="table-head"
       className={cn(
-        'h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+        'h-8 px-2 py-0 text-left align-middle text-sm font-normal whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
         className,
       )}
       {...props}
@@ -66,12 +88,14 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   )
 }
 
+// No colour of its own: a cell takes the colour of its row, and the row that of the table.
 function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
   return (
     <td
+      role="cell"
       data-slot="table-cell"
       className={cn(
-        'p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+        'h-8 px-2 py-0 align-middle text-sm whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
         className,
       )}
       {...props}

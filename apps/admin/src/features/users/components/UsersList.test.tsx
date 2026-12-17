@@ -146,6 +146,30 @@ describe('UsersPage — os nomes acessíveis e as palavras', () => {
   })
 })
 
+describe('UsersPage — a linha do excluído', () => {
+  it('fica em texto apagado pelo tom da linha, nunca por opacidade, e sem lixeira', async () => {
+    server.use(
+      http.get(`${API_BASE}/users`, () =>
+        HttpResponse.json({
+          users: [alice, { ...bob, deleted_at: '2024-02-01T00:00:00Z' }],
+          total: 2,
+        }),
+      ),
+    )
+    renderPage()
+    await waitFor(() => screen.getByText('Bob Souza'))
+
+    const row = screen.getByText('Bob Souza').closest('tr')!
+    expect(row).not.toHaveClass('opacity-50')
+    expect(row).toHaveClass('text-muted-foreground')
+    expect(within(row).getByText('Deletado')).toHaveClass('text-destructive')
+    expect(within(row).getByText('Não')).not.toHaveClass('text-warning')
+    expect(within(row).queryByRole('button')).toBeNull()
+    expect(within(row).getByRole('link', { name: 'Ver detalhes' })).toBeInTheDocument()
+    expect(screen.getByText('Alice Silva').closest('tr')).not.toHaveClass('text-muted-foreground')
+  })
+})
+
 describe('UsersPage — a confirmação de exclusão', () => {
   it('diz o nome da pessoa daquela linha', async () => {
     renderPage()

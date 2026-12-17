@@ -44,6 +44,8 @@ interface DataTableProps<T> {
     onPageSizeChange?: (size: number) => void
   }
   rowClassName?: (row: T) => string
+  /** A row the caller says is muted (a deleted record): the table gives it the tone. */
+  isRowMuted?: (row: T) => boolean
   emptyState?: ReactNode
   columnAttrs?: (columnId: string) => DataTableRegionAttrs | undefined
   paginationAttrs?: DataTableRegionAttrs
@@ -60,6 +62,7 @@ export function DataTable<T>({
   rowCount,
   pagination,
   rowClassName,
+  isRowMuted,
   emptyState,
   columnAttrs,
   paginationAttrs,
@@ -128,7 +131,12 @@ export function DataTable<T>({
               </TableRow>
             ) : (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} interactive className={rowClassName?.(row.original)}>
+                <TableRow
+                  key={row.id}
+                  interactive
+                  tone={isRowMuted?.(row.original) ? 'muted' : 'default'}
+                  className={rowClassName?.(row.original)}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id} {...columnAttrs?.(cell.column.id)}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}

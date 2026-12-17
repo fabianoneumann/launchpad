@@ -312,14 +312,8 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
               onPageChange: (p) => navigate({ page: p }),
               onPageSizeChange: (size) => navigate({ perPage: size, page: 1 }),
             }}
-            rowClassName={(row) =>
-              [
-                row.deleted_at ? 'opacity-50' : '',
-                row.id === sheet?.openUserId ? 'users-row-open' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')
-            }
+            rowClassName={(row) => (row.id === sheet?.openUserId ? 'users-row-open' : '')}
+            isRowMuted={(row) => !!row.deleted_at}
             columnAttrs={(columnId) => ({
               className: COLUMN_CLASS[columnId],
               ...(access?.hiddenColumns.includes(columnId) ? OUT_OF_TREE : undefined),

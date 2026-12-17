@@ -52,6 +52,26 @@ async function slowList(page: Page, ms: number) {
 }
 
 /**
+ * The list says it has `total` people, whatever the database holds: every page answers with
+ * the people of the first one, late by `ms`. So the paging does not depend on how many
+ * people the other tests created.
+ */
+async function listOfTotal(page: Page, total: number, ms = 0) {
+  await page.route(
+    (url) =>
+      url.port === '3333' && url.pathname === '/users' && url.searchParams.get('perPage') !== '5',
+    async (route) => {
+      const url = new URL(route.request().url())
+      url.searchParams.set('page', '1')
+      const response = await route.fetch({ url: url.toString() })
+      const body = await response.json()
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      await route.fulfill({ response, json: { ...body, total } })
+    },
+  )
+}
+
+/**
  * Opens the list from the menu and samples every frame for 2.5 s: when a wait block was
  * first and last visible, and when the first row of data came, in ms from the click.
  */
@@ -245,14 +265,14 @@ for (const theme of THEMES) {
     test('trocar de página na lista: o foco fica no controle usado, e não cai na página', async ({
       page,
     }) => {
-      // to the page before the last: "Próxima página" leads to the last one, where it is disabled
-      await page.goto('/users?perPage=10&status=all')
-      const footer = page.locator('[data-slot="data-table-pagination"]')
-      const pages = Number((await footer.innerText()).match(/\d+\s*\/\s*(\d+)/)![1])
-      expect(pages).toBeGreaterThanOrEqual(2)
-      await page.goto(`/users?perPage=10&status=all&page=${pages - 1}`)
+      // three pages of 10; from the second, "Próxima página" leads to the last one, where it
+      // is disabled. Each reading answers late, so the footer leaves the page meanwhile.
+      await listOfTotal(page, 30)
+      await page.goto('/users?perPage=10&status=all&page=2')
+      await expect(page.getByText('2 / 3')).toBeVisible()
       await expect(page.getByRole('button', { name: 'Próxima página' })).toBeEnabled()
-      await slowList(page, 800)
+      await page.unrouteAll({ behavior: 'wait' })
+      await listOfTotal(page, 30, 800)
       await page.getByRole('button', { name: 'Próxima página' }).focus()
       const sampling = framesOnTheBody(page, 1800)
       await page.keyboard.press('Enter')

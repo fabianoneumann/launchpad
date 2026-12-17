@@ -22,7 +22,7 @@ describe('OutlineBarChart', () => {
     expect(screen.queryByText('12')).not.toBeInTheDocument()
   })
 
-  it('o desenho fica fora da árvore de acessibilidade, e a lista fica nela', () => {
+  it('o contêiner do desenho fica fora da árvore de acessibilidade, e a lista fica nela (no jsdom a superfície não se desenha: o Tab se prova na tela)', () => {
     const { container } = render(
       <OutlineBarChart data={data} categoryKey="month" valueKey="total" />,
     )
@@ -35,7 +35,7 @@ describe('OutlineBarChart', () => {
     expect(screen.queryByRole('application')).not.toBeInTheDocument()
   })
 
-  it('a lista sai do mesmo dado das barras', () => {
+  it('a lista acompanha o dado que o gráfico recebe', () => {
     const { rerender } = render(
       <OutlineBarChart data={data} categoryKey="month" valueKey="total" />,
     )

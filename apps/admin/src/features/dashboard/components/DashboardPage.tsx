@@ -51,7 +51,7 @@ const RECENT_COLUMN_ATTRS: Record<string, DataTableRegionAttrs> = {
   name: { className: 'dashboard-col-name' },
   email: { className: 'dashboard-col-email' },
   role: { className: 'dashboard-col-role', 'data-label': 'Perfil' },
-  created_at: { className: 'dashboard-col-created tabular-nums', 'data-label': 'Criado em' },
+  created_at: { className: 'dashboard-col-created', 'data-label': 'Criado em' },
 }
 
 const recentColumnAttrs = (columnId: string) => RECENT_COLUMN_ATTRS[columnId]

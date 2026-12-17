@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
@@ -367,6 +367,34 @@ describe('DashboardPage: os estados da tabela de recentes', () => {
     await waitFor(() => expect(recentCalls.count).toBe(2))
     await within(table()).findByRole('alert')
     expect(statsCalls.count).toBe(2)
+  })
+
+  it('pelo teclado: se a janela perde o foco durante a espera, o botão o recebe de volta quando a leitura falha', async () => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    inTurn(RECENT_URL, [
+      status(500),
+      async () => {
+        await held
+        return HttpResponse.json({ message: 'erro' }, { status: 500 })
+      },
+    ])
+    const user = userEvent.setup()
+    renderPage()
+    await within(table()).findByRole('alert')
+    const title = screen.getByRole('heading', { level: 1 })
+
+    retryIn(table()).focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(title).toHaveFocus())
+    // the window loses the focus (another window, another tab): the browser says focusout
+    // with no element to go to, and the page keeps its active element
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    title.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }))
+    hasFocus.mockRestore()
+
+    release()
+    await waitFor(() => expect(retryIn(table())).toHaveFocus())
   })
 
   it('pelo teclado, nas duas regiões: a que falha primeiro não toma o foco da que a pessoa usou por último', async () => {

@@ -93,6 +93,11 @@
   }
 }
 
+/* the dates with lined-up figures, as in the users list */
+.dashboard-recent-table .dashboard-col-created {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 /* the two columns that wrap, in every window */
 .dashboard-recent-table .dashboard-col-name,
 .dashboard-recent-table .dashboard-col-email {

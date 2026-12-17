@@ -131,7 +131,17 @@ test.describe('Dashboard: os recentes e as palavras de perfil', () => {
     }
 
     // the drawing is out of the accessibility tree; the six pairs are read as text
-    await expect(section.getByRole('application')).toHaveCount(0)
+    // (read from the DOM, hidden nodes included: a role query would skip what is hidden)
+    await expect(section.locator('[role="application"]')).toHaveCount(0)
+    const drawingHidden = await section
+      .locator('svg.recharts-surface')
+      .evaluate((svg) => svg.closest('[aria-hidden="true"]') !== null)
+    expect(drawingHidden).toBe(true)
+    expect(
+      await section
+        .locator('.recharts-tooltip-wrapper')
+        .evaluate((tip) => tip.closest('[aria-hidden="true"]') !== null),
+    ).toBe(true)
     await expect(section.getByRole('listitem')).toHaveText([
       'Nov: 12',
       'Dez: 19',

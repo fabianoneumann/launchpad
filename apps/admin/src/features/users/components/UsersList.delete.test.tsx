@@ -106,3 +106,42 @@ describe('A lista: a exclusão pela lixeira que falha', () => {
     expect(within(screen.getByRole('alertdialog')).queryByRole('alert')).toBeNull()
   })
 })
+
+// Decision 8 of issue #98: after the delete by the trash, the focus goes to the eye of the
+// row that took the place of the person, or to the title when the list is left empty.
+describe('A lista: o foco depois de excluir pela lixeira', () => {
+  async function deleteBy(name: string) {
+    await userEvent.click(await waitFor(() => trashOf(name)))
+    const dialog = screen.getByRole('alertdialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(screen.queryByText(name)).toBeNull())
+  }
+  const eyeOf = (name: string) =>
+    within(screen.getByRole('row', { name: new RegExp(name) })).getByRole('link', {
+      name: 'Ver detalhes',
+    })
+
+  it('vai ao olho da linha que tomou o lugar', async () => {
+    people(1, 2, 3)
+    renderPage()
+    await deleteBy('Pessoa 1')
+    await waitFor(() => expect(eyeOf('Pessoa 2')).toHaveFocus())
+  })
+
+  it('excluída a última linha, vai ao olho da nova última', async () => {
+    people(1, 2, 3)
+    renderPage()
+    await deleteBy('Pessoa 3')
+    await waitFor(() => expect(eyeOf('Pessoa 2')).toHaveFocus())
+  })
+
+  it('com a lista vazia, vai ao título', async () => {
+    people(1)
+    renderPage()
+    await deleteBy('Pessoa 1')
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Usuários' })).toHaveFocus(),
+    )
+  })
+})

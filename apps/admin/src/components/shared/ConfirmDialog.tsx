@@ -68,7 +68,9 @@ export function ConfirmDialog({
         }}
         onEscapeKeyDown={cancelled}
         onCloseAutoFocus={(event) => {
-          if (!confirmed.current) returnFocus.onCloseAutoFocus(event)
+          // confirmed: the focus is the screen's, not the dialog's way back to who opened
+          if (confirmed.current) event.preventDefault()
+          else returnFocus.onCloseAutoFocus(event)
         }}
       >
         <AlertDialogHeader>

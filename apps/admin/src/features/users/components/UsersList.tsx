@@ -217,7 +217,35 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     message = { text: REGION_TEXTS.outOfRange }
   }
   // The footer needs the total: it shows only over content and over a page out of range.
-  const footerTotal = waiting || settlingDelete || firstFailed ? undefined : data?.total
+  // While another page of the same list is read it stays, with the last total of these
+  // filters, so the control of the footer that was used keeps the focus (issue #98).
+  const filtersKey = JSON.stringify([role, search, status])
+  const [lastTotal, setLastTotal] = useState<{ key: string; total: number } | null>(null)
+  if (data && !isError && (lastTotal?.key !== filtersKey || lastTotal.total !== data.total)) {
+    setLastTotal({ key: filtersKey, total: data.total })
+  }
+  const keptTotal = lastTotal?.key === filtersKey ? lastTotal.total : undefined
+  const footerTotal = settlingDelete || firstFailed ? undefined : waiting ? keptTotal : data?.total
+
+  // After a delete by the trash, the focus goes to the eye of the row that took the place
+  // of the person (the last row, when it was the last), or to the title when the list is
+  // left empty (issue #98): once the reading made after the delete has answered and the
+  // page has settled. It is given only if nobody took it meanwhile.
+  const focusAfterDelete = useRef<{ index: number; at: number } | null>(null)
+  useEffect(() => {
+    const owed = focusAfterDelete.current
+    // the confirmation is still on its way out: its button still has the focus
+    const dialogOpen = deleteTarget !== null
+    if (!owed || dialogOpen || waiting || settlingDelete || isFetching || dataUpdatedAt < owed.at)
+      return
+    focusAfterDelete.current = null
+    // free: on the page, or still in the confirmation that is closing
+    const active = document.activeElement
+    const free = !active || active === document.body || active.closest('[role="alertdialog"]')
+    if (!free) return
+    const eyes = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-user-eye]') ?? [])]
+    ;(eyes[Math.min(owed.index, eyes.length - 1)] ?? titleRef.current)?.focus()
+  }, [deleteTarget, waiting, settlingDelete, isFetching, dataUpdatedAt])
 
   function navigate(patch: Partial<UsersListState>) {
     if (patch.perPage !== undefined) {
@@ -322,10 +350,12 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   function confirmDelete() {
     if (!deleteTarget) return
     const { id } = deleteTarget
+    const index = data?.users.findIndex((user) => user.id === id) ?? -1
     setDeleteError(null)
     deleteUser.mutate(id, {
       onSuccess: () => {
         setDeleteTarget(null)
+        focusAfterDelete.current = { index: Math.max(0, index), at: Date.now() }
         // The person open in the sheet was deleted by the trash can of the list:
         // the same destination as deleting from the sheet.
         if (sheet?.openUserId === id) {

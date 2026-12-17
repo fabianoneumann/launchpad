@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react'
+import { useRef, type HTMLAttributes, type ReactNode, useLayoutEffect } from 'react'
 
 /**
  * Attributes a caller may put on a column (header and cells) or on the pagination footer.
@@ -137,19 +137,26 @@ export function DataTable<T>({
 
   const showPagination = pagination !== undefined && rowCount !== undefined && rowCount > 0
 
-  // The footer leaves the page while the caller gives no total (a region that waits). The
-  // control of the footer that was used is owed the focus when the footer comes back, so
-  // the focus is not left on the body; it is given back only if nobody took it meanwhile.
+  // The footer leaves the page while the caller gives no total (the first reading of a
+  // list); the caller keeps it while another page of the same list is read. The control of
+  // the footer that was used is owed the focus, so the focus is not left on the body: when
+  // the footer comes back, or at once when that control became disabled (the arrow of the
+  // last page). It is given only if nobody took it meanwhile.
   const footerRef = useRef<HTMLDivElement>(null)
   const focusOwed = useRef<'previous' | 'next' | 'size' | null>(null)
   const page = pagination?.page
-  useEffect(() => {
+  // before the paint: no frame is drawn with the focus on the page
+  useLayoutEffect(() => {
     const owed = focusOwed.current
     const footer = footerRef.current
-    if (!owed || !showPagination || isLoading || !footer) return
+    if (!owed || !showPagination || !footer) return
     focusOwed.current = null
     const active = document.activeElement
-    if (active && active !== document.body) return
+    const free =
+      !active ||
+      active === document.body ||
+      (active instanceof HTMLButtonElement && active.disabled)
+    if (!free) return
     const control = (name: string) =>
       footer.querySelector<HTMLElement>(`[aria-label="${name}"]:not(:disabled)`)
     const previous = control('Página anterior')
@@ -163,7 +170,7 @@ export function DataTable<T>({
           ? [next, previous, size]
           : [previous, next, size]
     order.find((element) => element)?.focus()
-  }, [showPagination, isLoading, page, pageSize])
+  }, [showPagination, page, pageSize])
   const rows = table.getRowModel().rows
 
   // As context, a message takes the muted tone whatever its own.

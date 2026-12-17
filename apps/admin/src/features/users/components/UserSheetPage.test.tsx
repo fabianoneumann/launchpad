@@ -403,6 +403,14 @@ describe('"Voltar", o Esc e a volta depois de excluir', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(vi.mocked(router.navigate)).not.toHaveBeenCalled()
 
+    // the focus is back on "Alterar Perfil" (issue #98), whose tip opens with the focus: an
+    // Esc closes the tip first, as any layer over the sheet
+    const roleButton = within(sheet).getByRole('button', { name: 'Alterar Perfil' })
+    await waitFor(() => expect(roleButton).toHaveFocus())
+    if (screen.queryByRole('tooltip')) {
+      await userEvent.keyboard('{Escape}')
+      expect(vi.mocked(router.navigate)).not.toHaveBeenCalled()
+    }
     await userEvent.keyboard('{Escape}')
     expect(vi.mocked(router.navigate)).toHaveBeenCalledTimes(1)
   })

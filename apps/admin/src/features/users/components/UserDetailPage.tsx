@@ -32,6 +32,8 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { WaitBlock } from '@/components/shared/WaitBlock'
 import { useHeldWait } from '@/lib/wait-timing'
+import { useFocusKeptOverSubmit } from '@/lib/submit-focus'
+import { useReturnFocus } from '@/lib/return-focus'
 import { Input } from '@/components/ui/input'
 import {
   Form,
@@ -247,12 +249,42 @@ export function UserDetailPage() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [id, isEditing, backTo])
 
+  // The focus of the keyboard is not lost (issue #98): "Editar" takes it to the first field,
+  // and "Cancelar" and the save that works give it back to "Editar". The button that had it
+  // leaves the tree, so the focus is owed until the other side is drawn; it is given only
+  // if nobody took it meanwhile.
+  const editRef = useRef<HTMLButtonElement>(null)
+  const editFocusOwed = useRef<'field' | 'edit' | null>(null)
+  const { setFocus } = form
+  useEffect(() => {
+    const owed = editFocusOwed.current
+    if (!owed) return
+    editFocusOwed.current = null
+    const active = document.activeElement
+    if (active && active !== document.body) return
+    if (owed === 'field' && isEditing) setFocus('name')
+    if (owed === 'edit' && !isEditing) editRef.current?.focus()
+  }, [isEditing, setFocus])
+
+  function openEdit() {
+    setEditError(null)
+    editFocusOwed.current = 'field'
+    setIsEditing(true)
+  }
+
+  // The submit button is disabled while the edit is sent, and the browser drops the focus
+  // on the page: when the sending fails, the focus goes back to it.
+  const keepFocus = useFocusKeptOverSubmit(updateUser.isPending)
+
   const onSubmit = form.handleSubmit(
     (data) => {
       // sending again takes the sentence of the last failure away, before the answer
       setEditError(null)
       updateUser.mutate(data, {
-        onSuccess: () => setIsEditing(false),
+        onSuccess: () => {
+          editFocusOwed.current = 'edit'
+          setIsEditing(false)
+        },
         onError: (error) => {
           // the 409 is of the e-mail field, and is said only under it
           if (isAxiosError(error) && error.response?.status === 409) {
@@ -269,8 +301,13 @@ export function UserDetailPage() {
 
   function closeEdit() {
     setEditError(null)
+    editFocusOwed.current = 'edit'
     setIsEditing(false)
   }
+
+  // "Alterar Perfil" opens its dialog by state, with no trigger of the dialog: on closing,
+  // whatever the way (confirm, cancel, Esc), the focus goes back to it (issue #98).
+  const roleReturnFocus = useReturnFocus()
 
   function retry() {
     // The button leaves the tree while the region waits: the focus goes to the title of
@@ -401,14 +438,12 @@ export function UserDetailPage() {
             {!isEditing && user && !user.deleted_at && (
               <div className="user-sheet-actions">
                 <Button
+                  ref={editRef}
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={deleting}
-                  onClick={() => {
-                    setEditError(null)
-                    setIsEditing(true)
-                  }}
+                  onClick={openEdit}
                 >
                   Editar
                 </Button>
@@ -480,7 +515,12 @@ export function UserDetailPage() {
             </div>
           ) : isEditing ? (
             <Form {...form}>
-              <form onSubmit={onSubmit} className="space-y-4" noValidate>
+              <form
+                onSubmit={onSubmit}
+                onSubmitCapture={keepFocus.onSubmitCapture}
+                className="space-y-4"
+                noValidate
+              >
                 <FormField
                   control={form.control}
                   name="name"
@@ -569,7 +609,10 @@ export function UserDetailPage() {
           if (!open) setRoleError(null)
         }}
       >
-        <DialogContent>
+        <DialogContent
+          onOpenAutoFocus={roleReturnFocus.onOpenAutoFocus}
+          onCloseAutoFocus={roleReturnFocus.onCloseAutoFocus}
+        >
           <DialogHeader>
             <DialogTitle>Alterar Perfil</DialogTitle>
             <DialogDescription>

@@ -97,6 +97,44 @@ async function failsOnce(page: Page, matches: (url: URL) => boolean) {
   )
 }
 
+/** A write to the API that `matches` answers 500 after `ms`: nothing reaches the API. */
+async function failsWrite(page: Page, method: string, matches: (url: URL) => boolean, ms = 400) {
+  await page.route(
+    (url) => url.port === '3333' && matches(url),
+    async (route) => {
+      if (route.request().method() !== method) return route.continue()
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      await route.fulfill({ status: 500, json: { message: 'erro' } })
+    },
+  )
+}
+
+/** Samples every frame for `ms`: how many frames had the focus on the page (the body). */
+async function framesOnTheBody(page: Page, ms: number) {
+  return page.evaluate(
+    (span) =>
+      new Promise<number>((resolve) => {
+        const t0 = performance.now()
+        let count = 0
+        const tick = () => {
+          if (!document.activeElement || document.activeElement === document.body) count += 1
+          if (performance.now() - t0 < span) requestAnimationFrame(tick)
+          else resolve(count)
+        }
+        requestAnimationFrame(tick)
+      }),
+    ms,
+  )
+}
+
+/** Presses `name` by the keyboard and returns it. */
+async function pressByKeyboard(page: Page, name: string, scope = page.locator('body')) {
+  const button = scope.getByRole('button', { name, exact: true })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  return button
+}
+
 for (const theme of THEMES) {
   test.describe(`os formulários, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -195,6 +233,71 @@ for (const theme of THEMES) {
       await failsOnce(page, (url) => url.pathname === '/auth/me')
       await page.goto('/profile')
       await retryByKeyboard(page)
+    })
+  })
+
+  test.describe(`o foco do teclado, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await useTheme(page, theme)
+      await loginAsAdmin(page)
+    })
+
+    test('trocar de página na lista: o foco fica no controle usado, e não cai na página', async ({
+      page,
+    }) => {
+      // to the page before the last: "Próxima página" leads to the last one, where it is disabled
+      await page.goto('/users?perPage=10&status=all')
+      const footer = page.locator('[data-slot="data-table-pagination"]')
+      const pages = Number((await footer.innerText()).match(/\d+\s*\/\s*(\d+)/)![1])
+      expect(pages).toBeGreaterThanOrEqual(2)
+      await page.goto(`/users?perPage=10&status=all&page=${pages - 1}`)
+      await expect(page.getByRole('button', { name: 'Próxima página' })).toBeEnabled()
+      await slowList(page, 800)
+      await page.getByRole('button', { name: 'Próxima página' }).focus()
+      const sampling = framesOnTheBody(page, 1800)
+      await page.keyboard.press('Enter')
+      expect(await sampling, 'quadros com o foco na página').toBe(0)
+      // on the last page the arrow used is disabled: the other one has the focus
+      await expect(page.getByRole('button', { name: 'Página anterior' })).toBeFocused()
+    })
+
+    // extras of decision 8: the button disabled while a submission runs gave the focus to
+    // the page when the submission failed
+    test('extra: a edição da ficha que falha devolve o foco a "Salvar"', async ({ page }) => {
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      await page
+        .getByRole('row', { name: /member@test\.com/ })
+        .getByRole('link', { name: 'Ver detalhes' })
+        .click()
+      const sheet = page.getByRole('region', { name: 'Ficha do usuário' })
+      await pressByKeyboard(page, 'Editar', sheet)
+      await expect(sheet.getByLabel('Nome')).toBeFocused()
+      await failsWrite(page, 'PATCH', (url) => /^\/users\/[^/]+$/.test(url.pathname))
+      const save = await pressByKeyboard(page, 'Salvar', sheet)
+      await expect(sheet.getByRole('alert')).toHaveText('Erro ao atualizar usuário')
+      await expect(save).toBeFocused()
+    })
+
+    test('extra: salvar o nome no perfil que falha devolve o foco ao botão', async ({ page }) => {
+      await page.goto('/profile')
+      await expect(page.getByLabel('Nome')).not.toHaveValue('')
+      await failsWrite(page, 'PATCH', (url) => url.pathname === '/auth/me')
+      const save = await pressByKeyboard(page, 'Salvar alterações')
+      await expect(page.getByRole('alert')).toHaveText('Erro ao atualizar perfil')
+      await expect(save).toBeFocused()
+    })
+
+    test('extra: a exclusão que falha devolve o foco a "Excluir" do diálogo', async ({ page }) => {
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      await failsWrite(page, 'DELETE', (url) => /^\/users\/[^/]+$/.test(url.pathname))
+      await page
+        .getByRole('row', { name: /member@test\.com/ })
+        .getByRole('button', { name: 'Excluir' })
+        .click()
+      const dialog = page.getByRole('alertdialog')
+      const confirm = await pressByKeyboard(page, 'Excluir', dialog)
+      await expect(dialog.getByRole('alert')).toHaveText('Erro ao excluir usuário')
+      await expect(confirm).toBeFocused()
     })
   })
 

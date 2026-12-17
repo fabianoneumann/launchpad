@@ -10,6 +10,7 @@ import { useChangePassword } from '../hooks/useChangePassword'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { SheetSurface } from '@/components/layout/SheetSurface'
 import { RegionNotice } from '@/components/shared/RegionNotice'
+import { useFocusKeptOverSubmit } from '@/lib/submit-focus'
 import { RefreshNotice } from '@/components/shared/RefreshNotice'
 import { RegionRetry } from '@/components/shared/RegionRetry'
 import { SubmitError } from '@/components/shared/SubmitError'
@@ -101,6 +102,11 @@ export function ProfilePage() {
     if (user) resetProfileForm({ name: user.name })
   }, [user, resetProfileForm])
 
+  // A submit button is disabled while its form is sent, and the browser drops the focus on
+  // the page: when the sending fails, the focus goes back to it (issue #98).
+  const keepNameFocus = useFocusKeptOverSubmit(updateProfile.isPending)
+  const keepPasswordFocus = useFocusKeptOverSubmit(changePassword.isPending)
+
   // Sending again takes the sentence of the last failure away, before the answer; so does a
   // submission the validation stops.
   const onSubmitProfile = profileForm.handleSubmit(
@@ -155,7 +161,12 @@ export function ProfilePage() {
             )}
             {hasForms && (
               <Form {...profileForm}>
-                <form onSubmit={onSubmitProfile} className="space-y-4" noValidate>
+                <form
+                  onSubmit={onSubmitProfile}
+                  onSubmitCapture={keepNameFocus.onSubmitCapture}
+                  className="space-y-4"
+                  noValidate
+                >
                   <FormField
                     control={profileForm.control}
                     name="name"
@@ -193,7 +204,12 @@ export function ProfilePage() {
           <p className="section-note mt-1">Após salvar, você será redirecionado para o login.</p>
           <div className="mt-4">
             <Form {...passwordForm}>
-              <form onSubmit={onSubmitPassword} className="space-y-4" noValidate>
+              <form
+                onSubmit={onSubmitPassword}
+                onSubmitCapture={keepPasswordFocus.onSubmitCapture}
+                className="space-y-4"
+                noValidate
+              >
                 <FormField
                   control={passwordForm.control}
                   name="currentPassword"

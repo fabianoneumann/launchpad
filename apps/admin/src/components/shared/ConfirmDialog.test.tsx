@@ -163,4 +163,16 @@ describe('ConfirmDialog', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(opener).toHaveFocus()
   })
+
+  // Review of issue #98 (C1): with the action running, the dialog cannot be left, or the
+  // failure would be said to a dialog already closed.
+  it('com a ação em curso, o Esc e o "Cancelar" não fecham o diálogo', async () => {
+    const user = userEvent.setup()
+    render(<Opened isPending />)
+    await user.click(screen.getByRole('button', { name: 'Abrir' }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+  })
 })

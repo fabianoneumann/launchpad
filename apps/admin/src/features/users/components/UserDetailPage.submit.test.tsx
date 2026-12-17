@@ -143,4 +143,59 @@ describe('A ficha do usuário: o erro de envio é uma frase junto do botão', ()
       expect(within(dialog).getByRole('button', { name: 'Excluir' })).not.toBeDisabled(),
     )
   })
+
+  // Review of issue #98 (C1): with the request running, the two dialogs cannot be left.
+  it('com o pedido em curso, "Alterar Perfil" não fecha pelo Esc nem pelo "Cancelar"', async () => {
+    let answer: () => void = () => {}
+    server.use(
+      http.patch(
+        `${API_BASE}/users/user-1/role`,
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () => resolve(HttpResponse.json(null, { status: 500 }))
+          }),
+      ),
+    )
+    await opened()
+    await userEvent.click(screen.getByRole('button', { name: 'Alterar Perfil' }))
+    const dialog = screen.getByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('option', { name: 'Admin' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled(),
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    answer()
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
+      'Erro ao alterar perfil',
+    )
+  })
+
+  it('com a exclusão em curso, a confirmação da ficha não fecha pelo Esc', async () => {
+    let answer: () => void = () => {}
+    server.use(
+      http.delete(
+        `${API_BASE}/users/user-1`,
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () => resolve(HttpResponse.json(null, { status: 500 }))
+          }),
+      ),
+    )
+    await opened()
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    const dialog = screen.getByRole('alertdialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled(),
+    )
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    answer()
+    expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toHaveTextContent(
+      'Erro ao excluir usuário',
+    )
+  })
 })

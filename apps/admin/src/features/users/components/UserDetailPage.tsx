@@ -467,6 +467,7 @@ export function UserDetailPage() {
                         disabled={isSelf || deleting}
                         onClick={() => {
                           setSelectedRole(user.role)
+                          setRoleError(null)
                           setRoleDialogOpen(true)
                         }}
                       >
@@ -488,7 +489,10 @@ export function UserDetailPage() {
                         variant="outline-danger"
                         size="sm"
                         disabled={isSelf || deleting}
-                        onClick={() => setDeleteDialogOpen(true)}
+                        onClick={() => {
+                          setDeleteError(null)
+                          setDeleteDialogOpen(true)
+                        }}
                       >
                         Excluir
                       </Button>
@@ -615,6 +619,8 @@ export function UserDetailPage() {
       <Dialog
         open={roleDialogOpen}
         onOpenChange={(open) => {
+          // with the change running the dialog stays: its answer is said in it (issue #98)
+          if (!open && changeRole.isPending) return
           setRoleDialogOpen(open)
           if (!open) setRoleError(null)
         }}
@@ -643,6 +649,7 @@ export function UserDetailPage() {
           <DialogFooter>
             <Button
               variant="outline"
+              disabled={changeRole.isPending}
               onClick={() => {
                 setRoleDialogOpen(false)
                 setRoleError(null)

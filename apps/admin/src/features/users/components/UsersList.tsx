@@ -330,6 +330,8 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
                     onClick={() => {
                       setDeleteTarget({ id: user.id, name: user.name })
                       setDeleteName(user.name)
+                      // the confirmation of one person never says the failure of another
+                      setDeleteError(null)
                     }}
                   >
                     <Trash2 aria-hidden="true" />

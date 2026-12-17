@@ -60,13 +60,23 @@ export function ConfirmDialog({
   }, [isPending, open])
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        // with the action running the dialog stays: its answer is said in it (issue #98)
+        if (!next && isPending) return
+        onOpenChange(next)
+      }}
+    >
       <AlertDialogContent
         onOpenAutoFocus={() => {
           confirmed.current = false
           returnFocus.onOpenAutoFocus()
         }}
-        onEscapeKeyDown={cancelled}
+        onEscapeKeyDown={(event) => {
+          if (isPending) event.preventDefault()
+          else cancelled()
+        }}
         onCloseAutoFocus={(event) => {
           // confirmed: the focus is the screen's, not the dialog's way back to who opened
           if (confirmed.current) event.preventDefault()
@@ -79,7 +89,9 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         {error && <SubmitError>{error}</SubmitError>}
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={cancelled}>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel onClick={cancelled} disabled={isPending}>
+            {cancelLabel}
+          </AlertDialogCancel>
           <AlertDialogAction
             ref={actionRef}
             onClick={(event) => {

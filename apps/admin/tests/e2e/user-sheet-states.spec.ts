@@ -151,13 +151,13 @@ test.describe('a ficha sem registro para mostrar', () => {
     await page.goto(`/users/${id}`)
 
     await expect(sheet(page)).toHaveAttribute('aria-busy', 'true')
-    await expect(sheet(page).locator('dd [data-slot="skeleton"]')).toHaveCount(9)
+    await expect(sheet(page).locator('dd .user-sheet-wait')).toHaveCount(9)
     await expect(sheet(page)).not.toContainText('—')
     await expect(sheet(page).getByRole('button')).toHaveCount(0)
 
     await expect(sheet(page).getByText('user@test.com')).toBeVisible()
     await expect(sheet(page)).not.toHaveAttribute('aria-busy', 'true')
-    await expect(sheet(page).locator('[data-slot="skeleton"]')).toHaveCount(0)
+    await expect(sheet(page).locator('.user-sheet-wait')).toHaveCount(0)
   })
 })
 

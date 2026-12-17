@@ -257,6 +257,17 @@ export function UserDetailPage() {
     if (showRetry && document.activeElement === titleRef.current) retryRef.current?.focus()
   }, [waiting, showRetry])
 
+  // The button also leaves when a reading the client made by itself brings another state
+  // (the record, a 403, a 404). If the focus was on it, it goes to the title, not the body.
+  const retryFocused = useRef(false)
+  useEffect(() => {
+    if (showRetry || !retryFocused.current) return
+    retryFocused.current = false
+    if (!document.activeElement || document.activeElement === document.body) {
+      titleRef.current?.focus()
+    }
+  }, [showRetry])
+
   const roleWord = user ? ROLE_WORD[user.role] : undefined
   const isWaiting = state === 'waiting'
   // With no name to show, the title and the trail say "Usuário"; while waiting, a bar.
@@ -386,7 +397,15 @@ export function UserDetailPage() {
                 text={REGION_TEXTS.readError}
                 tone="danger"
                 action={
-                  <Button ref={retryRef} type="button" variant="outline" size="sm" onClick={retry}>
+                  <Button
+                    ref={retryRef}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={retry}
+                    onFocus={() => (retryFocused.current = true)}
+                    onBlur={() => (retryFocused.current = false)}
+                  >
                     {REGION_TEXTS.retry}
                   </Button>
                 }

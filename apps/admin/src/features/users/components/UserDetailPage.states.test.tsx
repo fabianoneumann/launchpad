@@ -129,16 +129,16 @@ describe('a ficha decide o estado da região', () => {
     expect(screen.getByText('Datas')).toBeInTheDocument()
     expect(region.querySelectorAll('dt')).toHaveLength(9)
     // one bar in the place of each value, two in the header, all out of the accessibility tree
-    const bars = [...region.querySelectorAll('[data-slot="skeleton"]')]
+    const bars = [...region.querySelectorAll('.user-sheet-wait')]
     expect(bars).toHaveLength(11)
-    expect(region.querySelectorAll('dd [data-slot="skeleton"]')).toHaveLength(9)
+    expect(region.querySelectorAll('dd .user-sheet-wait')).toHaveLength(9)
     for (const bar of bars) expect(bar.closest('[aria-hidden="true"]')).not.toBeNull()
     for (const sentence of SENTENCES) expect(screen.queryByText(sentence)).not.toBeInTheDocument()
 
     reading.release()
     await screen.findByText('alice@test.com')
     expect(region).not.toHaveAttribute('aria-busy')
-    expect(region.querySelector('[data-slot="skeleton"]')).toBeNull()
+    expect(region.querySelector('.user-sheet-wait')).toBeNull()
   })
 
   it('sem rede, a primeira leitura fica parada: a ficha espera', async () => {
@@ -245,7 +245,7 @@ describe('a ficha decide o estado da região', () => {
 
     expect(screen.getByText(UNAVAILABLE)).toBeInTheDocument()
     expect(sheet()).not.toHaveAttribute('aria-busy')
-    expect(sheet().querySelector('[data-slot="skeleton"]')).toBeNull()
+    expect(sheet().querySelector('.user-sheet-wait')).toBeNull()
     reading.release()
   })
 
@@ -348,7 +348,7 @@ describe('"Tentar de novo" da ficha', () => {
     expect(reading.calls).toBe(2)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
-    expect(sheet().querySelectorAll('dd [data-slot="skeleton"]')).toHaveLength(9)
+    expect(sheet().querySelectorAll('dd .user-sheet-wait')).toHaveLength(9)
     expect(vi.mocked(router.navigate)).not.toHaveBeenCalled()
     expect(memoryRouter.state.location.pathname).toBe('/users/user-1')
 
@@ -418,6 +418,26 @@ describe('"Tentar de novo" da ficha', () => {
     expect(back).toHaveFocus()
     expect(retryButton()).not.toHaveFocus()
   })
+
+  it.each([
+    ['o registro', OK, 'Alice Silva'],
+    ['a frase do 404', 404, 'Usuário'],
+  ] as const)(
+    'com o foco no botão, uma releitura de fundo que traz %s leva o foco ao título',
+    async (_what, answer, heading) => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      sheetAnswers(500, answer)
+      renderPage(client)
+      await screen.findByRole('alert')
+      retryButton().focus()
+
+      await client.invalidateQueries({ queryKey: ['users'] })
+
+      await waitFor(() => expect(title()).toHaveTextContent(heading))
+      expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
+      await waitFor(() => expect(title()).toHaveFocus())
+    },
+  )
 })
 
 describe('sair dos estados sem registro', () => {

@@ -23,7 +23,7 @@ Antes de implementar qualquer feature, leia os arquivos relevantes para a tarefa
 |---|---|---|
 | [architecture/monorepo.md](architecture/monorepo.md) | Turborepo, pnpm workspaces, apps, packages, comandos | Qualquer tarefa no projeto |
 | [architecture/api.md](architecture/api.md) | Stack, estrutura de pastas, 3 camadas, RBAC, Fastify config | Trabalhar em apps/api |
-| [architecture/admin.md](architecture/admin.md) | Stack, shadcn/ui (três camadas), tokens, letra e moldura, Axios client, auth store, feature folders | Trabalhar em apps/admin ou mexer na aparência do painel |
+| [architecture/admin.md](architecture/admin.md) | Stack, shadcn/ui (três camadas), tokens, letra e moldura, a ficha das telas de entrada, Axios client, auth store, feature folders | Trabalhar em apps/admin ou mexer na aparência do painel |
 
 ## Patterns — API e Admin
 
@@ -38,7 +38,7 @@ Antes de implementar qualquer feature, leia os arquivos relevantes para a tarefa
 | [patterns/data-fetching.md](patterns/data-fetching.md) | Axios + interceptors, TanStack Query (admin SPA) | Implementar chamadas HTTP no admin |
 | [patterns/testing.md](patterns/testing.md) | API: Vitest+InMemory+Supertest. Admin: Vitest+MSW+Playwright | Escrever ou corrigir testes na API ou no admin |
 | [patterns/i18n.md](patterns/i18n.md) | i18n de conteúdo (API), UI pt-BR (admin), next-intl (web recomendado) | API: dados multilingual \| Web: interface ou locale switcher \| (Admin: UI é pt-BR fixo) |
-| [patterns/error-handling.md](patterns/error-handling.md) | AppError, 3 padrões de e-mail por criticidade, logging | Adicionar tratamento de erros na API \| Escolher criticidade de envio de e-mail |
+| [patterns/error-handling.md](patterns/error-handling.md) | AppError, 3 padrões de e-mail por criticidade, logging; no admin, a frase de erro de envio de formulário e a tabela de respostas do login, do "esqueci" e do "redefinir" | Adicionar tratamento de erros na API \| Escolher criticidade de envio de e-mail \| Dizer a falha de envio de um formulário do admin |
 | [patterns/soft-delete.md](patterns/soft-delete.md) | deleted_at, flags showDeleted/onlyDeleted, critério de aplicação | Implementar deleção de entidade na API |
 | [patterns/mail-provider.md](patterns/mail-provider.md) | Interface MailProvider, Resend/Fake, React Email render | Criar ou modificar qualquer envio de e-mail |
 | [patterns/storage-provider.md](patterns/storage-provider.md) | Interface StorageProvider, R2, Fake, upload multipart, key convention | Criar ou modificar upload/deleção de arquivos |

@@ -69,7 +69,7 @@ try {
 
 ## Admin — Erros de API
 
-Erros de API são capturados via interceptor Axios e exibidos via Sonner (toast):
+Fora de um formulário, o erro de API vai num aviso flutuante (Sonner), e o que um campo responde vai sob o campo:
 
 ```ts
 // genérico
@@ -80,3 +80,23 @@ if (error.response?.status === 409) {
   form.setError('name', { message: 'Já existe um registro com este nome' })
 }
 ```
+
+### Erro de envio de formulário: uma frase acima do botão
+
+A falha de envio que nenhum campo responde (sem permissão, o servidor, a rede, o limite de tentativas) se diz numa frase entre o último campo e o botão, e não num aviso flutuante:
+
+- o componente é um só no painel, `apps/admin/src/components/shared/SubmitError.tsx`: um parágrafo com `role="alert"`, em 16/22, na cor de perigo, sem ícone e sem caixa. Os 16 px acima e abaixo são intervalo do formulário, e não margem dele;
+- a frase some quando o formulário é enviado de novo, antes da resposta; os campos ficam com o que foi digitado, e o foco não vai à frase;
+- usam: o diálogo de criar usuário (as frases em `apps/admin/src/lib/region-texts.ts`) e as três telas de entrada (as frases em `apps/admin/src/features/auth/submit-error-texts.ts`).
+
+| Tela | Resposta | O que aparece |
+|---|---|---|
+| Login | 401 | o aviso flutuante "Credenciais inválidas", o mesmo para e-mail que não existe e para senha errada; nenhuma frase na ficha. É a única exceção à regra |
+| Login | 403 | a frase que a API manda (`message`), escrita como texto; sem ela (corpo vazio, corpo que não é JSON, `message` vazia ou de outro tipo), "Não foi possível entrar." |
+| Login | 429 | "Muitas tentativas. Aguarde antes de entrar novamente.", sem contagem e sem tempo |
+| Login | qualquer outra falha (500, rede) | "Não foi possível entrar." |
+| Esqueci a senha | 204 | o estado enviado, o mesmo para qualquer e-mail |
+| Esqueci a senha | qualquer falha (500, 429, rede) | "Não foi possível enviar as instruções."; a frase não depende do e-mail nem do status |
+| Redefinir senha | 204 | o estado de sucesso |
+| Redefinir senha | 400, ou a tela aberta sem `token` | o estado "Link inválido ou expirado" |
+| Redefinir senha | qualquer outra falha (500, 429, rede) | "Não foi possível redefinir a senha."; o formulário fica |

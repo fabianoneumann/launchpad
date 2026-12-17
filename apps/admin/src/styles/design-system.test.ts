@@ -120,6 +120,7 @@ describe('a página do design system e a tabela, a paginação e os estados de r
       'Paginação',
       'Estados de região',
       'Ficha do usuário',
+      'Ficha de entrada',
     ]) {
       expect(page, title).toContain(`<h2>${title}</h2>`)
     }
@@ -150,5 +151,32 @@ describe('a página do design system e a tabela, a paginação e os estados de r
     const end = portrait.indexOf('/* ---------- icons of the base components')
     expect(start).toBeGreaterThan(-1)
     expect(portrait.slice(start, end)).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|oklch\(|hsl\(/i)
+  })
+})
+
+// What part 5 of the redesign put on the page: the entry sheet, drawn by the app's own CSS,
+// and the sentences of a submission that failed, which are written once in the app.
+describe('a página do design system e a ficha de entrada', () => {
+  it('a ficha do retrato é desenhada pelo CSS do app, e não por uma cópia', () => {
+    expect(page).toContain('href="../../../apps/admin/src/styles/entry.css"')
+    const portrait = readFileSync(
+      path.resolve(here, '../../../../design/design-system/admin/components.css'),
+      'utf-8',
+    )
+    expect(portrait).not.toMatch(/\.entry-(sheet|stage|title|description|link)\b/)
+  })
+
+  it('cada classe da ficha que a página usa existe no CSS do app', () => {
+    const entryCss = readFileSync(path.join(here, 'entry.css'), 'utf-8')
+    const used = new Set([...page.matchAll(/(?<![\w-])entry-[a-z-]+/g)].map((match) => match[0]))
+    expect(used.size).toBeGreaterThan(5)
+    for (const name of used) expect(entryCss, name).toContain(`.${name}`)
+  })
+
+  it('cada frase de erro de envio da página é a do app', async () => {
+    const { ENTRY_SUBMIT_ERRORS } = await import('@/features/auth/submit-error-texts')
+    for (const sentence of Object.values(ENTRY_SUBMIT_ERRORS)) {
+      expect(page, sentence).toContain(`>${sentence}<`)
+    }
   })
 })

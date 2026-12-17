@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="../../../apps/admin/src/styles/tokens.css" />
     <link rel="stylesheet" href="components.css" />
     <link rel="stylesheet" href="../../../apps/admin/src/styles/shell.css" />
+    <link rel="stylesheet" href="../../../apps/admin/src/styles/entry.css" />
 
     <!--
       O bloco de tokens. É o que um script lê: `apps/admin/src/styles/design-system.test.ts`
@@ -145,6 +146,16 @@
       .ds-menu { width: 200px; padding: 8px 0; }
       .ds-menu a { text-decoration: none; }
       .ds-menu button { border: 0; background: none; }
+      /* the entry sheet is drawn by the app's own `entry.css`; here only what the page changes: the stage is not the whole window, and the paragraphs of the page have a margin the app's do not */
+      .ds-entry.entry-stage { min-height: 0; padding-block: 24px; border-radius: var(--u-radius-surface); }
+      .ds-entry p { margin-bottom: 0; max-width: none; }
+      .ds-entry .entry-state-icon { width: 20px; height: 20px; }
+      .ds-entry [data-slot='input'], .ds-entry .ds-wide { width: 100%; }
+      .ds-entry .ds-field { display: grid; gap: 8px; }
+      .ds-entry .ds-eye { position: relative; }
+      .ds-entry .ds-eye > button { position: absolute; top: 6px; right: 4px; width: 28px; height: 28px; padding: 0; }
+      .ds-entry-states .entry-sheet { flex: 0 1 440px; margin: 0; }
+      .ds-entry-states .ds-state-body { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
       svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
     </style>
   </head>
@@ -156,6 +167,7 @@
       <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
       <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></symbol>
       <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></symbol>
+      <symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></symbol>
       <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
@@ -168,7 +180,7 @@
       <div class="ds-head">
         <div>
           <h1>Design system do painel</h1>
-          <p class="ds-muted">Direção "Fichário". Partes 1 e 2 do redesenho do admin: tokens, letra, componentes de base, moldura, tabela e estados de região.</p>
+          <p class="ds-muted">Direção "Fichário". Partes 1, 2, 3 e 5 do redesenho do admin: tokens, letra, componentes de base, moldura, tabela, estados de região, ficha do usuário e telas de entrada.</p>
         </div>
         <button type="button" data-variant="outline" data-size="default" id="ds-theme">Trocar o tema</button>
       </div>
@@ -387,6 +399,68 @@
       </div>
       <p class="ds-cap" style="margin-top: 8px">A ficha mostra uma coisa por vez, nesta ordem: o registro na tela (uma releitura que falha não o tira), a espera, sem permissão, não disponível, erro de leitura. Sem registro, o título e a trilha dizem "Usuário" (na espera, uma barra) e não há nenhum "—" nem botão de ação. A frase vai em 16/22, à esquerda, sem ícone e sem caixa; só o erro de leitura tem botão, 12 px depois dela, e nele "Informações" e "Datas" ficam de pé. Abaixo de 1024 px o rótulo vai acima do valor.</p>
 
+      <h2>Ficha de entrada</h2>
+      <p class="ds-cap">As cinco telas fora da moldura (login, esqueci a senha, redefinir senha, 403 e 404) usam uma ficha só, sobre o plano da gaveta: 440 px (a janela menos 32 px quando não cabe), raio de 10, 24 px de respiro, sem sombra e sem contorno. De 1024 px de janela para cima, o centro dela fica a 61,8% da largura; abaixo, centrada. O topo é fixo, o que centra a ficha do login em repouso, e a ficha cresce para baixo. Neste retrato o palco é uma faixa da página, e não a janela.</p>
+      <div class="entry-stage ds-entry" style="margin-top: 8px">
+        <div class="entry-sheet">
+          <div class="entry-brand">
+            <p class="entry-brand-name">launchpad</p>
+            <p class="entry-brand-line">Painel de administração</p>
+          </div>
+          <p class="entry-title">Entrar no painel</p>
+          <p class="entry-description"><span>Acesse com suas credenciais de administrador</span></p>
+          <div class="entry-body">
+            <div style="display: grid; gap: 16px">
+              <div class="ds-field"><label data-slot="label">E-mail</label><input data-slot="input" value="user@test.com" /></div>
+              <div class="ds-field"><label data-slot="label">Senha</label><div class="ds-eye"><input data-slot="input" type="password" value="123456" /><button type="button" data-variant="ghost" data-size="icon-sm" aria-label="Mostrar senha"><svg><use href="#i-eye" /></svg></button></div></div>
+              <p class="ds-submit-error" role="alert">Acesso não autorizado para este painel.</p>
+            </div>
+            <button type="button" data-variant="default" data-size="default" class="ds-wide" style="margin-top: 16px">Entrar</button>
+            <a class="entry-link" href="#" style="margin-top: 24px">Esqueci minha senha</a>
+          </div>
+        </div>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">De cima para baixo: o nome do produto em 20/26 peso 700 e a linha apagada (parágrafos, e não títulos), o fio, o título em 24/30 (o <code>h1</code> da tela), a descrição apagada em 16/22, o corpo a 24 px. Campos a 16 px um do outro; 24 px até o botão, que ocupa a largura do conteúdo; 24 px até o link de texto. O link de texto: 16/22, na cor do texto, sublinhado, à esquerda, com 24 px de altura de alvo, sem mudar de cor sob o ponteiro. 403 e 404 não têm o cabeçalho do produto, e o botão deles fica na largura do texto.</p>
+
+      <h3>O erro de envio de um formulário</h3>
+      <p class="ds-cap">Uma frase acima do botão, a 16 px do último campo e a 16 px do botão: 16/22, em "perigo", com <code>role="alert"</code>, sem ícone e sem caixa. Some ao enviar de novo, e o formulário fica com o que foi digitado. É a mesma do diálogo de criar usuário. A exceção é o 401 do login, que segue no aviso "Credenciais inválidas". No 403 do login a frase é a que a API manda (a do retrato acima).</p>
+      <table style="margin-top: 8px">
+        <tr><th>Tela</th><th>Resposta</th><th>O que aparece</th></tr>
+        <tr><td>Login</td><td>429</td><td><span class="ds-submit-error">Muitas tentativas. Aguarde antes de entrar novamente.</span></td></tr>
+        <tr><td>Login</td><td>qualquer outra falha (500, rede)</td><td><span class="ds-submit-error">Não foi possível entrar.</span></td></tr>
+        <tr><td>Esqueci a senha</td><td>qualquer falha</td><td><span class="ds-submit-error">Não foi possível enviar as instruções.</span></td></tr>
+        <tr><td>Redefinir senha</td><td>falha que não é 400</td><td><span class="ds-submit-error">Não foi possível redefinir a senha.</span></td></tr>
+      </table>
+
+      <h3>A descrição com o ícone de estado</h3>
+      <div class="ds-row ds-entry ds-entry-states">
+        <div class="entry-sheet">
+          <div class="entry-brand">
+            <p class="entry-brand-name">launchpad</p>
+            <p class="entry-brand-line">Painel de administração</p>
+          </div>
+          <p class="entry-title">Recuperar senha</p>
+          <p class="entry-description"><svg class="entry-state-icon" aria-hidden="true"><use href="#i-ok" /></svg><span>Instruções enviadas com sucesso</span></p>
+          <div class="entry-body ds-state-body">
+            <p>Se o e-mail informado estiver cadastrado, você receberá as instruções para redefinir sua senha.</p>
+            <button type="button" data-variant="outline" data-size="default">Voltar ao login</button>
+          </div>
+        </div>
+        <div class="entry-sheet">
+          <div class="entry-brand">
+            <p class="entry-brand-name">launchpad</p>
+            <p class="entry-brand-line">Painel de administração</p>
+          </div>
+          <p class="entry-title">Redefinir senha</p>
+          <p class="entry-description"><svg class="entry-state-icon entry-state-icon-invalid" aria-hidden="true"><use href="#i-no" /></svg><span>Link inválido ou expirado</span></p>
+          <div class="entry-body ds-state-body">
+            <p>Este link de recuperação é inválido ou já expirou.</p>
+            <button type="button" data-variant="outline" data-size="default">Solicitar novo link</button>
+          </div>
+        </div>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">O estado é dito pela descrição; o ícone, de 20 px e traço 1,5, à esquerda dela e a 8 px, só o repete, escondido de quem lê a tela. O confirmado vai na cor do texto e o do link inválido, em "perigo". O parágrafo do estado vai em 16/22 na cor do texto, e o botão, de contorno, à esquerda, na largura do texto.</p>
+
       <h2>Diálogo</h2>
       <div class="ds-row">
         <div class="ds-veil">
@@ -459,6 +533,8 @@
         <tr><td>2026-12-17</td><td>A ficha do usuário mostra uma coisa por vez, nesta ordem: o registro na tela, a espera, sem permissão (403), não disponível (404 e 400), erro de leitura. O registro na tela vence a releitura que falha.</td><td>A ficha parava em "..." em toda falha; e quem está lendo uma pessoa não a perde porque uma releitura de fundo falhou.</td><td>A ficha do usuário; na lista, a releitura que falha troca as linhas pela frase</td></tr>
         <tr><td>2026-12-17</td><td>Sem registro para mostrar, nenhum "—": o travessão é o valor que falta num registro lido, e não o sinal de que ainda não se leu.</td><td>Na espera, as datas diziam "—" como se a pessoa não tivesse data.</td><td>A ficha do usuário</td></tr>
         <tr><td>2026-12-17</td><td>A cor da linha aberta mora no componente de tabela (variante <code>open</code> da linha), e o tom das linhas sob a ficha coberta, na tabela de dados (propriedade <code>context</code>), e não no CSS da tela.</td><td>Era CSS de fora preso ao <code>data-slot</code>, que a terceira camada existe para acabar.</td><td>O componente de tabela</td></tr>
+        <tr><td>2026-12-17</td><td>Uma ficha de entrada única para login, esqueci a senha, redefinir senha, 403 e 404: 440 px sobre o plano da gaveta, à direita do centro de 1024 px para cima (o centro a 61,8% da largura) e centrada abaixo disso, com o topo fixo entre telas e estados.</td><td>A metade decorada do login, o cartão centrado e o número de 72 px eram três desenhos, e sinais de tela gerada; com o topo fixo, a ficha não pula quando uma frase ou um estado entra.</td><td>As cinco telas fora da moldura</td></tr>
+        <tr><td>2026-12-17</td><td>O erro de envio de um formulário se diz numa frase acima do botão, em "perigo", com <code>role="alert"</code>, sem aviso flutuante novo. A exceção é o 401 do login, que segue no aviso "Credenciais inválidas".</td><td>O login só falava no 401, o "esqueci" não tratava a falha e o "redefinir" chamava toda falha de link inválido; a frase fica onde a pessoa está olhando e não some sozinha.</td><td>As telas de entrada e o diálogo de criar usuário</td></tr>
       </table>
     </div>
 

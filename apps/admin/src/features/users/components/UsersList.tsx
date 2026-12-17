@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { isAxiosError } from 'axios'
-import { Eye, Plus, Trash2 } from 'lucide-react'
+import { Eye, Trash2 } from 'lucide-react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from '@tanstack/react-router'
 import { router } from '@/app/router'
@@ -191,88 +191,98 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     onStateChange({ page, perPage, role, search, status, ...patch })
   }
 
-  const columns: ColumnDef<User>[] = [
-    {
-      id: 'view',
-      header: '',
-      cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              to="/users/$id"
-              params={{ id: row.original.id }}
-              className="users-icon-target"
-              aria-label="Ver detalhes"
-              data-user-eye={row.original.id}
-            >
-              <Eye aria-hidden="true" />
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent>Ver detalhes</TooltipContent>
-        </Tooltip>
-      ),
-    },
-    { accessorKey: 'name', header: 'Nome' },
-    {
-      accessorKey: 'email',
-      header: 'Email',
-      cell: ({ row }) => breakableEmail(row.original.email),
-    },
-    {
-      accessorKey: 'role',
-      header: 'Perfil',
-      cell: ({ row }) => <RoleBadge role={row.original.role} />,
-    },
-    {
-      id: 'validated',
-      header: 'Validado',
-      cell: ({ row }) => (
-        <ValidatedWord validated={!!row.original.validated_at} muted={!!row.original.deleted_at} />
-      ),
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      cell: ({ row }) => <StatusBadge deletedAt={row.original.deleted_at} />,
-    },
-    {
-      accessorKey: 'created_at',
-      header: 'Criado em',
-      cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString('pt-BR'),
-    },
-    {
-      id: 'actions',
-      header: '',
-      cell: ({ row }) => {
-        const user = row.original
-        if (user.deleted_at) return null
-        return (
+  // The same columns from one render to the next: a cell is drawn by its function, and a
+  // new function would mount every cell again, taking the focus away from the trash can
+  // or the eye that had it (the confirmation gives the focus back to who opened it).
+  const currentUserId = currentUser?.id
+  const columns = useMemo<ColumnDef<User>[]>(
+    () => [
+      {
+        id: 'view',
+        header: '',
+        cell: ({ row }) => (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span>
-                <button
-                  type="button"
-                  className="users-icon-target"
-                  data-danger=""
-                  disabled={currentUser?.id === user.id}
-                  aria-label="Excluir"
-                  onClick={() => {
-                    setDeleteTarget({ id: user.id, name: user.name })
-                    setDeleteName(user.name)
-                  }}
-                >
-                  <Trash2 aria-hidden="true" />
-                </button>
-              </span>
+              <Link
+                to="/users/$id"
+                params={{ id: row.original.id }}
+                className="users-icon-target"
+                aria-label="Ver detalhes"
+                data-user-eye={row.original.id}
+              >
+                <Eye aria-hidden="true" />
+              </Link>
             </TooltipTrigger>
-            <TooltipContent>
-              {currentUser?.id === user.id ? 'Você não pode excluir sua própria conta' : 'Excluir'}
-            </TooltipContent>
+            <TooltipContent>Ver detalhes</TooltipContent>
           </Tooltip>
-        )
+        ),
       },
-    },
-  ]
+      { accessorKey: 'name', header: 'Nome' },
+      {
+        accessorKey: 'email',
+        header: 'Email',
+        cell: ({ row }) => breakableEmail(row.original.email),
+      },
+      {
+        accessorKey: 'role',
+        header: 'Perfil',
+        cell: ({ row }) => <RoleBadge role={row.original.role} />,
+      },
+      {
+        id: 'validated',
+        header: 'Validado',
+        cell: ({ row }) => (
+          <ValidatedWord
+            validated={!!row.original.validated_at}
+            muted={!!row.original.deleted_at}
+          />
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => <StatusBadge deletedAt={row.original.deleted_at} />,
+      },
+      {
+        accessorKey: 'created_at',
+        header: 'Criado em',
+        cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString('pt-BR'),
+      },
+      {
+        id: 'actions',
+        header: '',
+        cell: ({ row }) => {
+          const user = row.original
+          if (user.deleted_at) return null
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <button
+                    type="button"
+                    className="users-icon-target"
+                    data-danger=""
+                    disabled={currentUserId === user.id}
+                    aria-label="Excluir"
+                    onClick={() => {
+                      setDeleteTarget({ id: user.id, name: user.name })
+                      setDeleteName(user.name)
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {currentUserId === user.id ? 'Você não pode excluir sua própria conta' : 'Excluir'}
+              </TooltipContent>
+            </Tooltip>
+          )
+        },
+      },
+    ],
+    [currentUserId],
+  )
 
   function confirmDelete() {
     if (!deleteTarget) return
@@ -299,10 +309,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
         titleProps={{ ref: titleRef, tabIndex: -1, className: 'users-page-title' }}
         actions={
           <div {...controlsOut}>
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Novo Usuário
-            </Button>
+            <Button onClick={() => setCreateOpen(true)}>Novo Usuário</Button>
           </div>
         }
       >

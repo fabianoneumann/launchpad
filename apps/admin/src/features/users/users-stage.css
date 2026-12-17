@@ -107,21 +107,6 @@
   cursor: not-allowed;
 }
 
-/* the open person: background, a 4 px bar on the left edge, the name in medium */
-.users-stage [data-slot='table-body'] [data-slot='table-row'].users-row-open,
-.users-stage [data-slot='table-body'] [data-slot='table-row'].users-row-open:hover {
-  background: var(--u-row-open);
-  color: var(--u-text);
-}
-
-.users-stage .users-row-open > :first-child {
-  box-shadow: inset 4px 0 0 var(--u-open);
-}
-
-.users-stage .users-row-open .users-col-name {
-  font-weight: var(--u-strong-weight);
-}
-
 /*
  * Under a covered sheet the eye, the name, the e-mail and the role stand in the strip the
  * sheet leaves at 1440 px (552 px): 40 + 196 + 236 px, then the role. The slack goes to
@@ -144,20 +129,11 @@
   overflow-x: hidden;
 }
 
-/* context: the list under a covered sheet, all text in the muted colour, never by opacity */
-.users-stage[data-list='context'] .users-list,
-.users-stage[data-list='context'] [data-slot='table'] {
+/* context: under a covered sheet the title of the list takes the muted colour of the
+   plane, inherited. The rows, the messages and the open row get theirs from the table
+   (`context` and `isRowOpen` of the data table). */
+.users-stage[data-list='context'] .users-list {
   color: var(--u-muted);
-}
-
-.users-stage[data-list='context'] [data-slot='table-body'] [data-slot='table-row']:hover {
-  background: transparent;
-}
-
-.users-stage[data-list='context']
-  [data-slot='table-body']
-  [data-slot='table-row'].users-row-open:hover {
-  background: var(--u-row-open);
 }
 
 /* ---------- under 1024 px: each record regrouped inside its own row ---------- */

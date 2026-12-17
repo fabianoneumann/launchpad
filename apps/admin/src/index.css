@@ -27,6 +27,7 @@
   --color-on-danger: var(--u-on-danger);
   --color-veil: var(--u-veil);
   --color-warning: var(--u-warning);
+  --color-row-open: var(--u-row-open);
   --radius-surface: var(--u-radius-surface);
   --radius-control: var(--u-radius-control);
   --radius-mark: var(--u-radius-mark);

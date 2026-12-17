@@ -6,7 +6,7 @@ import type { PasswordResetTokensRepository } from '@/repositories/password-rese
 import type { MailProvider } from '@/lib/mail/mail-provider'
 import { ForgotPasswordEmail } from '@/lib/mail/emails/forgot-password'
 import { getForgotPasswordContent } from '@/lib/mail/content/forgot-password-content'
-import { env } from '@/env'
+import { buildResetPasswordLink } from '@/lib/mail/reset-password-link'
 
 interface ForgotPasswordServiceRequest {
   email: string
@@ -32,7 +32,7 @@ export class ForgotPasswordService {
 
     await this.passwordResetTokensRepository.create({ tokenHash, userId: user.id, expiresAt })
 
-    const resetLink = `${env.APP_URL ?? 'http://localhost:5173'}/auth/reset-password?token=${token}`
+    const resetLink = buildResetPasswordLink(token)
 
     const content = getForgotPasswordContent(user.locale as Locale)
     const html = await render(ForgotPasswordEmail({ name: user.name, resetLink, content }))

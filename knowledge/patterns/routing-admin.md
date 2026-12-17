@@ -33,6 +33,8 @@ Rotas ficam em `src/app/routes/`. O plugin Vite gera `routeTree.gen.ts` automati
   /profile          → _layout/profile.tsx
 ```
 
+**A rota `/reset-password` é destino de e-mail.** O e-mail de recuperação de senha e o de convite levam a ela, com `?token=`. A API escreve esse caminho num lugar só (`RESET_PASSWORD_PATH`, em `apps/api/src/lib/mail/reset-password-link.ts`): quem renomear a rota muda a constante na mesma entrega, senão o link do e-mail cai no 404.
+
 ## Auth guard com beforeLoad
 
 ```ts

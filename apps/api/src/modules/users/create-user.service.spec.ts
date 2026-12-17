@@ -36,6 +36,17 @@ describe('CreateUserService', () => {
     expect(mailProvider.sent[0].subject).toBe(getInviteContent('pt-BR').subject)
   })
 
+  it('should link the invite email to the reset password route the admin panel serves', async () => {
+    await sut.execute({ name: 'John Doe', email: 'john@example.com', role: 'USER' })
+
+    const href = mailProvider.sent[0].html.match(/href="([^"]*token=[^"]*)"/)?.[1]
+    expect(href).toBeDefined()
+
+    const link = new URL(href!)
+    expect(link.pathname).toBe('/reset-password')
+    expect(link.searchParams.get('token')).toMatch(/^[0-9a-f]{64}$/)
+  })
+
   it('should set validated_at to current date on creation', async () => {
     const before = new Date()
     const { user } = await sut.execute({

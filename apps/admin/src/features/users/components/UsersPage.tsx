@@ -18,7 +18,14 @@ export function UsersPage() {
     <UsersStage>
       <UsersList
         state={{ page, perPage, role, search, status }}
-        onStateChange={(next) => router.navigate({ to: '/users', search: next })}
+        onStateChange={(next, options) =>
+          router.navigate({
+            to: '/users',
+            search: next,
+            // a corrected page swaps the entry, so the back button never lands on it
+            ...(options?.replace ? { replace: true } : undefined),
+          })
+        }
       />
     </UsersStage>
   )

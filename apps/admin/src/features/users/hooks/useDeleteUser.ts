@@ -1,12 +1,17 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { queryClient } from '@/lib/react-query/query-client'
 import { deleteUser } from '../api/users.api'
+import { markDeletion } from '../lib/list-memory'
 
 export function useDeleteUser() {
+  const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: deleteUser,
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      // The mark comes before the invalidation: the reading it starts is the one that
+      // answers for the page shown (issue #76).
+      markDeletion(id)
       queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Usuário excluído com sucesso')
     },

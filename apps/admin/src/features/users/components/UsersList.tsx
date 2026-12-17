@@ -9,8 +9,10 @@ import { useUsers } from '../hooks/useUsers'
 import { useDeleteUser } from '../hooks/useDeleteUser'
 import type { User } from '../types'
 import {
+  peekDeletion,
   returnDestination,
   setReturnFocus,
+  takeDeletion,
   takeReturnFocus,
   type UsersListState,
 } from '../lib/list-memory'
@@ -47,14 +49,21 @@ const COLUMN_CLASS: Record<string, string> = {
 
 interface UsersListProps {
   state: UsersListState
-  onStateChange: (next: UsersListState) => void
+  /** `replace` asks `/users` to swap the history entry instead of adding one. */
+  onStateChange: (next: UsersListState, options?: { replace?: boolean }) => void
   /** Present when the list is drawn under or beside the user sheet (`/users/$id`). */
   sheet?: { openUserId: string; layout: SheetLayout }
 }
 
 export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const { page, perPage, role, search, status } = state
-  const { data, isLoading, isError } = useUsers({ page, perPage, role, search, status })
+  const { data, isLoading, isError, isFetching, dataUpdatedAt } = useUsers({
+    page,
+    perPage,
+    role,
+    search,
+    status,
+  })
   const deleteUser = useDeleteUser()
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   // The name outlives the target, so the sentence does not change while the dialog closes.
@@ -82,6 +91,34 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
         : undefined
     ;(eye ?? titleRef.current)?.focus()
   }, [underSheet, isLoading, isError, data])
+
+  // After a delete, the first reading made after it that answers settles the page: when
+  // the page shown no longer exists the list goes to the last one, and to page 1 when
+  // nothing is left (issue #76). Data read before the delete does not count: the delete
+  // invalidates it, so it is still being read again here.
+  const openUserId = sheet?.openUserId
+  useEffect(() => {
+    const pending = peekDeletion()
+    if (!pending || !data || isFetching || dataUpdatedAt < pending.at) return
+    // The sheet of the deleted person is on its way to `/users`: the list there answers.
+    if (openUserId === pending.userId) return
+    takeDeletion()
+    const lastPage = Math.max(1, Math.ceil(data.total / perPage))
+    if (page > lastPage) {
+      onStateChange({ page: lastPage, perPage, role, search, status }, { replace: true })
+    }
+  }, [
+    data,
+    isFetching,
+    dataUpdatedAt,
+    openUserId,
+    page,
+    perPage,
+    role,
+    search,
+    status,
+    onStateChange,
+  ])
 
   function navigate(patch: Partial<UsersListState>) {
     if (patch.perPage !== undefined) {

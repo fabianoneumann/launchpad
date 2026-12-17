@@ -1,6 +1,6 @@
 /*
  * What holds for every element of the panel, whatever the component (admin redesign,
- * part 1): the figures, the one focus ring and the reduced motion. Nothing here names a
+ * part 1): the figures, the focus ring and the reduced motion. Nothing here names a
  * component: the look of each base component lives in its own file, in
  * `src/components/ui/` (see `src/components/ui/ALTERADOS.md`).
  *

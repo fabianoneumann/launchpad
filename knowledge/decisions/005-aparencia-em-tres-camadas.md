@@ -8,17 +8,17 @@ A aparência do painel chega aos componentes por três camadas, nesta ordem de p
 
 ## Justificativa
 
-As variáveis do tema alcançam cor, mas não altura, raio, sombra, opacidade do desabilitado, halo de foco nem animação de entrada, que as classes dos componentes fixam. O primeiro caminho desta parte deixava `ui/` intocado e punha a pele num CSS fora de camada, preso ao `data-slot` de cada componente: funcionou (657 leituras no navegador, nos dois temas, todas no valor pedido), mas uma regra fora de camada vence qualquer classe do Tailwind, também a que uma tela passa por `className`, sem aviso, e a aparência do botão ficava num arquivo longe do botão. A revisão achou um caso: o olho de "Mostrar senha" do login perdia a cor apagada que a tela pedia. Com as classes no próprio componente, o `className` da tela volta a valer (o `tailwind-merge` resolve o conflito) e a aparência se lê onde o componente está. As mesmas 657 leituras passaram depois da troca.
+As variáveis do tema alcançam cor, mas não altura, raio, sombra, opacidade do desabilitado, halo de foco nem animação de entrada, que as classes dos componentes fixam. O primeiro caminho desta parte deixava `ui/` intocado e punha a pele num CSS fora de camada, preso ao `data-slot` de cada componente: funcionou (657 leituras no navegador, nos dois temas, todas no valor pedido), mas uma regra fora de camada vence qualquer classe do Tailwind, também a que uma tela passa por `className`, sem aviso, e a aparência do botão ficava num arquivo longe do botão. A revisão achou um caso: o olho de "Mostrar senha" do login perdia a cor apagada que a tela pedia. Com as classes no próprio componente, o `className` da tela volta a valer (o `tailwind-merge` resolve o conflito; as classes novas do tema estão declaradas a ele em `apps/admin/src/lib/utils.ts`) e a aparência se lê onde o componente está. As mesmas 657 leituras passaram depois da troca.
 
 O viés declarado: é o modo de uso que o shadcn propõe (o código do componente é do projeto). O custo assumido: atualizar um componente alterado deixa de ser um comando e passa a ser uma mescla à mão.
 
 ## Implementação
 
-- **Camada 1:** `apps/admin/src/styles/tokens.css` (os tokens `--u-*`), `apps/admin/src/index.css` (as variáveis do tema apontando os tokens; no `@theme`, as classes que faltavam: `text-on-danger`, `bg-veil`, `rounded-surface`, `rounded-control`, `rounded-mark`, `text-section`, `animate-u-in` e `animate-u-out`) e `apps/admin/src/styles/base.css` (o que vale para todo elemento: os algarismos, o anel de foco único e o movimento reduzido).
-- **Camada 2:** `ConfirmDialog` (pede a variante de perigo e devolve o foco a quem abriu), `PageLayout`, `Sidebar`, `TopBar`, `SessionOpening`; o aviso recebe as cores e a letra em `apps/admin/src/app/providers.tsx`.
+- **Camada 1:** `apps/admin/src/styles/tokens.css` (os tokens `--u-*`), `apps/admin/src/index.css` (as variáveis do tema apontando os tokens; no `@theme`, as classes que faltavam: `text-on-danger`, `bg-veil`, `rounded-surface`, `rounded-control`, `rounded-mark`, `text-section`, `animate-u-in` e `animate-u-out`) e `apps/admin/src/styles/base.css` (o que vale para todo elemento: os algarismos, o anel de foco e o movimento reduzido).
+- **Camada 2:** `ConfirmDialog` (repassa a variante ao botão, a de perigo quando a tela pede `destructive`, e devolve o foco a quem abriu quando fecha sem confirmar), `PageLayout`, `Sidebar`, `TopBar`, `SessionOpening`; o aviso recebe as cores e a letra em `apps/admin/src/app/providers.tsx`.
 - **Camada 3:** os arquivos listados em `apps/admin/src/components/ui/ALTERADOS.md` (arquivo, o que mudou, por quê). Cada arquivo alterado entra nessa lista e no corpo do PR. Daí em diante ele se atualiza com `pnpm dlx shadcn@latest add <componente> --diff <arquivo> --cwd apps/admin` e mescla à mão, nunca `--overwrite`.
 - **Nas telas, `className` é para layout** (largura, posição, respiro). Cor e letra de componente não se sobrescrevem por `className`.
-- **O anel de foco** fica numa regra só, fora de camada (`base.css`); a superfície que recebe o foco só para prendê-lo (diálogo, gaveta, lista do seletor) diz `focus-visible:outline-none!`.
+- **O anel de foco** tem uma regra geral, fora de camada (`base.css`), e o `users-stage.css` ainda o repete para quatro seletores da lista e da ficha; a superfície que recebe o foco só para prendê-lo (diálogo, gaveta, lista do seletor) diz `focus-visible:outline-none!`.
 - **A página do design system** (`design/design-system/admin/index.html`) abre sem build e não lê as classes dos componentes: ela desenha os componentes com um retrato em `components.css`, ao lado, sobre os mesmos tokens.
 
 O que a trava não pega: o arquivo de `ui/` alterado sem a linha em `ALTERADOS.md`; a cor passada por `className` numa tela; o retrato da página do design system que ficou para trás de um componente. Quem confere é a revisão do PR. O teste `apps/admin/src/styles/design-system.test.ts` pega só os tokens.
@@ -31,7 +31,7 @@ O que a trava não pega: o arquivo de `ui/` alterado sem a linha em `ALTERADOS.m
 
 ## Exceções e notas
 
-O rótulo de campo com erro segue em perigo, como já era. Os componentes de `ui/` que nenhuma tela usa hoje ficaram como vieram da CLI; entram na lista quando uma parte do redesenho precisar deles.
+O rótulo de campo com erro segue em perigo, como já era. Os nove arquivos de `ui/` que esta parte não tocou (avatar, badge, card, dropdown-menu, form, popover, separator, sidebar, table) ficaram como estavam; badge, card, form e table já são usados por telas e entram na lista quando uma parte do redesenho os alterar.
 
 **O que ficou sem prova:** a mescla de uma atualização real da CLI sobre um arquivo alterado (nenhuma foi feita ainda); mediria: a primeira atualização de um componente da lista.
 

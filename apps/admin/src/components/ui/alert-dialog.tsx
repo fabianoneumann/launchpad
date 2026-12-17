@@ -48,7 +48,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          'group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full max-w-[min(440px,calc(100%-2rem))] translate-x-[-50%] translate-y-[-50%] gap-6 rounded-surface border border-input bg-popover p-6 text-popover-foreground focus-visible:outline-none! data-[state=open]:animate-u-in data-[state=closed]:animate-u-out',
+          'group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full max-w-[min(440px,calc(100%-2rem))] translate-x-[-50%] translate-y-[-50%] gap-6 rounded-surface border border-input bg-popover p-6 text-popover-foreground focus-visible:outline-none! data-[size=sm]:max-w-xs data-[state=open]:animate-u-in data-[state=closed]:animate-u-out',
           className,
         )}
         {...props}

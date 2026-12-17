@@ -494,3 +494,51 @@ for (const theme of THEMES) {
     })
   })
 }
+
+// Decision 14: the dashboard stacks under 1280 px (the title, the summary, the recent users,
+// in this order), side by side from 1280 px up, and the table never narrows as the window
+// grows. Both themes draw the same layout: it is measured once.
+test.describe('o dashboard, por largura de janela', () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAsAdmin(page)
+  })
+
+  async function layout(page: Page, width: number) {
+    await page.setViewportSize({ width, height: 900 })
+    const summary = page.getByRole('region', { name: 'Resumo' })
+    const table = page.locator('.dashboard-recent-table table')
+    await expect(table.locator('tbody tr').first()).toBeVisible()
+    const title = (await page.getByRole('heading', { level: 1, name: 'Dashboard' }).boundingBox())!
+    const s = (await summary.boundingBox())!
+    const t = (await table.boundingBox())!
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+    return { title, s, t, sideways }
+  }
+
+  test('abaixo de 1280 px empilha: o título, o resumo e a tabela, nessa ordem', async ({
+    page,
+  }) => {
+    for (const width of [1024, 1100, 1279]) {
+      const { title, s, t, sideways } = await layout(page, width)
+      expect(s.y, `a ${width}`).toBeGreaterThan(title.y + title.height - 1)
+      expect(t.y, `a ${width}`).toBeGreaterThan(s.y + s.height - 1)
+      // the summary has the width of the table, in the column of the content
+      expect(Math.abs(s.x - t.x), `a ${width}`).toBeLessThanOrEqual(1)
+      expect(sideways, `a ${width}`).toBe(false)
+    }
+  })
+
+  test('de 1280 px para cima, lado a lado, e a tabela não estreita quando a janela cresce', async ({
+    page,
+  }) => {
+    let last = 0
+    for (const width of [1280, 1300, 1431, 1432, 1439, 1440, 1600, 1823, 1824, 1919, 1920, 2560]) {
+      const { s, t, sideways } = await layout(page, width)
+      expect(s.x, `a ${width}`).toBeGreaterThan(t.x + t.width)
+      expect(Math.round(s.x + s.width), `a ${width}`).toBe(width)
+      expect(t.width, `a ${width}`).toBeGreaterThanOrEqual(last - 0.5)
+      expect(sideways, `a ${width}`).toBe(false)
+      last = t.width
+    }
+  })
+})

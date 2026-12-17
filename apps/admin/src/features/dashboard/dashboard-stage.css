@@ -1,8 +1,8 @@
 /*
  * The stage of /dashboard (admin redesign, part 4): only layout. The summary sheet stands
- * against the right edge of the window from 1024 px up, and the recent users take what is
- * left; under 1024 px the title, the summary and the recent users stack, in the order of
- * the tree. The skin of the sheet is `styles/sheet.css`, the one of the table is
+ * against the right edge of the window from 1280 px up, and the recent users take what is
+ * left; under 1280 px the title, the summary and the recent users stack, in the order of
+ * the tree (issue #98: under it, half of the content area is too narrow for the table). The skin of the sheet is `styles/sheet.css`, the one of the table is
  * `components/ui/table.tsx`, and the colour and the letter of each component live in it.
  */
 
@@ -19,12 +19,22 @@
   margin-bottom: 16px;
 }
 
-@media (min-width: 1024px) {
-  /* Half the content area (the window less the menu) from 1024 to 1439 px. The 24 px
-     between the recent users and the sheet are the padding of the content area, and a
-     percentage here is of that area less its two paddings: hence the 48 px. */
+/*
+ * From 1280 px up, side by side. The width of the summary, with W the window:
+ *   - half the content area (W less the menu) from 1280 px;
+ *   - from 1432 px, W less 816 px, so the table holds its 568 px until the summary
+ *     reaches 624 px at 1440 px (the half alone took 3.5 px from the table there);
+ *   - 624 px up to 1824 px, while the table grows;
+ *   - from 1824 px, W less 1200 px, so the table holds its 952 px until the summary
+ *     reaches 720 px at 1920 px; 720 px from there on.
+ * The table never narrows as the window grows. In the fixed sheet the percentage is of the
+ * window; in the padding of the stage it is of the content area less its two paddings
+ * (W less 248 px): the same numbers, 248 px apart. The 24 px between the recent users and
+ * the sheet are the padding of the content area.
+ */
+@media (min-width: 1280px) {
   .dashboard-stage {
-    padding-right: calc((100% + 48px) / 2);
+    padding-right: max(min(624px, max((100% + 48px) / 2, 100% - 568px)), min(720px, 100% - 952px));
   }
 
   .dashboard-summary {
@@ -33,31 +43,14 @@
     right: 0;
     bottom: 0;
     z-index: 20; /* under the top bar (z-30) and the dialogs */
-    width: calc((100% - var(--u-menu)) / 2);
+    width: max(
+      min(624px, max((100% - var(--u-menu)) / 2, 100% - 816px)),
+      min(720px, 100% - 1200px)
+    );
     /* the page layout spaces its blocks by margin: here it would shorten the sheet */
     margin: 0;
     /* a window lower than the content: everything is reached by scrolling inside */
     overflow-y: auto;
-  }
-}
-
-@media (min-width: 1440px) {
-  .dashboard-stage {
-    padding-right: 624px;
-  }
-
-  .dashboard-summary {
-    width: 624px;
-  }
-}
-
-@media (min-width: 1920px) {
-  .dashboard-stage {
-    padding-right: 720px;
-  }
-
-  .dashboard-summary {
-    width: 720px;
   }
 }
 

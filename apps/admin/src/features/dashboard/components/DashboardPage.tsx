@@ -118,15 +118,15 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-stage">
-      {/* one tree in every window: the title, the summary, the recent users. From 1024 px
-          up the summary goes to the right by position. */}
+      {/* one tree in every window: the title, the summary, the recent users. From 1280 px
+          up the summary goes to the right by position (issue #98). */}
       <PageLayout title="Dashboard" titleProps={{ ref: titleRef, tabIndex: -1 }}>
         <SheetSurface
           as="section"
           aria-label={DASHBOARD_TEXTS.summary}
           aria-busy={summaryWaits ? true : undefined}
           edge="block"
-          edgeFrom1024="right"
+          edgeFrom1280="right"
           edgeFrom1920="docked"
           className="dashboard-summary"
         >

@@ -34,7 +34,8 @@
   --sheet-line: 1px;
 }
 
-/* the same three from 1024 px up and from 1920 px up, the two cuts of the panel */
+/* the same three from 1024 px up and from 1920 px up, the two cuts of the panel, and from
+   1280 px up, where the dashboard puts its summary beside the table (issue #98) */
 @media (min-width: 1024px) {
   .sheet-surface[data-edge-1024='block'] {
     --sheet-radius: var(--u-radius-surface);
@@ -47,6 +48,23 @@
   }
 
   .sheet-surface[data-edge-1024='docked'] {
+    --sheet-radius: 0;
+    --sheet-line: 1px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .sheet-surface[data-edge-1280='block'] {
+    --sheet-radius: var(--u-radius-surface);
+    --sheet-line: 0px;
+  }
+
+  .sheet-surface[data-edge-1280='right'] {
+    --sheet-radius: var(--u-radius-surface) 0 0 var(--u-radius-surface);
+    --sheet-line: 0px;
+  }
+
+  .sheet-surface[data-edge-1280='docked'] {
     --sheet-radius: 0;
     --sheet-line: 1px;
   }

@@ -33,12 +33,19 @@ describe('SheetSurface', () => {
 
   it('a tela diz a borda de cada janela, e o desenho de cada uma é do CSS da superfície', () => {
     render(
-      <SheetSurface edge="block" edgeFrom1024="right" edgeFrom1920="docked" data-testid="sheet" />,
+      <SheetSurface
+        edge="block"
+        edgeFrom1024="right"
+        edgeFrom1280="right"
+        edgeFrom1920="docked"
+        data-testid="sheet"
+      />,
     )
 
     const sheet = screen.getByTestId('sheet')
     expect(sheet).toHaveAttribute('data-edge', 'block')
     expect(sheet).toHaveAttribute('data-edge-1024', 'right')
+    expect(sheet).toHaveAttribute('data-edge-1280', 'right')
     expect(sheet).toHaveAttribute('data-edge-1920', 'docked')
     // no radius, line or shadow written on the element: they come from the stylesheet
     expect(sheet.getAttribute('style')).toBeNull()

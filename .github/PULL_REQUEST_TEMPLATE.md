@@ -15,6 +15,7 @@ Closes #
 - [ ] **`/code-review`** rodado sobre a branch, e os achados confirmados corrigidos (o que ficou sem corrigir, abaixo, com o que acontece se for ignorado)
 - [ ] **Tela revista**, no projeto com interface: a interação acessível, o texto de interface e os tokens do design system (`knowledge/processo.md`, passo 5)
 - [ ] **Validação da entrega** contra o "Pronto quando" da issue
+- [ ] **Conferência independente:** quem conferiu e o que viu
 - [ ] **Validação exploratória** feita, com o resultado abaixo
 - [ ] **Branch sincronizada** com o `main` (`git merge origin/main`) depois do último commit
 - [ ] **Base corrigida**, se a entrega contrariou o que ela afirma

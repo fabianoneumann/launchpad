@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { Menu } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { Button } from '@/components/ui/button'
@@ -5,9 +6,10 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 
 interface TopBarProps {
   onMenuClick: () => void
+  menuButtonRef?: Ref<HTMLButtonElement>
 }
 
-export function TopBar({ onMenuClick }: TopBarProps) {
+export function TopBar({ onMenuClick, menuButtonRef }: TopBarProps) {
   const user = useAuthStore((s) => s.user)
   const initials = user?.name
     ? user.name
@@ -19,17 +21,24 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     : 'AD'
 
   return (
-    <header className="h-14 border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-30 flex items-center justify-between px-4 lg:px-6">
-      <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenuClick}>
-        <Menu className="h-5 w-5" />
+    <header className="app-top flex items-center justify-between">
+      <Button
+        ref={menuButtonRef}
+        variant="ghost"
+        size="icon-xs"
+        className="lg:hidden"
+        aria-label="Abrir menu"
+        onClick={onMenuClick}
+      >
+        <Menu className="size-4" aria-hidden="true" />
       </Button>
-      <div className="flex items-center gap-3 ml-auto">
+      <div className="ml-auto flex items-center gap-3">
         <ThemeToggle />
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-semibold">
-            {initials}
-          </div>
-          <span className="text-sm font-medium hidden sm:inline">{user?.name ?? 'Admin'}</span>
+          <div className="app-top-initials flex items-center justify-center">{initials}</div>
+          <span className="hidden sm:block">
+            <span className="app-top-name">{user?.name ?? 'Admin'}</span>
+          </span>
         </div>
       </div>
     </header>

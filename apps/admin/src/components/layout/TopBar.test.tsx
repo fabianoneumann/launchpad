@@ -51,4 +51,13 @@ describe('TopBar', () => {
     expect(screen.getByText('AD')).toBeInTheDocument()
     expect(screen.getByText('Admin')).toBeInTheDocument()
   })
+
+  it('o botão de menu tem o nome acessível "Abrir menu" e some de 1024 px para cima', async () => {
+    const onMenuClick = vi.fn()
+    render(<TopBar onMenuClick={onMenuClick} />)
+    const menu = screen.getByRole('button', { name: 'Abrir menu' })
+    expect(menu).toHaveClass('lg:hidden')
+    menu.click()
+    expect(onMenuClick).toHaveBeenCalledTimes(1)
+  })
 })

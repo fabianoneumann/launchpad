@@ -201,6 +201,45 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     if (showRetry && document.activeElement === titleRef.current) retryRef.current?.focus()
   }, [waiting, showRetry])
 
+  // The button also leaves when the reading under it works (the line over the rows goes
+  // away) or brings another state: if the focus was on it, it goes to the title, not to
+  // the body, as in the regions of `useReadRegion` (review of issue #98).
+  const retryFocused = useRef(false)
+  useEffect(() => {
+    if (showRetry || !retryFocused.current) return
+    retryFocused.current = false
+    if (!document.activeElement || document.activeElement === document.body) {
+      titleRef.current?.focus()
+    }
+  }, [showRetry])
+  const retryProps = {
+    ref: retryRef,
+    onClick: retry,
+    onFocus: () => {
+      retryFocused.current = true
+    },
+    onBlur: () => {
+      retryFocused.current = false
+    },
+  }
+
+  // A page or a size asked from the footer whose reading fails: the footer leaves with the
+  // focus on the control used, and the focus goes to the title, not to the body (review of
+  // issue #98). The working answer is the footer's to take care of (`DataTable`).
+  const footerAsked = useRef(false)
+  useEffect(() => {
+    if (!footerAsked.current || waiting) return
+    if (!firstFailed && isFetching) return
+    footerAsked.current = false
+    if (!firstFailed) return
+    const active = document.activeElement
+    const free =
+      !active ||
+      active === document.body ||
+      (active instanceof HTMLButtonElement && active.disabled)
+    if (free) titleRef.current?.focus()
+  }, [waiting, firstFailed, isFetching])
+
   let message: RegionMessage | undefined
   if (blank) {
     message = undefined
@@ -211,7 +250,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
       text: REGION_TEXTS.readError,
       role: 'alert',
       tone: 'danger',
-      action: <RegionRetry ref={retryRef} onClick={retry} />,
+      action: <RegionRetry {...retryProps} />,
     }
   } else if (outOfRange) {
     message = { text: REGION_TEXTS.outOfRange }
@@ -248,6 +287,9 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   }, [deleteTarget, waiting, settlingDelete, isFetching, dataUpdatedAt])
 
   function navigate(patch: Partial<UsersListState>) {
+    if (patch.page !== undefined || patch.perPage !== undefined) {
+      footerAsked.current = true
+    }
     if (patch.perPage !== undefined) {
       useUIPreferencesStore.getState().setUsersPerPage(patch.perPage)
     }
@@ -430,7 +472,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
 
           {refreshFailed && (
             // 16 px under the filters and over the table, by the gap of the column
-            <RefreshNotice retryProps={{ ref: retryRef, onClick: retry }} />
+            <RefreshNotice retryProps={retryProps} />
           )}
 
           <DataTable

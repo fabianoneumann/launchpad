@@ -242,6 +242,38 @@ for (const theme of THEMES) {
       await retryByKeyboard(page)
     })
 
+    // Decisions 6 and 7 in the list (review of issue #98, C2): the rows stay under the line
+    // of the reading made again that failed, and its "Tentar de novo" that works takes the
+    // focus to the title, as in the sheet, the dashboard and the profile.
+    test('a lista: a releitura que falha mantém as linhas, e o "Tentar de novo" que dá certo leva o foco ao título', async ({
+      page,
+    }) => {
+      await page.clock.install()
+      await loginAsAdmin(page)
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      const rows = page.locator('[data-user-eye]')
+      await expect(rows.first()).toBeVisible()
+      const before = await rows.count()
+      const isList = (url: URL) =>
+        url.port === '3333' && url.pathname === '/users' && url.searchParams.get('perPage') !== '5'
+      await page.route(isList, (route) => route.fulfill({ status: 500, json: { message: 'erro' } }))
+      // a reading made again in the background: the data is old, and the window comes back
+      await page.clock.fastForward('06:00')
+      await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(page.getByText('Não foi possível atualizar os dados.')).toBeVisible()
+      await expect(rows).toHaveCount(before)
+
+      await page.unroute(isList)
+      await page.getByRole('button', { name: 'Tentar de novo' }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByText('Não foi possível atualizar os dados.')).toHaveCount(0)
+      const title = page.getByRole('heading', { level: 1 })
+      await expect(title).toBeFocused()
+      await expect(title).toHaveCSS('outline-style', 'none')
+      await expect(rows).toHaveCount(before)
+    })
+
     test('o dashboard: pelo teclado, o título recebe o foco sem o anel', async ({ page }) => {
       await failsOnce(page, (url) => url.pathname === '/users/stats')
       await loginAsAdmin(page)
@@ -279,6 +311,25 @@ for (const theme of THEMES) {
       expect(await sampling, 'quadros com o foco na página').toBe(0)
       // on the last page the arrow used is disabled: the other one has the focus
       await expect(page.getByRole('button', { name: 'Página anterior' })).toBeFocused()
+    })
+
+    // review of issue #98 (C3): the page asked for fails, and the footer leaves with the
+    // focus on its arrow: the focus goes to the title, not to the page
+    test('trocar de página e a leitura falhar: o foco vai ao título, e não cai na página', async ({
+      page,
+    }) => {
+      await listOfTotal(page, 30)
+      await page.goto('/users?perPage=10&status=all&page=1')
+      await expect(page.getByText('1 / 3')).toBeVisible()
+      await page.route(
+        (url) =>
+          url.port === '3333' && url.pathname === '/users' && url.searchParams.get('page') === '2',
+        (route) => route.fulfill({ status: 500, json: { message: 'erro' } }),
+      )
+      await page.getByRole('button', { name: 'Próxima página' }).focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByText('Não foi possível carregar os dados.')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
     })
 
     // extras of decision 8: the button disabled while a submission runs gave the focus to

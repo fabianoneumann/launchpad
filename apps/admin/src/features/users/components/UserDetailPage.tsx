@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -21,7 +21,11 @@ import {
 } from '../lib/list-memory'
 import { breakableEmail } from '../lib/breakable-email'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { RegionNotice } from '@/components/shared/RegionNotice'
+import { REGION_TEXTS } from '@/lib/region-texts'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import {
   Form,
@@ -104,6 +108,32 @@ function formatDate(value: string | null) {
   })
 }
 
+/**
+ * What the region of the sheet shows, one thing at a time, in this order of precedence:
+ * the record, when there is one on screen (a later reading that fails does not take it
+ * away); the wait; no permission (403); not available (404, and 400 for an id that is not
+ * one); a reading error (anything else: 500, the network).
+ */
+type SheetState = 'record' | 'waiting' | 'forbidden' | 'unavailable' | 'readError'
+
+function sheetStateOf(hasRecord: boolean, waiting: boolean, error: unknown): SheetState {
+  if (hasRecord) return 'record'
+  if (waiting) return 'waiting'
+  const status = isAxiosError(error) ? error.response?.status : undefined
+  if (status === 403) return 'forbidden'
+  if (status === 404 || status === 400) return 'unavailable'
+  return 'readError'
+}
+
+/** The bar that waits in the place of a text, in a box as high as the line it replaces. */
+function WaitBar({ as: Tag = 'div', className }: { as?: 'div' | 'span'; className?: string }) {
+  return (
+    <Tag aria-hidden="true" className={cn('user-sheet-wait', className)}>
+      <Skeleton className="h-3 w-[60%]" />
+    </Tag>
+  )
+}
+
 /** The user sheet: the surface that shows `/users/$id`. A region, never a dialog. */
 export function UserDetailPage() {
   const { id } = Route.useParams()
@@ -112,11 +142,28 @@ export function UserDetailPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedRole, setSelectedRole] = useState<User['role'] | ''>('')
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const retryRef = useRef<HTMLButtonElement>(null)
+  // The reading "Tentar de novo" asked for: while it does not answer, the region waits.
+  const [retryAsked, setRetryAsked] = useState(false)
+  // The retry button had the focus when it was pressed: it is owed the focus back if the
+  // reading fails again.
+  const retryHadFocus = useRef(false)
 
   const discarding = useRef(false)
 
-  const { data } = useUser(id)
+  const { data, error, isPending, fetchStatus, refetch } = useUser(id)
   const user = data?.user
+  // The failure the region is showing. A reading the client makes again by itself (the
+  // window back in focus, an invalidation) starts over when there is no record, and the
+  // query forgets its error meanwhile: the sentence on screen stays until an answer comes.
+  const [lastError, setLastError] = useState<unknown>(null)
+  if (error && error !== lastError) setLastError(error)
+  const failure = error ?? lastError
+  // The first reading (held with no network too) and the one "Tentar de novo" asked for
+  // wait; a reading made again with a sentence on screen does not.
+  const retrying = retryAsked && fetchStatus !== 'idle'
+  const waiting = retrying || (isPending && !failure)
+  const state = sheetStateOf(!!user, waiting, failure)
   const currentUser = useAuthStore((s) => s.user)
   const isSelf = currentUser?.id === user?.id
 
@@ -192,159 +239,238 @@ export function UserDetailPage() {
     })
   })
 
+  function retry() {
+    retryHadFocus.current = document.activeElement === retryRef.current
+    // The button leaves the tree while the region waits: the focus goes to the title of
+    // the sheet, so it does not fall on the body.
+    if (retryHadFocus.current) titleRef.current?.focus()
+    setRetryAsked(true)
+    void refetch().finally(() => setRetryAsked(false))
+  }
+
+  // The retry failed again: the button is back, and takes the focus it had, unless the
+  // focus has gone elsewhere meanwhile. When the retry works, the focus stays on the title.
+  const showRetry = state === 'readError'
+  useEffect(() => {
+    if (waiting || !retryHadFocus.current) return
+    retryHadFocus.current = false
+    if (showRetry && document.activeElement === titleRef.current) retryRef.current?.focus()
+  }, [waiting, showRetry])
+
   const roleWord = user ? ROLE_WORD[user.role] : undefined
+  const isWaiting = state === 'waiting'
+  // With no name to show, the title and the trail say "Usuário"; while waiting, a bar.
+  const shownName = user?.name ?? REGION_TEXTS.userTitle
+  /** The value of a pair: a bar while the reading does not answer. */
+  const value = (content: ReactNode) => (isWaiting ? <WaitBar /> : content)
+  // "Informações" and "Datas" stand with the record, while waiting and over a reading
+  // error; with no permission and with nobody to show, only the sentence.
+  const sectionsStand = state === 'record' || isWaiting || state === 'readError'
 
   return (
-    <section role="region" aria-label="Ficha do usuário" className="user-sheet">
+    <section
+      role="region"
+      aria-label="Ficha do usuário"
+      aria-busy={isWaiting ? true : undefined}
+      className="user-sheet"
+    >
       <nav className="user-sheet-crumbs">
         <Link to={LIST_PATH}>Usuários</Link>
-        <ChevronRight aria-hidden="true" className="h-3 w-3 self-center" />
-        <span>{user?.name ?? '...'}</span>
+        <ChevronRight aria-hidden="true" className="size-4 self-center" strokeWidth={1.5} />
+        {isWaiting ? <WaitBar as="span" /> : <span>{shownName}</span>}
       </nav>
 
       <div className="user-sheet-head">
-        <h1 ref={titleRef} tabIndex={-1} className="user-sheet-title">
-          {user?.name ?? '...'}
-        </h1>
-        <Link
-          to="/users"
-          search={backTo}
-          className="user-sheet-btn"
-          onClick={(event) => {
-            // The focus target is kept only when the list is shown again in this tab.
-            if (!opensElsewhere(event)) setReturnFocus({ kind: 'row', userId: id })
-          }}
+        {/* one element in every state: the focus goes to it when the sheet opens, and stays */}
+        <h1
+          ref={titleRef}
+          tabIndex={-1}
+          aria-label={isWaiting ? REGION_TEXTS.userTitle : undefined}
+          className={cn('user-sheet-title', isWaiting && 'user-sheet-title-wait')}
         >
-          Voltar
-        </Link>
+          {isWaiting ? <WaitBar as="span" /> : shownName}
+        </h1>
+        <Button asChild variant="outline" size="sm">
+          <Link
+            to="/users"
+            search={backTo}
+            onClick={(event) => {
+              // The focus target is kept only when the list is shown again in this tab.
+              if (!opensElsewhere(event)) setReturnFocus({ kind: 'row', userId: id })
+            }}
+          >
+            Voltar
+          </Link>
+        </Button>
       </div>
 
-      <div className="user-sheet-section-head">
-        <p className="user-sheet-section-title">Informações</p>
-        {!isEditing && !user?.deleted_at && user && (
-          <div className="user-sheet-actions">
-            <button
-              type="button"
-              className="user-sheet-btn"
-              disabled={deleting}
-              onClick={() => setIsEditing(true)}
-            >
-              Editar
-            </button>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    className="user-sheet-btn"
-                    disabled={isSelf || deleting}
-                    onClick={() => {
-                      setSelectedRole(user.role)
-                      setRoleDialogOpen(true)
-                    }}
-                  >
-                    Alterar Perfil
-                  </button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                {isSelf ? 'Você não pode alterar o perfil da sua própria conta' : 'Alterar perfil'}
-              </TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    className="user-sheet-btn"
-                    data-danger=""
-                    disabled={isSelf || deleting}
-                    onClick={() => setDeleteDialogOpen(true)}
-                  >
-                    Excluir
-                  </button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                {isSelf ? 'Você não pode excluir sua própria conta' : 'Excluir usuário'}
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        )}
-      </div>
-
-      {isEditing ? (
-        <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4" noValidate>
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nome</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input type="email" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" disabled={updateUser.isPending}>
-                {updateUser.isPending && <Loader2 className="w-4 h-4 animate-spin mr-1" />}
-                Salvar
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(false)}>
-                Cancelar
-              </Button>
-            </div>
-          </form>
-        </Form>
-      ) : (
-        <dl className="user-sheet-pairs">
-          <dt>ID</dt>
-          <dd className="user-sheet-num">{user?.id}</dd>
-          <dt>Nome</dt>
-          <dd>{user?.name}</dd>
-          <dt>Email</dt>
-          <dd>{user && breakableEmail(user.email)}</dd>
-          <dt>Perfil</dt>
-          <dd className={roleWord?.className}>{roleWord?.label}</dd>
-          <dt>Status</dt>
-          <dd className={user?.deleted_at ? 'user-sheet-danger' : undefined}>
-            {user && (user.deleted_at ? 'Deletado' : 'Ativo')}
-          </dd>
-        </dl>
+      {(state === 'forbidden' || state === 'unavailable') && (
+        <div className="user-sheet-state">
+          <RegionNotice
+            text={state === 'forbidden' ? REGION_TEXTS.forbidden : REGION_TEXTS.userUnavailable}
+          />
+        </div>
       )}
 
-      <hr className="user-sheet-rule" />
+      {sectionsStand && (
+        <>
+          {/* without the three buttons (waiting, reading error) the head keeps their height,
+              so nothing under it moves when they come */}
+          <div
+            className={cn(
+              'user-sheet-section-head',
+              state !== 'record' && 'user-sheet-section-head-reserved',
+            )}
+          >
+            <p className="user-sheet-section-title">Informações</p>
+            {!isEditing && user && !user.deleted_at && (
+              <div className="user-sheet-actions">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={deleting}
+                  onClick={() => setIsEditing(true)}
+                >
+                  Editar
+                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isSelf || deleting}
+                        onClick={() => {
+                          setSelectedRole(user.role)
+                          setRoleDialogOpen(true)
+                        }}
+                      >
+                        Alterar Perfil
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {isSelf
+                      ? 'Você não pode alterar o perfil da sua própria conta'
+                      : 'Alterar perfil'}
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        variant="outline-danger"
+                        size="sm"
+                        disabled={isSelf || deleting}
+                        onClick={() => setDeleteDialogOpen(true)}
+                      >
+                        Excluir
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {isSelf ? 'Você não pode excluir sua própria conta' : 'Excluir usuário'}
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            )}
+          </div>
 
-      <div className="user-sheet-section-head">
-        <p className="user-sheet-section-title">Datas</p>
-      </div>
-      <dl className="user-sheet-pairs user-sheet-num">
-        <dt>Criado em</dt>
-        <dd>{formatDate(user?.created_at ?? null)}</dd>
-        <dt>Atualizado em</dt>
-        <dd>{formatDate(user?.updated_at ?? null)}</dd>
-        <dt>Validado em</dt>
-        <dd>{formatDate(user?.validated_at ?? null)}</dd>
-        <dt>Excluído em</dt>
-        <dd>{formatDate(user?.deleted_at ?? null)}</dd>
-      </dl>
+          {state === 'readError' ? (
+            // in the place of the five pairs, with their height: "Datas" stays where it is
+            <div className="user-sheet-pairs-place">
+              <RegionNotice
+                text={REGION_TEXTS.readError}
+                tone="danger"
+                action={
+                  <Button ref={retryRef} type="button" variant="outline" size="sm" onClick={retry}>
+                    {REGION_TEXTS.retry}
+                  </Button>
+                }
+              />
+            </div>
+          ) : isEditing ? (
+            <Form {...form}>
+              <form onSubmit={onSubmit} className="space-y-4" noValidate>
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nome</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input type="email" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="flex gap-2">
+                  <Button type="submit" disabled={updateUser.isPending}>
+                    {updateUser.isPending && (
+                      <Loader2 className="size-4 animate-spin" strokeWidth={1.5} />
+                    )}
+                    Salvar
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          ) : (
+            <dl className="user-sheet-pairs">
+              <dt>ID</dt>
+              <dd className="user-sheet-num">{value(user?.id)}</dd>
+              <dt>Nome</dt>
+              <dd>{value(user?.name)}</dd>
+              <dt>Email</dt>
+              <dd>{value(user && breakableEmail(user.email))}</dd>
+              <dt>Perfil</dt>
+              <dd className={roleWord?.className}>{value(roleWord?.label)}</dd>
+              <dt>Status</dt>
+              <dd className={user?.deleted_at ? 'user-sheet-danger' : undefined}>
+                {value(user && (user.deleted_at ? 'Deletado' : 'Ativo'))}
+              </dd>
+            </dl>
+          )}
+
+          <hr className="user-sheet-rule" />
+
+          <div className="user-sheet-section-head">
+            <p className="user-sheet-section-title">Datas</p>
+          </div>
+          {/* over a reading error nothing stands under "Datas": no sentence, no pair, no "—" */}
+          {state !== 'readError' && (
+            <dl className="user-sheet-pairs user-sheet-num">
+              <dt>Criado em</dt>
+              <dd>{value(formatDate(user?.created_at ?? null))}</dd>
+              <dt>Atualizado em</dt>
+              <dd>{value(formatDate(user?.updated_at ?? null))}</dd>
+              <dt>Validado em</dt>
+              <dd>{value(formatDate(user?.validated_at ?? null))}</dd>
+              <dt>Excluído em</dt>
+              <dd>{value(formatDate(user?.deleted_at ?? null))}</dd>
+            </dl>
+          )}
+        </>
+      )}
 
       <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
         <DialogContent>
@@ -355,7 +481,7 @@ export function UserDetailPage() {
             </DialogDescription>
           </DialogHeader>
           <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as User['role'])}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Perfil">
               <SelectValue placeholder="Selecione um perfil" />
             </SelectTrigger>
             <SelectContent>
@@ -378,7 +504,9 @@ export function UserDetailPage() {
                 }
               }}
             >
-              {changeRole.isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+              {changeRole.isPending && (
+                <Loader2 className="size-4 animate-spin mr-2" strokeWidth={1.5} />
+              )}
               Confirmar
             </Button>
           </DialogFooter>

@@ -62,3 +62,7 @@ A parte 4 do redesenho do admin tirou os cartões do dashboard e do perfil. O da
 ## [2026-12-17] nota | o link do e-mail de senha e o do convite passam a abrir a tela do painel (issue 84)
 
 A API escrevia `/auth/reset-password` no e-mail de recuperação de senha e no de convite, e o painel serve `/reset-password`: quem clicava caía no 404. O caminho passou a um lugar só (`apps/api/src/lib/mail/reset-password-link.ts`), lido pelos dois serviços, e cada um ganhou um teste que lê o link no `html` do e-mail. Nenhum teste lia o link antes, só o destinatário e o assunto. O `apps/admin/README.md` dizia o caminho errado e foi corrigido; `patterns/routing-admin.md` ganhou a nota de que a rota é destino de e-mail. O link de e-mail já enviado com o caminho antigo continua no 404 até expirar (2 horas na recuperação, 72 no convite): pede-se outro. O texto da base desta entrega foi conferido contra o código por um agente que não o escreveu, e não pela leitura da pessoa.
+
+## [2026-12-17] nota | a leitura da base pode ser delegada (issue 99)
+
+A regra "a base validada antes do commit" passou a admitir a delegação: o padrão continua sendo a pessoa ler o texto de `knowledge/` e `onboarding/` e dizer ok; quando ela delega por escrito, na direção do projeto, o texto entra conferido por um agente que não o escreveu, e o PR diz que foi assim. Um projeto derivado deste modelo já tinha a delegação, e as linhas que descem daqui diziam o contrário. Páginas: `CLAUDE.md`, `knowledge/README.md`.

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useFocusKeptOverSubmit } from './submit-focus'
@@ -66,7 +66,10 @@ describe('useFocusKeptOverSubmit', () => {
     render(<Harness />)
     const field = screen.getByLabelText('campo')
     submitFrom(field)
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
     finish()
+    expect(focus).not.toHaveBeenCalled()
+    focus.mockRestore()
     expect(document.activeElement).toBe(field)
   })
 
@@ -88,8 +91,11 @@ describe('useFocusKeptOverSubmit', () => {
     submitFrom(button)
     dropFocus()
 
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
     finish()
     expect(screen.getByText('enviado')).toBeInTheDocument()
+    expect(focus).not.toHaveBeenCalled()
+    focus.mockRestore()
     expect(document.activeElement).toBe(document.body)
   })
 })

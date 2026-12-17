@@ -170,7 +170,7 @@ describe('a página do design system e a ficha de entrada', () => {
     const entryCss = readFileSync(path.join(here, 'entry.css'), 'utf-8')
     const used = new Set([...page.matchAll(/(?<![\w-])entry-[a-z-]+/g)].map((match) => match[0]))
     expect(used.size).toBeGreaterThan(5)
-    for (const name of used) expect(entryCss, name).toContain(`.${name}`)
+    for (const name of used) expect(entryCss, name).toMatch(new RegExp(`\\.${name}(?![\\w-])`))
   })
 
   it('cada frase de erro de envio da página é a do app', async () => {

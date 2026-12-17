@@ -69,7 +69,7 @@ try {
 
 ## Admin — Erros de API
 
-Fora de um formulário, o erro de API vai num aviso flutuante (Sonner), e o que um campo responde vai sob o campo:
+O erro de API vai num aviso flutuante (Sonner), e o que um campo responde vai sob o campo. É assim nos formulários do perfil e da ficha do usuário (o `onError` do hook de mutação, `knowledge/patterns/forms.md`); as telas de entrada e o diálogo de criar usuário já dizem a falha de envio numa frase, pela regra da seção seguinte:
 
 ```ts
 // genérico
@@ -83,20 +83,20 @@ if (error.response?.status === 409) {
 
 ### Erro de envio de formulário: uma frase acima do botão
 
-A falha de envio que nenhum campo responde (sem permissão, o servidor, a rede, o limite de tentativas) se diz numa frase entre o último campo e o botão, e não num aviso flutuante:
+Nas telas de entrada e no diálogo de criar usuário, a falha de envio que nenhum campo responde (sem permissão, o servidor, a rede, o limite de tentativas) se diz numa frase entre o último campo e o botão, e não num aviso flutuante. Os outros formulários do painel ainda usam o aviso:
 
 - o componente é um só no painel, `apps/admin/src/components/shared/SubmitError.tsx`: um parágrafo com `role="alert"`, em 16/22, na cor de perigo, sem ícone e sem caixa. Os 16 px acima e abaixo são intervalo do formulário, e não margem dele;
-- a frase some quando o formulário é enviado de novo, antes da resposta; os campos ficam com o que foi digitado, e o foco não vai à frase;
+- a frase some quando o formulário é enviado de novo, antes da resposta, mesmo quando a validação barra o reenvio; os campos ficam com o que foi digitado, e o foco não vai à frase;
 - usam: o diálogo de criar usuário (as frases em `apps/admin/src/lib/region-texts.ts`) e as três telas de entrada (as frases em `apps/admin/src/features/auth/submit-error-texts.ts`).
 
 | Tela | Resposta | O que aparece |
 |---|---|---|
-| Login | 401 | o aviso flutuante "Credenciais inválidas", o mesmo para e-mail que não existe e para senha errada; nenhuma frase na ficha. É a única exceção à regra |
+| Login | 401 | o aviso flutuante "Credenciais inválidas", o mesmo para e-mail que não existe e para senha errada; nenhuma frase na ficha. Nestas telas, é a única falha de envio que segue no aviso |
 | Login | 403 | a frase que a API manda (`message`), escrita como texto; sem ela (corpo vazio, corpo que não é JSON, `message` vazia ou de outro tipo), "Não foi possível entrar." |
 | Login | 429 | "Muitas tentativas. Aguarde antes de entrar novamente.", sem contagem e sem tempo |
 | Login | qualquer outra falha (500, rede) | "Não foi possível entrar." |
 | Esqueci a senha | 204 | o estado enviado, o mesmo para qualquer e-mail |
-| Esqueci a senha | qualquer falha (500, 429, rede) | "Não foi possível enviar as instruções."; a frase não depende do e-mail nem do status |
+| Esqueci a senha | qualquer falha da chamada (500, 429, rede) | "Não foi possível enviar as instruções."; a frase não depende do e-mail nem do status. A falha do envio do e-mail em si não chega à tela: é assunto da API |
 | Redefinir senha | 204 | o estado de sucesso |
 | Redefinir senha | 400, ou a tela aberta sem `token` | o estado "Link inválido ou expirado" |
 | Redefinir senha | qualquer outra falha (500, 429, rede) | "Não foi possível redefinir a senha."; o formulário fica |

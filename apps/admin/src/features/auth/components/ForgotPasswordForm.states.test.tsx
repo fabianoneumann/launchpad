@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { screen, waitFor, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, delay } from 'msw'
 import { createRoute } from '@tanstack/react-router'
 import { server } from '@/mocks/node'
 import { renderWithRouter, rootRoute } from '@/tests/router-test-utils'
@@ -58,21 +58,37 @@ describe('ForgotPasswordForm — a falha do envio', () => {
     },
   )
 
-  it('a frase some ao reenviar, e o envio que passa leva ao estado enviado', async () => {
+  it('a frase some ao reenviar, antes da resposta, e o envio que passa leva ao estado enviado', async () => {
     let calls = 0
     server.use(
-      http.post(FORGOT, () => {
+      http.post(FORGOT, async () => {
         calls += 1
-        return calls === 1
-          ? HttpResponse.json({ message: 'erro' }, { status: 500 })
-          : new HttpResponse(null, { status: 204 })
+        if (calls === 1) return HttpResponse.json({ message: 'erro' }, { status: 500 })
+        await delay(300)
+        return new HttpResponse(null, { status: 204 })
       }),
     )
     await send('admin@test.com')
     await screen.findByRole('alert')
 
     await userEvent.click(screen.getByRole('button', { name: /enviar instruções/i }))
+    // the form is still on the screen, being sent: the sentence is already gone
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /enviar instruções/i })).toBeDisabled(),
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+
     await screen.findByText(/receberá as instruções/i)
+  })
+
+  it('a frase some também quando a validação barra o reenvio', async () => {
+    server.use(http.post(FORGOT, () => HttpResponse.json({ message: 'erro' }, { status: 500 })))
+    await send('admin@test.com')
+    await screen.findByRole('alert')
+
+    await userEvent.clear(screen.getByLabelText('E-mail'))
+    await userEvent.click(screen.getByRole('button', { name: /enviar instruções/i }))
+    expect(await screen.findByText('E-mail inválido')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })

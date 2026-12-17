@@ -59,6 +59,10 @@ export function LoginForm() {
 
   const keepFocus = useFocusKeptOverSubmit(form.formState.isSubmitting)
 
+  // A submission the validation stops is still a new submission: the sentence of the last
+  // failure goes, and the fields say what is wrong.
+  const clearSubmitError = () => setSubmitError(null)
+
   const onSubmit = async ({ email, password }: FormData) => {
     setSubmitError(null)
     try {
@@ -87,7 +91,7 @@ export function LoginForm() {
       <Form {...form}>
         <form
           {...keepFocus}
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit(onSubmit, clearSubmitError)}
           className="flex flex-col"
           noValidate
         >

@@ -78,10 +78,11 @@ describe('a rota do login enquanto a sessão se renova', () => {
   })
 
   it('com a renovação lenta e recusada: o bloco de espera aparece, e depois o formulário do login', async () => {
-    renewalAnswersAfter(SESSION_OPENING_DELAY_MS + 400, refused)
+    // a wide margin on both sides of the 400 ms of the block, for a loaded machine
+    renewalAnswersAfter(SESSION_OPENING_DELAY_MS + 1500, refused)
     renderLogin()
 
-    await waitFor(() => expect(block()).not.toBeNull(), { timeout: 2000 })
+    await waitFor(() => expect(block()).not.toBeNull(), { timeout: 1700 })
     // never together with the form
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
 
@@ -93,7 +94,7 @@ describe('a rota do login enquanto a sessão se renova', () => {
   })
 
   it('com a renovação rápida e recusada: o formulário entra sem o bloco ter aparecido', async () => {
-    renewalAnswersAfter(50, refused)
+    renewalAnswersAfter(20, refused)
     const stop = watchBlock()
 
     renderLogin()
@@ -104,7 +105,7 @@ describe('a rota do login enquanto a sessão se renova', () => {
   })
 
   it('com a renovação aceita: vai ao painel, e o formulário não aparece', async () => {
-    renewalAnswersAfter(50, () => HttpResponse.json(SESSION))
+    renewalAnswersAfter(20, () => HttpResponse.json(SESSION))
     const stop = watchBlock()
 
     renderLogin()

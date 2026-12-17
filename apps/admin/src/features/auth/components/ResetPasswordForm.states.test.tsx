@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, delay } from 'msw'
 import { createRoute } from '@tanstack/react-router'
 import { server } from '@/mocks/node'
 import { renderWithRouter, rootRoute } from '@/tests/router-test-utils'
@@ -74,11 +74,12 @@ describe('ResetPasswordForm — a falha que não é de link', () => {
     },
   )
 
-  it('a frase some ao reenviar, e o 400 que vem depois leva ao link inválido', async () => {
+  it('a frase some ao reenviar, antes da resposta, e o 400 que vem depois leva ao link inválido', async () => {
     let calls = 0
     server.use(
-      http.patch(RESET, () => {
+      http.patch(RESET, async () => {
         calls += 1
+        if (calls > 1) await delay(300)
         return new HttpResponse(null, { status: calls === 1 ? 500 : 400 })
       }),
     )
@@ -87,12 +88,30 @@ describe('ResetPasswordForm — a falha que não é de link', () => {
     await screen.findByRole('alert')
 
     await userEvent.click(screen.getByRole('button', { name: /redefinir senha/i }))
+    // the form is still on the screen, being sent: the sentence is already gone
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /redefinir senha/i })).toBeDisabled(),
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+
     expect(await screen.findByText('Link inválido ou expirado')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByRole('link', { name: 'Solicitar novo link' })).toHaveAttribute(
       'href',
       '/forgot-password',
     )
+  })
+
+  it('a frase some também quando a validação barra o reenvio', async () => {
+    server.use(http.patch(RESET, () => new HttpResponse(null, { status: 500 })))
+    renderForm()
+    await send()
+    await screen.findByRole('alert')
+
+    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'x')
+    await userEvent.click(screen.getByRole('button', { name: /redefinir senha/i }))
+    expect(await screen.findByText(/não conferem/i)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 
@@ -126,9 +145,18 @@ describe('ResetPasswordForm — o token e as senhas', () => {
   })
 
   it('cada estado de resposta tem um ícone só, escondido de quem lê a tela', async () => {
-    renderForm('')
+    const invalid = renderForm('')
     await screen.findByText('Link inválido ou expirado')
-    const icons = document.querySelectorAll('main svg')
+    let icons = document.querySelectorAll('main svg')
+    expect(icons).toHaveLength(1)
+    expect(icons[0]).toHaveAttribute('aria-hidden', 'true')
+    invalid.unmount()
+
+    server.use(http.patch(RESET, () => new HttpResponse(null, { status: 204 })))
+    renderForm()
+    await send()
+    await screen.findByText('Senha redefinida com sucesso')
+    icons = document.querySelectorAll('main svg')
     expect(icons).toHaveLength(1)
     expect(icons[0]).toHaveAttribute('aria-hidden', 'true')
   })

@@ -127,6 +127,17 @@ describe('LoginForm — os erros de envio, numa frase acima do botão', () => {
     expect(screen.getByLabelText('E-mail')).toHaveValue('user@test.com')
   })
 
+  it('a frase some também quando a validação barra o reenvio', async () => {
+    server.use(http.post(LOGIN, () => HttpResponse.json({ message: 'erro' }, { status: 500 })))
+    await submit()
+    await screen.findByRole('alert')
+
+    await userEvent.clear(screen.getByLabelText('Senha'))
+    await userEvent.click(screen.getByRole('button', { name: /entrar/i }))
+    expect(await screen.findByText('Mínimo 6 caracteres')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('o 401 depois de uma falha tira a frase da ficha', async () => {
     let calls = 0
     server.use(

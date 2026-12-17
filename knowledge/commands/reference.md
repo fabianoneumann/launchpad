@@ -27,6 +27,7 @@ pnpm --filter web test:e2e:ui     # Playwright com UI interativa (abre janela)
 ## Banco de dados
 
 ```bash
-pnpm --filter api db:seed         # Popula o banco com dados de desenvolvimento
+pnpm --filter api exec prisma db seed   # Popula o banco com dados de desenvolvimento
+pnpm --filter api exec tsx prisma/seed-proof-users.ts   # 21 contas inventadas para provar a lista de usuários; recusa banco que não é local
 pnpm --filter api db:studio       # Abre o Prisma Studio (UI visual do banco)
 ```

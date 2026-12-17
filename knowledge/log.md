@@ -35,3 +35,7 @@ O processo deixou de pedir os rótulos `defeito` e `prioridade:*`. O defeito usa
 ## [2026-12-16] decisao | as migrações do banco ganham regra, conferência no CI e trava
 
 Medido com o Prisma 7.10.1: renomear um campo no schema gera `DROP COLUMN` mais `ADD COLUMN`, e com a tabela vazia o `migrate dev` aplica sem perguntar, também rodado por agente. Entram a página `migracoes.md` (a migração nasce sem aplicar e se lê antes; a que remove dado declara o que se perde e como se recupera; expandir e contrair onde há o que proteger), dois passos no CI (as migrações do zero num PostgreSQL descartável e o schema contra o banco migrado, com um controle que planta a deriva) e a trava `conferir_migracoes.py` (a migração publicada não muda; a remoção direta de dado pede a declaração). O teste de tela do admin deixou de carregar um consentimento fixo para o `migrate reset`: o consentimento que o Prisma pede ao agente é da pessoa, a cada execução. A proposta passou por uma segunda leitura, que tirou da trava a troca de tipo e o `NOT NULL` (davam declaração falsa) e trocou o banco-sombra por um banco só.
+
+## [2026-12-16] decisao | a ficha do usuário abre sobre a lista
+
+A rota `/users/$id` passa a desenhar a ficha sobre a lista, em três formas por largura (página, coberta, ancorada), com a memória da lista, o foco, o Esc e a pergunta antes de descartar uma edição (PR 74). A base ganha a seção em `patterns/routing-admin.md`, e saem dela as rotas `tours` e `extras`, que não existem, e o comando de seed que não existia.

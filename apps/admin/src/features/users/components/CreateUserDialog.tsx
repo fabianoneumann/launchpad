@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Loader2 } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -6,6 +7,8 @@ import { isAxiosError } from 'axios'
 import { useCreateUser } from '../hooks/useCreateUser'
 import { Button } from '@/components/ui/button'
 import { useReturnFocus } from '@/lib/return-focus'
+import { REGION_TEXTS } from '@/lib/region-texts'
+import { SubmitError } from '@/components/shared/SubmitError'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -47,6 +50,9 @@ interface CreateUserDialogProps {
 export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) {
   const returnFocus = useReturnFocus()
   const createUser = useCreateUser()
+  // The sentence of a submission that failed for a reason no field answers for (403, 500,
+  // the network). The 409 is of the e-mail field and never shows here.
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -54,7 +60,14 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
   })
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) form.reset()
+    if (!nextOpen) {
+      // A submission still without answer is let go: its failure, arriving after the
+      // dialog closed, says nothing on the next opening. (The request itself goes on, and
+      // the list is still read again if the account was created.)
+      createUser.reset()
+      form.reset()
+      setSubmitError(null)
+    }
     onOpenChange(nextOpen)
   }
 
@@ -67,8 +80,13 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
           onOpenChange(false)
         },
         onError: (error) => {
-          if (isAxiosError(error) && error.response?.status === 409) {
+          const status = isAxiosError(error) ? error.response?.status : undefined
+          if (status === 409) {
             form.setError('email', { message: 'Este email já está em uso' })
+          } else if (status === 403) {
+            setSubmitError(REGION_TEXTS.createForbidden)
+          } else {
+            setSubmitError(REGION_TEXTS.createError)
           }
         },
       },
@@ -83,7 +101,15 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
           <DialogDescription>Preencha os dados para criar um novo usuário.</DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          <form
+            onSubmit={(event) => {
+              // sending again takes the sentence of the last failure away, before the answer
+              setSubmitError(null)
+              void onSubmit(event)
+            }}
+            className="space-y-4"
+            noValidate
+          >
             <FormField
               control={form.control}
               name="name"
@@ -131,6 +157,7 @@ export function CreateUserDialog({ open, onOpenChange }: CreateUserDialogProps) 
                 </FormItem>
               )}
             />
+            {submitError && <SubmitError>{submitError}</SubmitError>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
                 Cancelar

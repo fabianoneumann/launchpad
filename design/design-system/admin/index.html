@@ -38,7 +38,7 @@
           "--u-muted": { "name": "texto apagado", "dark": "#a3adb8", "light": "#4f5a66", "use": "rótulos, descrição de diálogo, texto de exemplo, \"Em breve\", o desabilitado" },
           "--u-open": { "name": "aberto", "dark": "#4fb3a9", "light": "#0f6b66", "use": "barra do item atual e da linha aberta, anel de foco; nunca em botão nem em texto" },
           "--u-danger": { "name": "perigo", "dark": "#f28b82", "light": "#b3261e", "use": "fundo do botão que confirma uma exclusão; contorno e mensagem de erro" },
-          "--u-warning": { "name": "aviso", "dark": "#e3b341", "light": "#7a5200", "use": "ainda sem uso" },
+          "--u-warning": { "name": "aviso", "dark": "#e3b341", "light": "#7a5200", "use": "o \"Não\" de validado, numa linha que não é apagada" },
           "--u-veil": { "name": "véu", "dark": "rgb(0 0 0 / 55%)", "light": "rgb(24 32 42 / 45%)", "use": "atrás dos diálogos e da gaveta do menu" },
           "--u-on-danger": { "name": "letra sobre perigo", "dark": "#1b2026", "light": "#ffffff", "use": "a letra do botão cheio em perigo" },
           "--u-sheet-edge": { "name": "borda da ficha", "dark": "#7c8895", "light": null, "use": "a linha de 1 px na borda esquerda da ficha coberta, só no escuro" }
@@ -156,6 +156,11 @@
       <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
       <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></symbol>
       <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
     </svg>
 
@@ -163,7 +168,7 @@
       <div class="ds-head">
         <div>
           <h1>Design system do painel</h1>
-          <p class="ds-muted">Direção "Fichário". Parte 1 do redesenho do admin: tokens, letra, componentes de base e moldura.</p>
+          <p class="ds-muted">Direção "Fichário". Partes 1 e 2 do redesenho do admin: tokens, letra, componentes de base, moldura, tabela e estados de região.</p>
         </div>
         <button type="button" data-variant="outline" data-size="default" id="ds-theme">Trocar o tema</button>
       </div>
@@ -227,6 +232,115 @@
           </div>
         </div>
       </div>
+
+      <h2>Campo de 32 px e busca</h2>
+      <div class="ds-plane ds-row">
+        <div class="ds-cell"><span class="ds-cap">campo <code>inputSize="sm"</code>, 32 px</span><input data-slot="input" class="ds-input-sm" placeholder="Texto de exemplo" /></div>
+        <div class="ds-cell"><span class="ds-cap">busca, em repouso</span><div class="ds-search"><svg aria-hidden="true"><use href="#i-search" /></svg><input data-slot="input" class="ds-input-sm" aria-label="Busca" placeholder="Buscar por nome ou email..." /></div></div>
+        <div class="ds-cell"><span class="ds-cap">busca, em foco</span><div class="ds-search"><svg aria-hidden="true"><use href="#i-search" /></svg><input data-slot="input" class="ds-input-sm" data-force="focus" aria-label="Busca" value="member" /></div></div>
+        <div class="ds-cell"><span class="ds-cap">seletor de filtro, <code>sm</code></span><button type="button" data-slot="select-trigger" data-size="sm" aria-label="Filtrar por status">Ativos<svg><use href="#i-down" /></svg></button></div>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">A linha de filtros de uma lista usa a altura da linha da tabela. A lupa é decoração (<code>aria-hidden</code>), a 8 px da borda, e o texto começa a 32 px; o campo se chama "Busca". Os seletores de filtro têm nome acessível próprio.</p>
+
+      <h2>Tabela</h2>
+      <div class="ds-plane">
+        <p class="ds-cap">De cima para baixo: cabeçalho; linha em repouso; sob o ponteiro; aberta; excluída; de duas alturas.</p>
+        <table data-slot="table" role="table">
+          <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
+          <tbody data-slot="table-body" role="rowgroup">
+            <tr data-slot="table-row" role="row" data-kind="data"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Member User</td><td data-slot="table-cell" role="cell">member@test.com</td><td data-slot="table-cell" role="cell" data-label="Perfil"><span>Member</span></td><td data-slot="table-cell" role="cell" data-label="Validado"><span>Sim</span></td><td data-slot="table-cell" role="cell" data-label="Status"><span>Ativo</span></td><td data-slot="table-cell" role="cell" data-label="Criado em">17/12/2026</td><td data-slot="table-cell" role="cell"><button type="button" class="users-icon-target" data-danger aria-label="Excluir"><svg aria-hidden="true"><use href="#i-trash" /></svg></button></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="data" data-force="hover"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Regular User</td><td data-slot="table-cell" role="cell">user@test.com</td><td data-slot="table-cell" role="cell" data-label="Perfil"><span class="ds-word-muted">User</span></td><td data-slot="table-cell" role="cell" data-label="Validado"><span class="ds-word-warning">Não</span></td><td data-slot="table-cell" role="cell" data-label="Status"><span>Ativo</span></td><td data-slot="table-cell" role="cell" data-label="Criado em">17/12/2026</td><td data-slot="table-cell" role="cell"><button type="button" class="users-icon-target" data-danger aria-label="Excluir"><svg aria-hidden="true"><use href="#i-trash" /></svg></button></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="data" class="users-row-open"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Logout Test</td><td data-slot="table-cell" role="cell">logout@test.com</td><td data-slot="table-cell" role="cell" data-label="Perfil"><span class="ds-word-strong">Admin</span></td><td data-slot="table-cell" role="cell" data-label="Validado"><span>Sim</span></td><td data-slot="table-cell" role="cell" data-label="Status"><span>Ativo</span></td><td data-slot="table-cell" role="cell" data-label="Criado em">17/12/2026</td><td data-slot="table-cell" role="cell"><button type="button" class="users-icon-target" data-danger aria-label="Excluir"><svg aria-hidden="true"><use href="#i-trash" /></svg></button></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="data" data-tone="muted"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Conta Excluída</td><td data-slot="table-cell" role="cell">deleted@test.com</td><td data-slot="table-cell" role="cell" data-label="Perfil"><span>User</span></td><td data-slot="table-cell" role="cell" data-label="Validado"><span>Não</span></td><td data-slot="table-cell" role="cell" data-label="Status"><span class="ds-word-danger">Deletado</span></td><td data-slot="table-cell" role="cell" data-label="Criado em">16/12/2026</td><td data-slot="table-cell" role="cell"></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="data"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell" data-wrap>Maria Antonieta de Albuquerque Cavalcanti e Vasconcelos Neta</td><td data-slot="table-cell" role="cell" data-wrap>pedro.henrique.de.albuquerque.cavalcanti.<wbr />vasconcelos@departamento-financeiro.example.com</td><td data-slot="table-cell" role="cell" data-label="Perfil"><span>Member</span></td><td data-slot="table-cell" role="cell" data-label="Validado"><span>Sim</span></td><td data-slot="table-cell" role="cell" data-label="Status"><span>Ativo</span></td><td data-slot="table-cell" role="cell" data-label="Criado em">16/12/2026</td><td data-slot="table-cell" role="cell"><button type="button" class="users-icon-target" data-danger aria-label="Excluir"><svg aria-hidden="true"><use href="#i-trash" /></svg></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">Sem contorno, raio nem fundo próprio: a tabela fica no plano da lista. Cabeçalho e linhas de 32 px, com um fio de 1 px; cabeçalho em texto apagado e peso 400. Só a linha de dado realça sob o ponteiro, sem transição. A linha do excluído vai inteira em texto apagado, nunca por opacidade, e não tem lixeira.</p>
+
+      <h3>O registro reagrupado, abaixo de 1024 px</h3>
+      <div class="ds-plane ds-regroup">
+        <table data-slot="table" role="table">
+          <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
+          <tbody data-slot="table-body" role="rowgroup">
+            <tr data-slot="table-row" role="row" data-kind="data"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Member User</td><td data-slot="table-cell" role="cell">member@test.com</td><td data-slot="table-cell" role="cell" data-label="Perfil"><span>Member</span></td><td data-slot="table-cell" role="cell" data-label="Validado"><span>Sim</span></td><td data-slot="table-cell" role="cell" data-label="Status"><span>Ativo</span></td><td data-slot="table-cell" role="cell" data-label="Criado em">17/12/2026</td><td data-slot="table-cell" role="cell"><button type="button" class="users-icon-target" data-danger aria-label="Excluir"><svg aria-hidden="true"><use href="#i-trash" /></svg></button></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="data"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Regular User</td><td data-slot="table-cell" role="cell">user@test.com</td><td data-slot="table-cell" role="cell" data-label="Perfil"><span class="ds-word-muted">User</span></td><td data-slot="table-cell" role="cell" data-label="Validado"><span class="ds-word-warning">Não</span></td><td data-slot="table-cell" role="cell" data-label="Status"><span>Ativo</span></td><td data-slot="table-cell" role="cell" data-label="Criado em">17/12/2026</td><td data-slot="table-cell" role="cell"><button type="button" class="users-icon-target" data-danger aria-label="Excluir"><svg aria-hidden="true"><use href="#i-trash" /></svg></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">A mesma linha e as mesmas células, em linhas: o olho, o nome e a lixeira; o e-mail; depois perfil, validado, status e data em pares de rótulo e valor, a 16 px um do outro. O rótulo é desenho (o cabeçalho da coluna, recortado e não removido, segue nomeando a célula). Nada rola de lado.</p>
+
+      <h2>Perfil, validado e status por palavra</h2>
+      <div class="ds-plane ds-row">
+        <div class="ds-cell"><span class="ds-cap">perfil</span><span class="ds-word-strong">Admin</span><span>Member</span><span class="ds-word-muted">User</span></div>
+        <div class="ds-cell"><span class="ds-cap">validado</span><span>Sim</span><span class="ds-word-warning">Não</span></div>
+        <div class="ds-cell"><span class="ds-cap">status</span><span>Ativo</span><span class="ds-word-danger">Deletado</span></div>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">Palavra, sem selo e sem ícone. "Admin" em peso 500, "User" em texto apagado; "Não" em "aviso" e "Deletado" em "perigo". Na linha do excluído, o "Não" segue o texto apagado da linha.</p>
+
+      <h2>Paginação</h2>
+      <div class="ds-plane">
+        <p class="ds-cap">na largura: seletor de itens, "página / total" entre as setas, contagem</p>
+        <div class="ds-footer">
+          <div><button type="button" data-slot="select-trigger" data-size="sm" class="ds-page-size" aria-label="Itens por página">20<svg><use href="#i-down" /></svg></button></div>
+          <div class="ds-pages"><button type="button" data-variant="ghost" data-size="icon" aria-label="Página anterior" disabled><svg><use href="#i-left" /></svg></button><span class="tabular-nums">1 / 2</span><button type="button" data-variant="ghost" data-size="icon" aria-label="Próxima página"><svg><use href="#i-right" /></svg></button></div>
+          <p class="tabular-nums">27 resultados</p>
+        </div>
+        <p class="ds-cap" style="margin-top: 24px">quando não cabe numa linha (o rodapé com menos de 448 px): duas linhas</p>
+        <div class="ds-footer" data-narrow style="width: 358px">
+          <div><button type="button" data-slot="select-trigger" data-size="sm" class="ds-page-size" aria-label="Itens por página">20<svg><use href="#i-down" /></svg></button></div>
+          <div class="ds-pages"><button type="button" data-variant="ghost" data-size="icon" aria-label="Página anterior"><svg><use href="#i-left" /></svg></button><span class="tabular-nums">2 / 2</span><button type="button" data-variant="ghost" data-size="icon" aria-label="Próxima página" disabled><svg><use href="#i-right" /></svg></button></div>
+          <p class="tabular-nums">27 resultados</p>
+        </div>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">A 16 px da tabela. Setas de 32 × 32 sem contorno; a desabilitada em texto apagado. Na lista de usuários, o rodapé aparece sobre o conteúdo e sobre a página fora do intervalo; some na espera, no erro, no sem permissão e no vazio.</p>
+
+      <h2>Estados de região</h2>
+      <div class="ds-plane">
+        <p class="ds-cap">espera: uma linha por item da página pedida, fora da árvore de acessibilidade; a tabela leva <code>aria-busy</code></p>
+        <table data-slot="table" role="table">
+          <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
+          <tbody data-slot="table-body" role="rowgroup">
+            <tr data-slot="table-row" role="row" data-kind="wait" aria-hidden="true" inert><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="wait" aria-hidden="true" inert><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
+            <tr data-slot="table-row" role="row" data-kind="wait" aria-hidden="true" inert><td data-slot="table-cell"></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"><div data-slot="skeleton"></div></td><td data-slot="table-cell"></td></tr>
+          </tbody>
+        </table>
+        <p class="ds-cap" style="margin-top: 24px">erro de leitura (500 ou rede)</p>
+        <table data-slot="table" role="table">
+          <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
+          <tbody data-slot="table-body" role="rowgroup">
+            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span class="ds-word-danger" role="alert">Não foi possível carregar os dados.</span></span><button type="button" data-variant="outline" data-size="sm">Tentar de novo</button></div></td></tr>
+          </tbody>
+        </table>
+        <p class="ds-cap" style="margin-top: 24px">sem permissão (403)</p>
+        <table data-slot="table" role="table">
+          <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
+          <tbody data-slot="table-body" role="rowgroup">
+            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span role="status">Você não tem permissão para acessar esta página</span></span></div></td></tr>
+          </tbody>
+        </table>
+        <p class="ds-cap" style="margin-top: 24px">fora do intervalo (a página além da última), com o rodapé</p>
+        <table data-slot="table" role="table">
+          <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
+          <tbody data-slot="table-body" role="rowgroup">
+            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span role="status">Esta página está fora do intervalo.</span></span></div></td></tr>
+          </tbody>
+        </table>
+        <div class="ds-footer">
+          <div><button type="button" data-slot="select-trigger" data-size="sm" class="ds-page-size" aria-label="Itens por página">20<svg><use href="#i-down" /></svg></button></div>
+          <div class="ds-pages"><button type="button" data-variant="ghost" data-size="icon" aria-label="Página anterior"><svg><use href="#i-left" /></svg></button><span class="tabular-nums">9 / 2</span><button type="button" data-variant="ghost" data-size="icon" aria-label="Próxima página" disabled><svg><use href="#i-right" /></svg></button></div>
+          <p class="tabular-nums">27 resultados</p>
+        </div>
+        <p class="ds-cap" style="margin-top: 24px">vazio</p>
+        <table data-slot="table" role="table">
+          <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>
+          <tbody data-slot="table-body" role="rowgroup">
+            <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span role="status">Nenhum usuário encontrado</span><span class="ds-word-muted">Tente ajustar os filtros.</span></span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">O cabeçalho fica de pé em todos. A mensagem é uma linha da tabela, de 48 px no mínimo, à esquerda, sem ícone, e não realça. A ordem, quando mais de um vale: espera, mensagem (sem permissão, erro, fora do intervalo), vazio, conteúdo. Na lista de usuários, só o erro de leitura tem botão.</p>
 
       <h2>Diálogo</h2>
       <div class="ds-row">
@@ -293,6 +407,10 @@
         <tr><td>2026-12-16</td><td>No escuro, a ficha coberta tem uma linha clara fina na borda esquerda (borda da ficha); no claro, não.</td><td>No escuro a sombra quase não aparece; a linha separa os dois planos com 3,5 ou mais.</td><td>O painel inteiro</td></tr>
         <tr><td>2026-12-16</td><td>O fundo em perigo é só do botão que confirma uma exclusão ou um descarte; "Sair" é botão principal.</td><td>Sair não apaga nada.</td><td>O painel inteiro</td></tr>
         <tr><td>2026-12-16</td><td>A aparência chega aos componentes de base por três camadas: tokens e variáveis do tema; componentes do projeto; variante ou classe no próprio arquivo de <code>src/components/ui/</code>, listado em <code>ALTERADOS.md</code>.</td><td>CSS de fora preso ao <code>data-slot</code> vencia também a classe que uma tela passa, sem aviso; a classe no componente se lê onde ele está.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-17</td><td>A tabela não tem caixa: sem contorno, raio nem fundo próprio; cabeçalho e linhas de 32 px com um fio.</td><td>O plano da lista já separa a tabela do menu e da ficha; a caixa era um plano a mais.</td><td>O componente de tabela; no dashboard ela ainda fica dentro de um cartão</td></tr>
+        <tr><td>2026-12-17</td><td>Perfil, validado e status se dizem por palavra, nunca só por cor nem por opacidade; o excluído vai em texto apagado.</td><td>Selo em pílula e ícone de estado são sinais de tela gerada, e a opacidade derruba o contraste.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-17</td><td>Os estados de uma região têm ordem: espera, mensagem (sem permissão, erro de leitura, fora do intervalo), vazio, conteúdo. Só o erro de leitura tem botão ("Tentar de novo").</td><td>Uma leitura que falha não pode se mostrar como lista vazia; quem não tem permissão não tem o que tentar de novo.</td><td>A lista de usuários; o dashboard ainda não diz o erro de leitura</td></tr>
+        <tr><td>2026-12-17</td><td>Abaixo de 1024 px, o registro se reagrupa dentro da própria linha, sem rolagem lateral e sem trocar a árvore.</td><td>É o mesmo corte da moldura e da ficha; a linha continua linha, com suas células, para quem lê pela árvore.</td><td>A lista de usuários</td></tr>
       </table>
     </div>
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { useState } from 'react'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DataTable } from './DataTable'
@@ -158,5 +159,245 @@ describe('DataTable — paginação', () => {
 
     expect(screen.queryByRole('combobox', { name: 'Itens por página' })).not.toBeInTheDocument()
     expect(screen.getByText('5 resultados')).toBeInTheDocument()
+  })
+})
+
+describe('DataTable — os estados da região', () => {
+  const pagination = (pageSize: number) => ({
+    page: 1,
+    pageSize,
+    onPageChange: vi.fn(),
+    onPageSizeChange: vi.fn(),
+  })
+  const bodyRows = () => document.querySelectorAll('tbody tr')
+  const footer = () => screen.queryByRole('button', { name: 'Próxima página' })
+
+  it.each([10, 20, 50])(
+    'espera: %i linhas, as do pageSize recebido, fora da árvore, com aria-busy e o cabeçalho de pé',
+    (pageSize) => {
+      render(<DataTable columns={columns} data={[]} isLoading pagination={pagination(pageSize)} />)
+
+      expect(bodyRows()).toHaveLength(pageSize)
+      expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true')
+      // only the header row is in the tree
+      expect(screen.getAllByRole('row')).toHaveLength(1)
+      expect(screen.getAllByRole('columnheader')).toHaveLength(2)
+      for (const row of bodyRows()) expect(row).toHaveAttribute('aria-hidden', 'true')
+    },
+  )
+
+  it('espera sem paginação: cinco linhas, com uma barra por coluna de texto', () => {
+    const withIcon: ColumnDef<Row>[] = [{ id: 'view', header: '', cell: () => null }, ...columns]
+    render(<DataTable columns={withIcon} data={[]} isLoading />)
+
+    expect(bodyRows()).toHaveLength(5)
+    const cells = bodyRows()[0]!.querySelectorAll('td')
+    expect(cells).toHaveLength(3)
+    // the column with no header (an icon) waits empty
+    expect(cells[0]!.querySelector('.animate-pulse')).toBeNull()
+    expect(cells[1]!.querySelector('.animate-pulse')).not.toBeNull()
+    expect(cells[2]!.querySelector('.animate-pulse')).not.toBeNull()
+  })
+
+  it('fora da espera, a tabela não diz aria-busy', () => {
+    render(<DataTable columns={columns} data={data} />)
+    expect(screen.getByRole('table')).not.toHaveAttribute('aria-busy')
+  })
+
+  it('a espera vem antes da mensagem, do vazio e das linhas', () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={data}
+        isLoading
+        message={{ text: 'Falhou.', role: 'alert' }}
+        emptyState={{ text: 'Vazio.' }}
+        pagination={pagination(10)}
+      />,
+    )
+
+    expect(bodyRows()).toHaveLength(10)
+    expect(screen.queryByText('Falhou.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Vazio.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Alice')).not.toBeInTheDocument()
+  })
+
+  it('a mensagem vem antes do vazio e das linhas, numa linha só, com a ação', () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={data}
+        message={{
+          text: 'Falhou.',
+          role: 'alert',
+          tone: 'danger',
+          action: <button type="button">Tentar de novo</button>,
+        }}
+        emptyState={{ text: 'Vazio.' }}
+      />,
+    )
+
+    expect(bodyRows()).toHaveLength(1)
+    const row = screen.getByRole('row', { name: /Falhou\./ })
+    expect(row.querySelector('td')).toHaveAttribute('colspan', '2')
+    expect(screen.getByRole('alert')).toHaveTextContent('Falhou.')
+    expect(screen.getByRole('alert')).toHaveClass('text-destructive')
+    expect(row).toContainElement(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(screen.queryByText('Vazio.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Alice')).not.toBeInTheDocument()
+  })
+
+  it('sem linhas e sem mensagem: o vazio, como status, com a segunda frase em outro elemento', () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={[]}
+        emptyState={{ text: 'Nada aqui', secondary: 'Tente outra coisa.' }}
+      />,
+    )
+
+    expect(bodyRows()).toHaveLength(1)
+    expect(screen.getByRole('status')).toHaveTextContent(/^Nada aqui$/)
+    expect(screen.getByText('Tente outra coisa.')).toHaveClass('text-muted-foreground')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('sem emptyState: o vazio padrão, numa linha de mensagem', () => {
+    render(<DataTable columns={columns} data={[]} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Nenhum resultado encontrado.')
+    expect(screen.getByRole('status').closest('td')).toHaveAttribute('colspan', '2')
+  })
+
+  it('o rodapé segue o rowCount recebido: de pé sobre uma mensagem com total, fora sem total e na espera', () => {
+    const { rerender } = render(
+      <DataTable
+        columns={columns}
+        data={[]}
+        rowCount={25}
+        message={{ text: 'Esta página está fora do intervalo.' }}
+        pagination={{ ...pagination(10), page: 9 }}
+      />,
+    )
+    expect(screen.getByText('9 / 3')).toBeInTheDocument()
+    expect(footer()).toBeInTheDocument()
+
+    rerender(
+      <DataTable
+        columns={columns}
+        data={[]}
+        message={{ text: 'Falhou.', role: 'alert' }}
+        pagination={pagination(10)}
+      />,
+    )
+    expect(footer()).not.toBeInTheDocument()
+
+    rerender(<DataTable columns={columns} data={[]} isLoading pagination={pagination(10)} />)
+    expect(footer()).not.toBeInTheDocument()
+  })
+
+  it('a linha que quem usa diz apagada leva o tom, e só ela', () => {
+    render(<DataTable columns={columns} data={data} isRowMuted={(row) => row.id === '2'} />)
+
+    expect(screen.getByText('Bob').closest('tr')).toHaveClass('text-muted-foreground')
+    expect(screen.getByText('Alice').closest('tr')).not.toHaveClass('text-muted-foreground')
+  })
+
+  it('só as linhas de dado realçam sob o ponteiro', () => {
+    const { rerender } = render(<DataTable columns={columns} data={data} />)
+    expect(screen.getByText('Alice').closest('tr')).toHaveClass('hover:bg-accent')
+    expect(screen.getByText('Nome').closest('tr')).not.toHaveClass('hover:bg-accent')
+
+    rerender(<DataTable columns={columns} data={[]} message={{ text: 'Falhou.' }} />)
+    expect(screen.getByText('Falhou.').closest('tr')).not.toHaveClass('hover:bg-accent')
+
+    rerender(<DataTable columns={columns} data={[]} isLoading />)
+    for (const row of bodyRows()) expect(row).not.toHaveClass('hover:bg-accent')
+  })
+})
+
+// The footer leaves the page while the region waits. Whoever used one of its controls is
+// owed the focus when it comes back: it must not be left on the body.
+describe('DataTable — o foco depois de usar o rodapé', () => {
+  function Paged({ total }: { total: number }) {
+    const [page, setPage] = useState(1)
+    const [pageSize, setPageSize] = useState(10)
+    const [waiting, setWaiting] = useState(false)
+    const read = () => {
+      setWaiting(true)
+      setTimeout(() => setWaiting(false), 30)
+    }
+    return (
+      <DataTable
+        columns={columns}
+        data={data}
+        isLoading={waiting}
+        rowCount={waiting ? undefined : total}
+        pagination={{
+          page,
+          pageSize,
+          onPageChange: (next) => {
+            setPage(next)
+            read()
+          },
+          onPageSizeChange: (size) => {
+            setPageSize(size)
+            read()
+          },
+        }}
+      />
+    )
+  }
+
+  it('"Próxima página" pelo teclado: o foco volta à seta quando o rodapé volta', async () => {
+    render(<Paged total={25} />)
+    screen.getByRole('button', { name: 'Próxima página' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true'))
+    await screen.findByText('2 / 3')
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Próxima página' })).toHaveFocus(),
+    )
+  })
+
+  it('na última página a seta usada fica desabilitada: o foco vai à outra', async () => {
+    render(<Paged total={15} />)
+    screen.getByRole('button', { name: 'Próxima página' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    await screen.findByText('2 / 2')
+    expect(screen.getByRole('button', { name: 'Próxima página' })).toBeDisabled()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Página anterior' })).toHaveFocus(),
+    )
+  })
+
+  it('"Itens por página": o foco volta ao seletor quando o rodapé volta', async () => {
+    render(<Paged total={25} />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Itens por página' }))
+    await waitFor(() => screen.getByRole('option', { name: '50 por página' }))
+    fireEvent.click(screen.getByRole('option', { name: '50 por página' }))
+
+    await screen.findByText('1 / 1')
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Itens por página' })).toHaveFocus(),
+    )
+  })
+
+  it('com o foco já em outro lugar, o rodapé não o toma', async () => {
+    render(
+      <>
+        <input aria-label="outro" />
+        <Paged total={25} />
+      </>,
+    )
+    screen.getByRole('button', { name: 'Próxima página' }).focus()
+    await userEvent.keyboard('{Enter}')
+    screen.getByRole('textbox', { name: 'outro' }).focus()
+
+    await screen.findByText('2 / 3')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.getByRole('textbox', { name: 'outro' })).toHaveFocus()
   })
 })

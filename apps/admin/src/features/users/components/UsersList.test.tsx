@@ -101,6 +101,92 @@ describe('UsersPage — a tabela', () => {
   })
 })
 
+describe('UsersPage — os nomes acessíveis e as palavras', () => {
+  it('a busca responde por "Busca" e os dois seletores pelo nome de cada um', async () => {
+    renderPage()
+    await waitFor(() => screen.getByText('Alice Silva'))
+
+    expect(screen.getByRole('textbox', { name: 'Busca' })).toHaveAttribute(
+      'placeholder',
+      'Buscar por nome ou email...',
+    )
+    // the visible value stays inside the trigger: the screen tests find it by its text
+    expect(screen.getByRole('combobox', { name: 'Filtrar por perfil' })).toHaveTextContent('Member')
+    expect(screen.getByRole('combobox', { name: 'Filtrar por status' })).toHaveTextContent('Todos')
+  })
+
+  it('"Validado" lê "Sim" ou "Não" como texto, sem ícone', async () => {
+    server.use(
+      http.get(`${API_BASE}/users`, () =>
+        HttpResponse.json({
+          users: [alice, { ...bob, validated_at: '2024-01-02T00:00:00Z' }],
+          total: 2,
+        }),
+      ),
+    )
+    renderPage()
+    await waitFor(() => screen.getByText('Alice Silva'))
+
+    const cellOf = (name: string) =>
+      within(screen.getByText(name).closest('tr')!).getAllByRole('cell')[4]
+    expect(cellOf('Alice Silva')).toHaveTextContent(/^Não$/)
+    expect(cellOf('Bob Souza')).toHaveTextContent(/^Sim$/)
+    expect(cellOf('Alice Silva').querySelector('svg')).toBeNull()
+    expect(cellOf('Bob Souza').querySelector('svg')).toBeNull()
+  })
+
+  it('o perfil e o status são uma palavra num elemento, sem selo', async () => {
+    renderPage()
+    await waitFor(() => screen.getByText('Alice Silva'))
+
+    const cells = within(screen.getByText('Alice Silva').closest('tr')!).getAllByRole('cell')
+    expect(cells[3].firstElementChild).toHaveTextContent('Member')
+    expect(cells[5]).toHaveTextContent('Ativo')
+    expect(document.querySelector('[data-slot="badge"]')).toBeNull()
+  })
+})
+
+describe('UsersPage — a linha do excluído', () => {
+  it('fica em texto apagado pelo tom da linha, nunca por opacidade, e sem lixeira', async () => {
+    server.use(
+      http.get(`${API_BASE}/users`, () =>
+        HttpResponse.json({
+          users: [alice, { ...bob, deleted_at: '2024-02-01T00:00:00Z' }],
+          total: 2,
+        }),
+      ),
+    )
+    renderPage()
+    await waitFor(() => screen.getByText('Bob Souza'))
+
+    const row = screen.getByText('Bob Souza').closest('tr')!
+    expect(row).not.toHaveClass('opacity-50')
+    expect(row).toHaveClass('text-muted-foreground')
+    expect(within(row).getByText('Deletado')).toHaveClass('text-destructive')
+    expect(within(row).getByText('Não')).not.toHaveClass('text-warning')
+    expect(within(row).queryByRole('button')).toBeNull()
+    expect(within(row).getByRole('link', { name: 'Ver detalhes' })).toBeInTheDocument()
+    expect(screen.getByText('Alice Silva').closest('tr')).not.toHaveClass('text-muted-foreground')
+  })
+})
+
+describe('UsersPage — os ícones', () => {
+  it('"Novo Usuário" não tem ícone, a lupa é decoração e nenhum cabeçalho de coluna tem ícone', async () => {
+    renderPage()
+    await waitFor(() => screen.getByText('Alice Silva'))
+
+    expect(screen.getByRole('button', { name: 'Novo Usuário' }).querySelector('svg')).toBeNull()
+    const magnifier = screen
+      .getByRole('textbox', { name: 'Busca' })
+      .parentElement!.querySelector('svg')
+    expect(magnifier).toHaveAttribute('aria-hidden', 'true')
+    expect(document.querySelector('thead svg')).toBeNull()
+    // per row: the eye and the trash can, and nothing else
+    const row = screen.getByText('Alice Silva').closest('tr')!
+    expect(row.querySelectorAll('svg')).toHaveLength(2)
+  })
+})
+
 describe('UsersPage — a confirmação de exclusão', () => {
   it('diz o nome da pessoa daquela linha', async () => {
     renderPage()
@@ -112,6 +198,26 @@ describe('UsersPage — a confirmação de exclusão', () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent(
       'Tem certeza que deseja excluir Bob Souza?',
     )
+  })
+})
+
+describe('UsersPage — o foco depois de cancelar a exclusão', () => {
+  it('cancelar devolve o foco à lixeira da linha, que segue sendo o mesmo elemento', async () => {
+    renderPage()
+    await waitFor(() => screen.getByText('Bob Souza'))
+
+    const trash = () =>
+      within(screen.getByText('Bob Souza').closest('tr')!).getByRole('button', { name: 'Excluir' })
+    const opener = trash()
+    await userEvent.click(opener)
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }),
+    )
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    // the cells are not mounted again when the list renders: the opener is still on the page
+    expect(trash()).toBe(opener)
+    await waitFor(() => expect(trash()).toHaveFocus())
   })
 })
 

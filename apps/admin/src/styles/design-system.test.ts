@@ -108,3 +108,45 @@ describe('o bloco de tokens da página do design system e o CSS', () => {
     expect(offenders).toEqual([])
   })
 })
+
+// What part 2 of the redesign put on the page: the sections, and the sentences of the
+// states of a region, which are written once in the app.
+describe('a página do design system e a tabela, a paginação e os estados de região', () => {
+  it('a página tem as seções da tabela, das palavras, do campo de 32 px, da paginação e dos estados', () => {
+    for (const title of [
+      'Campo de 32 px e busca',
+      'Tabela',
+      'Perfil, validado e status por palavra',
+      'Paginação',
+      'Estados de região',
+    ]) {
+      expect(page, title).toContain(`<h2>${title}</h2>`)
+    }
+  })
+
+  it('cada frase de estado de região da página é a do app', async () => {
+    const { REGION_TEXTS } = await import('@/lib/region-texts')
+    for (const key of [
+      'readError',
+      'retry',
+      'forbidden',
+      'outOfRange',
+      'noUsers',
+      'noUsersHint',
+    ] as const) {
+      expect(page, key).toContain(`>${REGION_TEXTS[key]}<`)
+    }
+  })
+
+  it('o retrato da tabela usa a altura de linha do token, e a página não escreve cor fora dos tokens', () => {
+    const portrait = readFileSync(
+      path.resolve(here, '../../../../design/design-system/admin/components.css'),
+      'utf-8',
+    )
+    expect(portrait).toMatch(/\[data-slot='table-cell'\] \{\s*height: var\(--u-row-h\)/)
+    const start = portrait.indexOf('/* ---------- field of 32 px and the search ---------- */')
+    const end = portrait.indexOf('/* ---------- icons of the base components')
+    expect(start).toBeGreaterThan(-1)
+    expect(portrait.slice(start, end)).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|oklch\(|hsl\(/i)
+  })
+})

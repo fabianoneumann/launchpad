@@ -1,24 +1,16 @@
-import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 
 type Role = 'ADMIN' | 'MEMBER' | 'USER'
 
+// The role is said by the word and its weight, never by a pill or a colour of its own:
+// "Admin" and "Member" take the colour of the row they are in.
 const roleConfig: Record<Role, { label: string; className: string }> = {
-  ADMIN: {
-    label: 'Admin',
-    className: 'bg-red-500/15 text-red-500 dark:text-red-300 border-red-500/20',
-  },
-  MEMBER: {
-    label: 'Member',
-    className: 'bg-blue-500/15 text-blue-500 dark:text-blue-300 border-blue-500/20',
-  },
-  USER: { label: 'User', className: 'bg-muted text-muted-foreground border-border' },
+  ADMIN: { label: 'Admin', className: 'font-medium' },
+  MEMBER: { label: 'Member', className: 'font-normal' },
+  USER: { label: 'User', className: 'font-normal text-muted-foreground' },
 }
 
 export function RoleBadge({ role }: { role: Role }) {
   const { label, className } = roleConfig[role]
-  return (
-    <Badge variant="outline" className={`text-xs font-medium ${className}`}>
-      {label}
-    </Badge>
-  )
+  return <span className={cn('text-sm', className)}>{label}</span>
 }

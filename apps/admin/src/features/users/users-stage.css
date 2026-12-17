@@ -33,46 +33,17 @@
 
 /* ---------- the list ---------- */
 
-.users-stage [data-slot='data-table-frame'] {
-  border-color: var(--u-rule);
-}
-
 /*
  * Fixed columns, so a long name or e-mail wraps instead of widening the table. The six
  * narrow columns add up to 472 px; the name takes 22% and the e-mail the rest. The
  * minimum width keeps 199 px for the name and 233 px for the e-mail, room for an
  * ordinary address on one line; under it the table scrolls sideways in its container.
+ * The skin of the table (row height, rule, hover, header, the colour and the letter) is
+ * the one of the base component, `components/ui/table.tsx`: nothing of it is repeated here.
  */
 .users-stage [data-slot='table'] {
   table-layout: fixed;
   min-width: 904px;
-  color: var(--u-text);
-  font-size: var(--u-body-size);
-  line-height: var(--u-body-lh);
-}
-
-.users-stage [data-slot='table-row'] {
-  border-color: var(--u-rule);
-}
-
-.users-stage [data-slot='table-header'] [data-slot='table-row']:hover {
-  background: transparent;
-}
-
-.users-stage [data-slot='table-body'] [data-slot='table-row']:hover {
-  background: var(--u-hover);
-}
-
-.users-stage [data-slot='table-head'] {
-  height: var(--u-row-h);
-  padding: 0 8px;
-  color: var(--u-muted);
-  font-weight: 400;
-}
-
-.users-stage [data-slot='table-cell'] {
-  height: var(--u-row-h);
-  padding: 0 8px;
 }
 
 .users-stage .users-col-eye,
@@ -108,12 +79,6 @@
 .users-stage .users-col-created {
   width: 112px;
   font-variant-numeric: lining-nums tabular-nums;
-}
-
-/* the footer of the list keeps today's skin; its text takes the muted token, which holds
-   4.5 on the plane of the list in both themes */
-.users-stage [data-slot='data-table-pagination'] .text-muted-foreground {
-  color: var(--u-muted);
 }
 
 .users-stage .users-icon-target {
@@ -193,6 +158,138 @@
   [data-slot='table-body']
   [data-slot='table-row'].users-row-open:hover {
   background: var(--u-row-open);
+}
+
+/* ---------- under 1024 px: each record regrouped inside its own row ---------- */
+
+/*
+ * The same cut as the shell and the sheet. The tree does not change: the row is still a
+ * `tr` with its `td`s (the base table writes the roles out, so they hold with another
+ * `display`), laid out as lines that wrap: the eye, the name and the trash can; the
+ * e-mail; then role, validated, status and date as pairs of label and value. The left
+ * padding of the row is the column of the eye (8 + 24 + 8 px), so every line starts where
+ * the name starts. Nothing scrolls sideways.
+ */
+@media (width < 1024px) {
+  .users-stage .users-list table {
+    display: block;
+    table-layout: auto;
+    min-width: 0;
+  }
+
+  /* out of view, still in the accessibility tree: the column headers name the cells */
+  .users-stage .users-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .users-stage .users-list tbody {
+    display: block;
+  }
+
+  .users-stage .users-list tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 8px 8px 8px 40px;
+  }
+
+  .users-stage .users-list tbody > tr > td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+  }
+
+  /* first line: the eye (in the left padding of the row), the name, the trash can */
+  .users-stage .users-list tbody > tr > .users-col-eye,
+  .users-stage .users-list tbody > tr > .users-col-actions {
+    display: flex;
+    flex: none;
+    width: 24px;
+    height: var(--u-row-h);
+    align-items: center;
+  }
+
+  .users-stage .users-list tbody > tr > .users-col-eye {
+    margin-right: 8px;
+    margin-left: -32px;
+  }
+
+  .users-stage .users-list tbody > tr > .users-col-actions {
+    margin-left: 8px;
+  }
+
+  .users-stage .users-list tbody > tr > .users-col-name {
+    flex: 1 1 0;
+    overflow-wrap: break-word;
+  }
+
+  /* second line: the e-mail. The trash can is the last cell of the row and is drawn on the
+     first line: the lines after it are ordered behind. The Tab keeps the order of the
+     tree, the eye and then the trash can, the two controls of a record. */
+  .users-stage .users-list tbody > tr > .users-col-email {
+    flex: 0 0 100%;
+    order: 1;
+  }
+
+  /* third line on: the four pairs, 16 px apart, wrapping with nothing between the lines */
+  .users-stage .users-list tbody > tr > td[data-label] {
+    flex: none;
+    order: 1;
+    margin-right: 16px;
+  }
+
+  .users-stage .users-list tbody > tr > .users-col-created {
+    margin-right: 0;
+  }
+
+  /* the label of a pair: decoration for the eye, with an empty text alternative, since
+     the column header already names the cell */
+  .users-stage .users-list tbody > tr > td[data-label]::before {
+    margin-right: 6px;
+    color: var(--u-muted);
+    /* the first line is for a browser that does not read the text alternative */
+    content: attr(data-label);
+    content: attr(data-label) / '';
+  }
+
+  /* a waiting row: the height of a record with one line per field (8 + 32 + 22 + 22 + 8),
+     with the bars of the name, the e-mail and the role */
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-email,
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-role {
+    display: flex;
+    flex: 0 0 100%;
+    height: var(--u-body-lh);
+    align-items: center;
+    margin-right: 0;
+  }
+
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-validated,
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-status,
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-created {
+    display: none;
+  }
+
+  .users-stage .users-list tbody > tr[data-kind='wait'] > td[data-label]::before {
+    content: none;
+  }
+
+  /* a message takes the whole width; its action goes under the sentence when it must */
+  .users-stage .users-list tbody > tr[data-kind='message'] {
+    display: block;
+    padding: 0;
+  }
+
+  .users-stage .users-list tbody > tr[data-kind='message'] > td {
+    min-height: calc(48px - 1px);
+    padding: 7.5px 8px;
+  }
 }
 
 /* ---------- the sheet ---------- */

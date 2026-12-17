@@ -382,6 +382,289 @@ input[data-slot='form-control']:disabled,
   background: var(--u-rule);
 }
 
+/* ---------- field of 32 px and the search ---------- */
+
+/* the `inputSize="sm"` of `ui/input.tsx`: the height of a table row, for a line of filters */
+/* the app says the size by a class of the variant, which this page cannot read: the hook is of the page */
+[data-slot='input'].ds-input-sm {
+  height: var(--u-row-h);
+}
+
+/* `shared/SearchField.tsx`: the magnifier is decoration, 8 px from the edge; the text starts at 32 px */
+.ds-search {
+  position: relative;
+}
+
+.ds-search > svg {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  translate: 0 -50%;
+  color: var(--u-muted);
+  pointer-events: none;
+}
+
+.ds-search > [data-slot='input'] {
+  padding-left: 31px;
+}
+
+/* ---------- table ---------- */
+
+/*
+ * `ui/table.tsx`: no box of its own (no outline, radius or background), header and rows of
+ * 32 px separated by a 1 px rule, the header in muted text and regular weight. The roles
+ * are written on the elements, so they hold when a screen regroups the cells.
+ */
+[data-slot='table'] {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--u-text);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+}
+
+[data-slot='table-row'] {
+  border-bottom: 1px solid var(--u-rule);
+}
+
+[data-slot='table-head'],
+[data-slot='table-cell'] {
+  height: var(--u-row-h);
+  padding: 0 8px;
+  border: 0;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+[data-slot='table-head'] {
+  color: var(--u-muted);
+  font-weight: 400;
+}
+
+/* a row of data answers to the pointer, with no transition; message and waiting rows do not */
+[data-slot='table-row'][data-kind='data']:is(:hover, [data-force~='hover']) {
+  background: var(--u-hover);
+}
+
+/* the muted tone of a row (a deleted record): muted text, never opacity */
+[data-slot='table-row'][data-tone='muted'] {
+  color: var(--u-muted);
+}
+
+/* the open record of the users list: background, a 4 px bar, the name in medium */
+[data-slot='table-row'].users-row-open,
+[data-slot='table-row'].users-row-open:hover {
+  background: var(--u-row-open);
+}
+
+[data-slot='table-row'].users-row-open > :first-child {
+  box-shadow: inset 4px 0 0 var(--u-open);
+}
+
+[data-slot='table-row'].users-row-open > :nth-child(2) {
+  font-weight: var(--u-strong-weight);
+}
+
+/* a cell that wraps: the row breathes on two lines */
+[data-slot='table-cell'][data-wrap] {
+  padding-block: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* the two targets of a row: 24 px around a 16 px icon */
+.users-icon-target {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--u-text);
+  vertical-align: middle;
+}
+
+.users-icon-target[data-danger] {
+  color: var(--u-danger);
+}
+
+/* ---------- role, validated and status, by word ---------- */
+
+.ds-word-strong {
+  font-weight: var(--u-strong-weight);
+}
+
+.ds-word-muted {
+  color: var(--u-muted);
+}
+
+.ds-word-warning {
+  color: var(--u-warning);
+}
+
+.ds-word-danger {
+  color: var(--u-danger);
+}
+
+/* ---------- the states of a region ---------- */
+
+/* a message row: 48 px with the rule, the sentence 8 px from the edge, the action 12 px after it */
+[data-slot='table-row'][data-kind='message'] > [data-slot='table-cell'] {
+  height: 48px;
+  padding-block: 7.5px;
+  white-space: normal;
+}
+
+.ds-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ds-message > span {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+/* a waiting row: one bar of 12 px per column of text, at 60% of the column */
+[data-slot='table-row'][data-kind='wait'] [data-slot='skeleton'] {
+  width: 60%;
+  height: 12px;
+}
+
+/* ---------- the footer of a table ---------- */
+
+.ds-footer {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.ds-footer[data-narrow] {
+  grid-template-columns: 1fr 1fr;
+  row-gap: 8px;
+}
+
+/* the selector of items per page takes the width of its content, 48 px at least */
+.ds-footer .ds-page-size {
+  width: auto;
+  min-width: 48px;
+}
+
+.ds-footer > .ds-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ds-footer[data-narrow] > .ds-pages {
+  grid-column: span 2;
+  order: 1;
+}
+
+.ds-footer > .ds-pages > span {
+  min-width: 56px;
+  text-align: center;
+}
+
+.ds-footer > p {
+  margin: 0;
+  color: var(--u-muted);
+  text-align: right;
+}
+
+/* the arrows: no outline and no background at rest */
+.ds-footer [data-variant='ghost'][data-size='icon'] {
+  border: 0;
+}
+
+/* ---------- the record regrouped, under 1024 px ---------- */
+
+/*
+ * The users list under 1024 px (`features/users/users-stage.css`): the same row and the
+ * same cells, laid out as lines. The header is clipped, not removed.
+ */
+.ds-regroup {
+  width: 358px;
+}
+
+.ds-regroup [data-slot='table'],
+.ds-regroup [data-slot='table-body'] {
+  display: block;
+}
+
+.ds-regroup [data-slot='table-header'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ds-regroup [data-slot='table-row'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px 8px 8px 40px;
+}
+
+.ds-regroup [data-slot='table-cell'] {
+  display: block;
+  height: auto;
+  padding: 0;
+}
+
+.ds-regroup [data-slot='table-cell']:is(:first-child, :last-child) {
+  display: flex;
+  flex: none;
+  width: 24px;
+  height: var(--u-row-h);
+  align-items: center;
+}
+
+.ds-regroup [data-slot='table-cell']:first-child {
+  margin-right: 8px;
+  margin-left: -32px;
+}
+
+.ds-regroup [data-slot='table-cell']:last-child {
+  margin-left: 8px;
+}
+
+.ds-regroup [data-slot='table-cell']:nth-child(2) {
+  flex: 1 1 0;
+}
+
+.ds-regroup [data-slot='table-cell']:nth-child(3) {
+  flex: 0 0 100%;
+  order: 1;
+}
+
+.ds-regroup [data-slot='table-cell'][data-label] {
+  flex: none;
+  order: 1;
+  margin-right: 16px;
+}
+
+.ds-regroup [data-slot='table-cell'][data-label='Criado em'] {
+  margin-right: 0;
+}
+
+.ds-regroup [data-slot='table-cell'][data-label]::before {
+  margin-right: 6px;
+  color: var(--u-muted);
+  content: attr(data-label);
+  content: attr(data-label) / '';
+}
+
 /* ---------- icons of the base components: 16 px, stroke 1.5 ---------- */
 
 [data-slot='select-trigger'] svg,

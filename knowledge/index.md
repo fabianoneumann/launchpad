@@ -23,7 +23,7 @@ Antes de implementar qualquer feature, leia os arquivos relevantes para a tarefa
 |---|---|---|
 | [architecture/monorepo.md](architecture/monorepo.md) | Turborepo, pnpm workspaces, apps, packages, comandos | Qualquer tarefa no projeto |
 | [architecture/api.md](architecture/api.md) | Stack, estrutura de pastas, 3 camadas, RBAC, Fastify config | Trabalhar em apps/api |
-| [architecture/admin.md](architecture/admin.md) | Stack, shadcn/ui (três camadas), tokens, letra e moldura, Axios client, auth store, DataTable, feature folders | Trabalhar em apps/admin ou mexer na aparência do painel |
+| [architecture/admin.md](architecture/admin.md) | Stack, shadcn/ui (três camadas), tokens, letra e moldura, Axios client, auth store, feature folders | Trabalhar em apps/admin ou mexer na aparência do painel |
 
 ## Patterns — API e Admin
 
@@ -33,6 +33,7 @@ Antes de implementar qualquer feature, leia os arquivos relevantes para a tarefa
 | [patterns/backend-controllers.md](patterns/backend-controllers.md) | Fire-and-forget, rate limiting por rota | Implementar operação secundária não-bloqueante ou configurar rate limit |
 | [patterns/forms.md](patterns/forms.md) | Tabela de decisão web vs admin; padrão admin simples (shadcn form.tsx) e dinâmico (useFieldArray) | Criar formulário no admin ou decidir qual padrão usar |
 | [patterns/routing-admin.md](patterns/routing-admin.md) | TanStack Router file-based, auth guard, `to` vs `href` | Criar ou modificar rotas no admin |
+| [patterns/data-table-admin.md](patterns/data-table-admin.md) | DataTable, a pele da tabela, os estados de região (espera, mensagem, vazio, conteúdo) e quem os decide, o rodapé, o reagrupamento abaixo de 1024 px, o campo de 32 px e a busca | Criar ou mudar uma lista do admin, ou um estado de espera, erro ou vazio |
 | [patterns/shadcn-components.md](patterns/shadcn-components.md) | Primitivos por app: admin=radix-ui, web=@base-ui/react; regra de isolamento cross-app | Adicionar componente ou importar primitivo shadcn/ui |
 | [patterns/data-fetching.md](patterns/data-fetching.md) | Axios + interceptors, TanStack Query (admin SPA) | Implementar chamadas HTTP no admin |
 | [patterns/testing.md](patterns/testing.md) | API: Vitest+InMemory+Supertest. Admin: Vitest+MSW+Playwright | Escrever ou corrigir testes na API ou no admin |

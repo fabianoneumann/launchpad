@@ -43,3 +43,7 @@ A parte 1 do redesenho do admin levou os quinze tokens de cor (catorze nos dois 
 ## [2026-12-16] decisao | a ficha do usuário abre sobre a lista
 
 A rota `/users/$id` passa a desenhar a ficha sobre a lista, em três formas por largura (página, coberta, ancorada), com a memória da lista, o foco, o Esc e a pergunta antes de descartar uma edição (PR 74). A base ganha a seção em `patterns/routing-admin.md`, e saem dela as rotas `tours` e `extras`, que não existem, e o comando de seed que não existia.
+
+## [2026-12-17] decisao | a lista de usuários: tabela sem caixa, estados de região e reagrupamento (issue 83)
+
+A parte 2 do redesenho do admin tirou a caixa da tabela (a pele passou a morar em `ui/table.tsx`, com os papéis escritos nos elementos), trocou os selos de perfil e de status e o ícone de validado por palavras e deu à região da tabela uma ordem de estados: espera, mensagem, vazio, conteúdo. Com isso saíram três defeitos da issue 69: a leitura que falha e o 403 deixaram de se mostrar como lista vazia, e criar usuário com 403 ou 500 passou a dizer a falha no diálogo; a página além da última ganhou frase própria. Abaixo de 1024 px cada registro se reagrupa dentro da própria linha, sem rolagem lateral e sem trocar a árvore. O texto novo está em `patterns/data-table-admin.md`, e foi conferido contra o código por um agente que não o escreveu.

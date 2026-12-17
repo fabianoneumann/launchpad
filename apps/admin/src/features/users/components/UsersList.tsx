@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Eye, Plus, Trash2, XCircle } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { isAxiosError } from 'axios'
+import { Eye, Trash2 } from 'lucide-react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from '@tanstack/react-router'
 import { router } from '@/app/router'
@@ -23,11 +24,13 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { DataTable } from '@/components/shared/DataTable/DataTable'
 import { RoleBadge } from '@/components/shared/RoleBadge'
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { EmptyState } from '@/components/shared/EmptyState'
+import { ValidatedWord } from '@/components/shared/ValidatedWord'
+import { REGION_TEXTS } from '@/lib/region-texts'
+import type { RegionMessage } from '@/components/shared/RegionMessageRow'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/shared/SearchField'
 import {
   Select,
   SelectContent,
@@ -47,6 +50,15 @@ const COLUMN_CLASS: Record<string, string> = {
   actions: 'users-col-actions',
 }
 
+// Under 1024 px the row regroups its cells, and these four show as a pair: the name of
+// the column, drawn by CSS from this attribute, and the value.
+const COLUMN_LABEL: Record<string, string> = {
+  role: 'Perfil',
+  validated: 'Validado',
+  status: 'Status',
+  created_at: 'Criado em',
+}
+
 interface UsersListProps {
   state: UsersListState
   /** `replace` asks `/users` to swap the history entry instead of adding one. */
@@ -57,13 +69,18 @@ interface UsersListProps {
 
 export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const { page, perPage, role, search, status } = state
-  const { data, isLoading, isError, isFetching, dataUpdatedAt, errorUpdatedAt } = useUsers({
-    page,
-    perPage,
-    role,
-    search,
-    status,
-  })
+  const {
+    data,
+    error,
+    isLoading,
+    isPending,
+    isError,
+    isFetching,
+    fetchStatus,
+    dataUpdatedAt,
+    errorUpdatedAt,
+    refetch,
+  } = useUsers({ page, perPage, role, search, status })
   const deleteUser = useDeleteUser()
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   // The name outlives the target, so the sentence does not change while the dialog closes.
@@ -72,6 +89,14 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const currentUser = useAuthStore((s) => s.user)
   const rootRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const retryRef = useRef<HTMLButtonElement>(null)
+  // The reading "Tentar de novo" asked for, by the state it was asked in: while it does
+  // not answer the region waits, even with rows of an older reading in the cache.
+  const listKey = JSON.stringify([page, perPage, role, search, status])
+  const [retryOf, setRetryOf] = useState<string | null>(null)
+  // The retry button had the focus when it was pressed: it is owed the focus back if the
+  // reading fails again.
+  const retryHadFocus = useRef(false)
 
   const underSheet = sheet !== undefined
   const access = sheet ? listAccessFor(sheet.layout) : undefined
@@ -129,6 +154,62 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     onStateChange,
   ])
 
+  // What the region shows, in this order: waiting; no permission; reading error (even
+  // with older rows kept); out of range; empty; content.
+  // A reading held with no network is neither fetching nor answered: it still waits, and
+  // never reads as an empty list.
+  const retrying = retryOf === listKey && fetchStatus !== 'idle'
+  const waiting = isPending || retrying
+  const forbidden = isError && isAxiosError(error) && error.response?.status === 403
+  const readError = isError && !forbidden
+  const emptyPage = !isError && !!data && data.users.length === 0 && data.total > 0
+  // After a delete, the page that emptied is on its way to the last one that exists (the
+  // effect above): until it gets there the region waits, and never says "out of range".
+  const settlingDelete = emptyPage && peekDeletion() !== null
+  const outOfRange = emptyPage && !settlingDelete
+  const showRetry = readError && !waiting
+
+  function retry() {
+    retryHadFocus.current = document.activeElement === retryRef.current
+    // The button leaves the tree while the region waits: the focus goes to the title of
+    // the list, so it does not fall on the body.
+    if (retryHadFocus.current) titleRef.current?.focus()
+    setRetryOf(listKey)
+    void refetch().finally(() => setRetryOf(null))
+  }
+
+  // The retry failed again: the button is back, and takes the focus it had, unless the
+  // focus has gone elsewhere meanwhile. When the retry works, the focus stays on the title.
+  useEffect(() => {
+    if (waiting || !retryHadFocus.current) return
+    retryHadFocus.current = false
+    if (showRetry && document.activeElement === titleRef.current) retryRef.current?.focus()
+  }, [waiting, showRetry])
+
+  let message: RegionMessage | undefined
+  if (forbidden) {
+    message = { text: REGION_TEXTS.forbidden }
+  } else if (readError) {
+    message = {
+      text: REGION_TEXTS.readError,
+      // under a covered sheet the list is context: muted text, no control in the tree, and
+      // a failure that is not announced as an alert
+      role: access?.controlsHidden ? 'status' : 'alert',
+      tone: access?.controlsHidden ? 'muted' : 'danger',
+      action: (
+        <span {...controlsOut}>
+          <Button ref={retryRef} type="button" variant="outline" size="sm" onClick={retry}>
+            {REGION_TEXTS.retry}
+          </Button>
+        </span>
+      ),
+    }
+  } else if (outOfRange) {
+    message = { text: REGION_TEXTS.outOfRange }
+  }
+  // The footer needs the total: it shows only over content and over a page out of range.
+  const footerTotal = waiting || settlingDelete || isError ? undefined : data?.total
+
   function navigate(patch: Partial<UsersListState>) {
     if (patch.perPage !== undefined) {
       useUIPreferencesStore.getState().setUsersPerPage(patch.perPage)
@@ -136,91 +217,98 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     onStateChange({ page, perPage, role, search, status, ...patch })
   }
 
-  const columns: ColumnDef<User>[] = [
-    {
-      id: 'view',
-      header: '',
-      cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              to="/users/$id"
-              params={{ id: row.original.id }}
-              className="users-icon-target"
-              aria-label="Ver detalhes"
-              data-user-eye={row.original.id}
-            >
-              <Eye aria-hidden="true" />
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent>Ver detalhes</TooltipContent>
-        </Tooltip>
-      ),
-    },
-    { accessorKey: 'name', header: 'Nome' },
-    {
-      accessorKey: 'email',
-      header: 'Email',
-      cell: ({ row }) => breakableEmail(row.original.email),
-    },
-    {
-      accessorKey: 'role',
-      header: 'Perfil',
-      cell: ({ row }) => <RoleBadge role={row.original.role} />,
-    },
-    {
-      id: 'validated',
-      header: 'Validado',
-      cell: ({ row }) =>
-        row.original.validated_at ? (
-          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-        ) : (
-          <XCircle className="h-4 w-4 text-muted-foreground/40" />
-        ),
-    },
-    {
-      id: 'status',
-      header: 'Status',
-      cell: ({ row }) => <StatusBadge deletedAt={row.original.deleted_at} />,
-    },
-    {
-      accessorKey: 'created_at',
-      header: 'Criado em',
-      cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString('pt-BR'),
-    },
-    {
-      id: 'actions',
-      header: '',
-      cell: ({ row }) => {
-        const user = row.original
-        if (user.deleted_at) return null
-        return (
+  // The same columns from one render to the next: a cell is drawn by its function, and a
+  // new function would mount every cell again, taking the focus away from the trash can
+  // or the eye that had it (the confirmation gives the focus back to who opened it).
+  const currentUserId = currentUser?.id
+  const columns = useMemo<ColumnDef<User>[]>(
+    () => [
+      {
+        id: 'view',
+        header: '',
+        cell: ({ row }) => (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span>
-                <button
-                  type="button"
-                  className="users-icon-target"
-                  data-danger=""
-                  disabled={currentUser?.id === user.id}
-                  aria-label="Excluir"
-                  onClick={() => {
-                    setDeleteTarget({ id: user.id, name: user.name })
-                    setDeleteName(user.name)
-                  }}
-                >
-                  <Trash2 aria-hidden="true" />
-                </button>
-              </span>
+              <Link
+                to="/users/$id"
+                params={{ id: row.original.id }}
+                className="users-icon-target"
+                aria-label="Ver detalhes"
+                data-user-eye={row.original.id}
+              >
+                <Eye aria-hidden="true" />
+              </Link>
             </TooltipTrigger>
-            <TooltipContent>
-              {currentUser?.id === user.id ? 'Você não pode excluir sua própria conta' : 'Excluir'}
-            </TooltipContent>
+            <TooltipContent>Ver detalhes</TooltipContent>
           </Tooltip>
-        )
+        ),
       },
-    },
-  ]
+      { accessorKey: 'name', header: 'Nome' },
+      {
+        accessorKey: 'email',
+        header: 'Email',
+        cell: ({ row }) => breakableEmail(row.original.email),
+      },
+      {
+        accessorKey: 'role',
+        header: 'Perfil',
+        cell: ({ row }) => <RoleBadge role={row.original.role} />,
+      },
+      {
+        id: 'validated',
+        header: 'Validado',
+        cell: ({ row }) => (
+          <ValidatedWord
+            validated={!!row.original.validated_at}
+            muted={!!row.original.deleted_at}
+          />
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        cell: ({ row }) => <StatusBadge deletedAt={row.original.deleted_at} />,
+      },
+      {
+        accessorKey: 'created_at',
+        header: 'Criado em',
+        cell: ({ row }) => new Date(row.original.created_at).toLocaleDateString('pt-BR'),
+      },
+      {
+        id: 'actions',
+        header: '',
+        cell: ({ row }) => {
+          const user = row.original
+          if (user.deleted_at) return null
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <button
+                    type="button"
+                    className="users-icon-target"
+                    data-danger=""
+                    disabled={currentUserId === user.id}
+                    aria-label="Excluir"
+                    onClick={() => {
+                      setDeleteTarget({ id: user.id, name: user.name })
+                      setDeleteName(user.name)
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {currentUserId === user.id ? 'Você não pode excluir sua própria conta' : 'Excluir'}
+              </TooltipContent>
+            </Tooltip>
+          )
+        },
+      },
+    ],
+    [currentUserId],
+  )
 
   function confirmDelete() {
     if (!deleteTarget) return
@@ -239,10 +327,6 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     })
   }
 
-  // With the sheet open, a failed reading leaves the plane of the list bare: the page
-  // header and the filters stay, the table, the footer and the empty state do not.
-  const showTable = !(underSheet && isError)
-
   return (
     <div ref={rootRef} className="users-list">
       <PageLayout
@@ -251,88 +335,79 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
         titleProps={{ ref: titleRef, tabIndex: -1, className: 'users-page-title' }}
         actions={
           <div {...controlsOut}>
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Novo Usuário
-            </Button>
+            <Button onClick={() => setCreateOpen(true)}>Novo Usuário</Button>
           </div>
         }
       >
-        <div className="flex flex-col sm:flex-row gap-3" {...controlsOut}>
-          <Input
-            placeholder="Buscar por nome ou email..."
-            className="sm:max-w-xs"
-            defaultValue={search ?? ''}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                navigate({ search: e.currentTarget.value || undefined, page: 1 })
+        {/* 16 px from the page header to the filters and from the filters to the table:
+            the page layout gives 24 px between its blocks, and this one takes 8 back */}
+        <div className="-mt-2 flex flex-col gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row" {...controlsOut}>
+            <SearchField
+              aria-label="Busca"
+              placeholder="Buscar por nome ou email..."
+              className="sm:min-w-[200px] sm:flex-1"
+              defaultValue={search ?? ''}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  navigate({ search: e.currentTarget.value || undefined, page: 1 })
+                }
+              }}
+            />
+            <Select
+              value={role ?? 'all'}
+              onValueChange={(v) =>
+                navigate({ role: v === 'all' ? undefined : (v as User['role']), page: 1 })
               }
-            }}
-          />
-          <Select
-            value={role ?? 'all'}
-            onValueChange={(v) =>
-              navigate({ role: v === 'all' ? undefined : (v as User['role']), page: 1 })
-            }
-          >
-            <SelectTrigger className="sm:w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
-              <SelectItem value="ADMIN">Admin</SelectItem>
-              <SelectItem value="MEMBER">Member</SelectItem>
-              <SelectItem value="USER">User</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={status}
-            onValueChange={(v) => navigate({ status: v as typeof status, page: 1 })}
-          >
-            <SelectTrigger className="sm:w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">Ativos</SelectItem>
-              <SelectItem value="deleted">Deletados</SelectItem>
-              <SelectItem value="all">Todos</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+            >
+              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label="Filtrar por perfil">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="ADMIN">Admin</SelectItem>
+                <SelectItem value="MEMBER">Member</SelectItem>
+                <SelectItem value="USER">User</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={status}
+              onValueChange={(v) => navigate({ status: v as typeof status, page: 1 })}
+            >
+              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label="Filtrar por status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">Ativos</SelectItem>
+                <SelectItem value="deleted">Deletados</SelectItem>
+                <SelectItem value="all">Todos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-        {showTable && (
           <DataTable
             columns={columns}
             data={data?.users ?? []}
-            isLoading={isLoading}
-            rowCount={data?.total}
+            isLoading={waiting || settlingDelete}
+            rowCount={footerTotal}
+            message={message}
             pagination={{
               page,
               pageSize: perPage,
               onPageChange: (p) => navigate({ page: p }),
               onPageSizeChange: (size) => navigate({ perPage: size, page: 1 }),
             }}
-            rowClassName={(row) =>
-              [
-                row.deleted_at ? 'opacity-50' : '',
-                row.id === sheet?.openUserId ? 'users-row-open' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')
-            }
+            rowClassName={(row) => (row.id === sheet?.openUserId ? 'users-row-open' : '')}
+            isRowMuted={(row) => !!row.deleted_at}
             columnAttrs={(columnId) => ({
               className: COLUMN_CLASS[columnId],
+              'data-label': COLUMN_LABEL[columnId],
               ...(access?.hiddenColumns.includes(columnId) ? OUT_OF_TREE : undefined),
             })}
             paginationAttrs={controlsOut}
-            emptyState={
-              <EmptyState
-                title="Nenhum usuário encontrado"
-                description="Tente ajustar os filtros."
-              />
-            }
+            emptyState={{ text: REGION_TEXTS.noUsers, secondary: REGION_TEXTS.noUsersHint }}
           />
-        )}
+        </div>
 
         <ConfirmDialog
           open={!!deleteTarget}

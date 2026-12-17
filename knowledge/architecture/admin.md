@@ -102,7 +102,7 @@ Os tokens moram no CSS do admin, e não em `packages/ui` (que só tem um `README
 
 ## DataTable, estados de região e rodapé
 
-O `DataTable` (`src/components/shared/DataTable`) é a tabela genérica do painel, sobre `@tanstack/react-table` v8, com paginação manual. A pele mora em `ui/table.tsx`; a região mostra uma coisa por vez (espera, mensagem, vazio, conteúdo), e quem decide o estado é a tela. As propriedades, a ordem dos estados, o rodapé, o reagrupamento abaixo de 1024 px e o campo de 32 px estão em `knowledge/patterns/data-table-admin.md`.
+O `DataTable` (`apps/admin/src/components/shared/DataTable/DataTable.tsx`) é a tabela genérica do painel, sobre `@tanstack/react-table` v8, com paginação manual. A pele mora em `ui/table.tsx`; a região mostra uma coisa por vez (espera, mensagem, vazio, conteúdo), e quem decide o estado é a tela. As propriedades, a ordem dos estados, o rodapé, o reagrupamento abaixo de 1024 px e o campo de 32 px estão em `knowledge/patterns/data-table-admin.md`.
 
 ## Stack adicional
 

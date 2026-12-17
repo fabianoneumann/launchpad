@@ -34,9 +34,10 @@ describe('SessionOpening — abrindo a sessão', () => {
     const { container, unmount } = render(<SessionOpening />)
 
     act(() => vi.advanceTimersByTime(200))
+    expect(container.querySelector('[data-slot="skeleton"]')).toBeNull()
+    expect(vi.getTimerCount()).toBe(1)
     unmount()
-    act(() => vi.advanceTimersByTime(1000))
-
-    expect(container).toBeEmptyDOMElement()
+    // the wait is dropped with the component: nothing is left to fire
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

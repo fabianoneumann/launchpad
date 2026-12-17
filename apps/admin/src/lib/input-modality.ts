@@ -1,6 +1,6 @@
 /**
  * Says on `<html data-input>` whether the person is driving the panel by the keyboard or
- * by the pointer. One rule of the skin needs it: the open list of a select moves the focus
+ * by the pointer. The option of a select (`components/ui/select.tsx`) needs it: the open list of a select moves the focus
  * to the option under the pointer by script, which the browser cannot tell from a focus
  * moved by the keyboard, and the focus ring belongs only to the second.
  */
@@ -15,14 +15,19 @@ export function trackInputModality(root: HTMLElement = document.documentElement)
     set('keyboard')
   }
   const onPointer = () => set('pointer')
+  // The browser fires a move with no movement when the content changes under a pointer
+  // that stands still (a list opening under it): that is not the person taking the mouse.
+  const onMove = (event: PointerEvent) => {
+    if (event.movementX !== 0 || event.movementY !== 0) set('pointer')
+  }
 
   document.addEventListener('keydown', onKey, true)
   document.addEventListener('pointerdown', onPointer, true)
-  document.addEventListener('pointermove', onPointer, true)
+  document.addEventListener('pointermove', onMove, true)
 
   return () => {
     document.removeEventListener('keydown', onKey, true)
     document.removeEventListener('pointerdown', onPointer, true)
-    document.removeEventListener('pointermove', onPointer, true)
+    document.removeEventListener('pointermove', onMove, true)
   }
 }

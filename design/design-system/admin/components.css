@@ -1,0 +1,400 @@
+/*
+ * The portrait of the base components, for the design system page only (index.html, beside
+ * this file). The app does not load it: there the look of each component lives in the
+ * classes of its file in `apps/admin/src/components/ui/` (see `ALTERADOS.md` there), which
+ * a page with no build cannot read. Colours and measures come from the tokens of the app.
+ * Who changes a component there changes its portrait here.
+ *
+ * `[data-force~='hover']` and `[data-force~='focus']` show each state side by side
+ * without a pointer.
+ */
+
+/* ---------- figures ---------- */
+
+/* Tailwind's `tabular-nums` alone would drop the lining figures */
+.tabular-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ---------- the focus ring: one in the whole panel ---------- */
+
+:focus-visible,
+[data-force~='focus'] {
+  outline: 2px solid var(--u-open);
+  outline-offset: 2px;
+}
+
+/* the halo the base components add on focus goes: the ring above is the only one */
+:focus,
+:focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
+/* surfaces that take the focus only to hold it inside show no ring */
+[data-slot='dialog-content']:focus-visible,
+[data-slot='alert-dialog-content']:focus-visible,
+[data-slot='sheet-content']:focus-visible,
+[data-slot='select-content']:focus-visible {
+  outline: none;
+}
+
+/* ---------- button ---------- */
+
+[data-variant][data-size] {
+  border-radius: var(--u-radius-control);
+  border-color: transparent;
+  box-shadow: none;
+  font-size: var(--u-body-size);
+  font-weight: var(--u-strong-weight);
+  line-height: var(--u-body-lh);
+  transition: none;
+}
+
+[data-variant][data-size='sm'] {
+  height: 32px;
+  padding-inline: 12px;
+}
+
+[data-variant='default'][data-size] {
+  background: var(--u-text);
+  color: var(--u-list);
+}
+
+[data-variant='default'][data-size]:is(:hover, [data-force~='hover']) {
+  background: color-mix(in srgb, var(--u-text) 90%, transparent);
+}
+
+[data-variant='destructive'][data-size] {
+  background: var(--u-danger);
+  color: var(--u-on-danger);
+}
+
+[data-variant='destructive'][data-size]:is(:hover, [data-force~='hover']) {
+  background: color-mix(in srgb, var(--u-danger) 90%, transparent);
+}
+
+[data-variant='outline'][data-size],
+[data-variant='ghost'][data-size] {
+  background: transparent;
+  color: var(--u-text);
+}
+
+[data-variant='outline'][data-size] {
+  border-color: var(--u-field);
+}
+
+[data-variant='outline'][data-size]:is(:hover, [data-force~='hover']),
+[data-variant='ghost'][data-size]:is(:hover, [data-force~='hover']) {
+  background: color-mix(in srgb, var(--u-text) 8%, transparent);
+  color: var(--u-text);
+}
+
+/* disabled: said by the muted text and the rule colour, never by opacity */
+[data-variant][data-size]:is(:disabled, [aria-disabled='true']) {
+  opacity: 1;
+  color: var(--u-muted);
+}
+
+[data-variant='default'][data-size]:is(:disabled, [aria-disabled='true']),
+[data-variant='destructive'][data-size]:is(:disabled, [aria-disabled='true']) {
+  background: var(--u-rule);
+}
+
+[data-variant='outline'][data-size]:is(:disabled, [aria-disabled='true']) {
+  border-color: var(--u-rule);
+}
+
+/* ---------- field and closed select ---------- */
+
+/*
+ * Inside a form the control loses its own `data-slot`: `FormControl` hands its
+ * `data-slot="form-control"` down, and the props received come after the one the field
+ * writes. So each rule names the two forms of the same element.
+ */
+[data-slot='input'],
+input[data-slot='form-control'],
+[data-slot='select-trigger'],
+[role='combobox'][data-slot='form-control'] {
+  border-color: var(--u-field);
+  border-radius: var(--u-radius-control);
+  background: transparent;
+  box-shadow: none;
+  color: var(--u-text);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+  transition: none;
+}
+
+[data-slot='input'],
+input[data-slot='form-control'],
+[data-slot='select-trigger'][data-size='default'],
+[role='combobox'][data-slot='form-control'][data-size='default'] {
+  height: var(--u-control-h);
+}
+
+[data-slot='input'],
+input[data-slot='form-control'] {
+  padding-inline: 12px;
+}
+
+[data-slot='input']::placeholder,
+input[data-slot='form-control']::placeholder,
+[data-slot='select-trigger'][data-placeholder],
+[role='combobox'][data-slot='form-control'][data-placeholder] {
+  color: var(--u-muted);
+}
+
+[data-slot='input'][aria-invalid='true'],
+input[data-slot='form-control'][aria-invalid='true'],
+[data-slot='select-trigger'][aria-invalid='true'],
+[role='combobox'][data-slot='form-control'][aria-invalid='true'] {
+  border-color: var(--u-danger);
+}
+
+[data-slot='input']:disabled,
+input[data-slot='form-control']:disabled,
+[data-slot='select-trigger']:disabled,
+[role='combobox'][data-slot='form-control']:disabled {
+  border-color: var(--u-rule);
+  color: var(--u-muted);
+  opacity: 1;
+}
+
+/* the arrow of the select: muted, never by opacity */
+[data-slot='select-trigger'] > svg,
+[role='combobox'][data-slot='form-control'] > svg {
+  color: var(--u-muted);
+  opacity: 1;
+}
+
+/* ---------- label and message of a field ---------- */
+
+[data-slot='label'],
+[data-slot='form-label'] {
+  color: var(--u-muted);
+  font-size: var(--u-small-size);
+  font-weight: 400;
+  line-height: var(--u-small-lh);
+}
+
+/* the field in error keeps saying it on the label too, as before */
+[data-slot='form-label'][data-error='true'] {
+  color: var(--u-danger);
+}
+
+[data-slot='form-message'] {
+  color: var(--u-danger);
+  font-size: var(--u-small-size);
+  line-height: var(--u-small-lh);
+}
+
+/* ---------- the open list of a select ---------- */
+
+[data-slot='select-content'] {
+  border: 1px solid var(--u-field);
+  border-radius: var(--u-radius-control);
+  background: var(--u-sheet);
+  box-shadow: none;
+  color: var(--u-text);
+  animation: none;
+}
+
+[data-slot='select-item'] {
+  min-height: 32px;
+  padding-block: 5px;
+  border-radius: var(--u-radius-mark);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+}
+
+[data-slot='select-item']:is(:focus, [data-highlighted], [data-force~='hover']) {
+  background: color-mix(in srgb, var(--u-text) 8%, transparent);
+  color: var(--u-text);
+}
+
+/* the ring goes inside, so the list does not cut it */
+[data-slot='select-item']:is(:focus-visible, [data-force~='focus']) {
+  outline-offset: -2px;
+}
+
+/* The list moves the focus to the option under the pointer: that one takes the background
+   only. The ring is for the focus that came by the keyboard (lib/input-modality.ts). */
+:root[data-input='pointer'] [data-slot='select-item']:focus-visible {
+  outline: none;
+}
+
+/* ---------- dialog, confirmation dialog, veil ---------- */
+
+@keyframes u-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes u-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-slot='dialog-overlay'],
+[data-slot='alert-dialog-overlay'],
+[data-slot='sheet-overlay'] {
+  background: var(--u-veil);
+  backdrop-filter: none;
+}
+
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'] {
+  max-width: min(440px, calc(100% - 32px));
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid var(--u-field);
+  border-radius: var(--u-radius-surface);
+  background: var(--u-sheet);
+  box-shadow: none;
+  color: var(--u-text);
+}
+
+/* opens and closes in 160 ms, by opacity only, the box and the veil together */
+:is(
+  [data-slot='dialog-overlay'],
+  [data-slot='alert-dialog-overlay'],
+  [data-slot='sheet-overlay'],
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'],
+  [data-slot='sheet-content']
+)[data-state='open'] {
+  animation: u-fade-in 160ms ease-out;
+}
+
+:is(
+  [data-slot='dialog-overlay'],
+  [data-slot='alert-dialog-overlay'],
+  [data-slot='sheet-overlay'],
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'],
+  [data-slot='sheet-content']
+)[data-state='closed'] {
+  animation: u-fade-out 160ms ease-in;
+}
+
+[data-slot='dialog-header'],
+[data-slot='alert-dialog-header'] {
+  gap: 8px;
+  place-items: start;
+  text-align: left;
+}
+
+[data-slot='dialog-title'],
+[data-slot='alert-dialog-title'] {
+  font-size: var(--u-section-size);
+  font-weight: var(--u-section-weight);
+  line-height: var(--u-section-lh);
+}
+
+[data-slot='dialog-description'],
+[data-slot='alert-dialog-description'] {
+  overflow-wrap: anywhere;
+}
+
+/* the "X": a 24 px target around the 16 px icon, which stays where it was */
+[data-slot='dialog-content'] > [data-slot='dialog-close'],
+[data-slot='sheet-content'] > button {
+  top: 12px;
+  right: 12px;
+  padding: 4px;
+  border-radius: var(--u-radius-mark);
+  background: transparent;
+  color: var(--u-muted);
+  opacity: 1;
+  transition: none;
+}
+
+/* ---------- the drawer of the menu ---------- */
+
+[data-slot='sheet-content'] {
+  border-color: var(--u-field);
+  background: var(--u-drawer);
+  box-shadow: none;
+  transition: none;
+}
+
+/* ---------- tooltip ---------- */
+
+[data-slot='tooltip-content'] {
+  border: 1px solid var(--u-field);
+  border-radius: var(--u-radius-control);
+  background: var(--u-sheet);
+  color: var(--u-text);
+  font-size: var(--u-small-size);
+  line-height: var(--u-small-lh);
+  animation: none;
+}
+
+/* no arrow: 4 px of air keep it off what it names */
+[data-slot='tooltip-content'] svg {
+  visibility: hidden;
+}
+
+[data-slot='tooltip-content'][data-side='top'] {
+  translate: 0 -4px;
+}
+
+[data-slot='tooltip-content'][data-side='bottom'] {
+  translate: 0 4px;
+}
+
+[data-slot='tooltip-content'][data-side='left'] {
+  translate: -4px 0;
+}
+
+[data-slot='tooltip-content'][data-side='right'] {
+  translate: 4px 0;
+}
+
+/* ---------- toast ---------- */
+
+/* the four colour variables come from where the Toaster is mounted (app/providers.tsx) */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  box-shadow: none;
+  font-family: var(--u-font);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-title] {
+  font-weight: 400;
+  line-height: var(--u-body-lh);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- skeleton ---------- */
+
+[data-slot='skeleton'] {
+  border-radius: var(--u-radius-mark);
+  background: var(--u-rule);
+}
+
+/* ---------- icons of the base components: 16 px, stroke 1.5 ---------- */
+
+[data-slot='select-trigger'] svg,
+[role='combobox'][data-slot='form-control'] svg,
+[data-slot='select-content'] svg,
+[data-slot='dialog-content'] > [data-slot='dialog-close'] svg,
+[data-slot='sheet-content'] > button svg,
+[data-sonner-toast] [data-icon] svg {
+  stroke-width: 1.5;
+}
+
+/* ---------- reduced motion: nothing moves in the panel ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

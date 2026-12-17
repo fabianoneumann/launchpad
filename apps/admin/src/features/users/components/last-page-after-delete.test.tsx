@@ -18,7 +18,13 @@ vi.mock('@/app/routes/_layout/users/$id', () => ({
 import { router } from '@/app/router'
 import { Route as UsersRoute } from '@/app/routes/_layout/users/'
 import { Route as SheetRoute } from '@/app/routes/_layout/users/$id'
-import { listMemory, markDeletion, takeDeletion, takeReturnFocus } from '../lib/list-memory'
+import {
+  listMemory,
+  markDeletion,
+  peekDeletion,
+  takeDeletion,
+  takeReturnFocus,
+} from '../lib/list-memory'
 const { UsersPage } = await import('./UsersPage')
 const { UserSheetPage } = await import('./UserSheetPage')
 
@@ -265,6 +271,23 @@ describe('excluir a única pessoa da última página (issue 76)', () => {
     renderUsers()
 
     expect(await screen.findByText('3 / 2')).toBeInTheDocument()
+    expect(vi.mocked(router.navigate)).not.toHaveBeenCalled()
+  })
+
+  it('a leitura depois da exclusão falha: a marca acaba ali, sem corrigir a página', async () => {
+    server.use(
+      http.get(`${API_BASE}/users`, () =>
+        deleted
+          ? HttpResponse.json({ message: 'erro' }, { status: 500 })
+          : HttpResponse.json({ users: [bob], total: 21 }),
+      ),
+      deleteAnswers(),
+    )
+    renderUsers()
+
+    await deleteByTrash(/bob@test\.com/)
+
+    await waitFor(() => expect(peekDeletion()).toBeNull())
     expect(vi.mocked(router.navigate)).not.toHaveBeenCalled()
   })
 })

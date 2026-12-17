@@ -57,7 +57,7 @@ interface UsersListProps {
 
 export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const { page, perPage, role, search, status } = state
-  const { data, isLoading, isError, isFetching, dataUpdatedAt } = useUsers({
+  const { data, isLoading, isError, isFetching, dataUpdatedAt, errorUpdatedAt } = useUsers({
     page,
     perPage,
     role,
@@ -99,7 +99,14 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const openUserId = sheet?.openUserId
   useEffect(() => {
     const pending = peekDeletion()
-    if (!pending || !data || isFetching || dataUpdatedAt < pending.at) return
+    if (!pending || isFetching) return
+    // The reading after the delete failed: the mark ends here, so it does not settle the
+    // page of some later reading that has nothing to do with the delete.
+    if (isError && errorUpdatedAt >= pending.at) {
+      if (openUserId !== pending.userId) takeDeletion()
+      return
+    }
+    if (!data || dataUpdatedAt < pending.at) return
     // The sheet of the deleted person is on its way to `/users`: the list there answers.
     if (openUserId === pending.userId) return
     takeDeletion()
@@ -110,7 +117,9 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   }, [
     data,
     isFetching,
+    isError,
     dataUpdatedAt,
+    errorUpdatedAt,
     openUserId,
     page,
     perPage,

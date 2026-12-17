@@ -8,7 +8,7 @@ export const Route = createFileRoute('/$')({
 
 function NotFoundPage() {
   return (
-    <EntrySheet title="404" description="Página não encontrada">
+    <EntrySheet brand title="404" description="Página não encontrada">
       <div className="flex">
         <Button asChild>
           <a href="/dashboard">Voltar ao painel</a>

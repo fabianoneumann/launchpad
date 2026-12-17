@@ -119,6 +119,12 @@
      three planes (issue #98); in the dark one, the rule, as before. */
   --wait: var(--u-field);
 
+  /* The chart (issue #98): the outline of the bars near the colour of the text in the
+     light theme, as in the approved image, and the muted one in the dark; the band under
+     the pointer gets a line that reads against the sheet in the dark theme only. */
+  --bar-line: var(--u-text);
+  --bar-cursor-line: transparent;
+
   /* No screen uses these two today: they are of the shell, and stay as they were. */
   --sidebar-primary: oklch(0.452 0.245 264);
   --sidebar-primary-foreground: oklch(1 0 0);
@@ -126,6 +132,8 @@
 
 .dark {
   --wait: var(--u-rule);
+  --bar-line: var(--u-muted);
+  --bar-cursor-line: var(--u-field);
   --sidebar-primary: oklch(0.537 0.245 264);
   --sidebar-primary-foreground: oklch(1 0 0);
 }

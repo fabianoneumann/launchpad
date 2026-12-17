@@ -11,7 +11,7 @@ interface EntrySheetProps {
   title: string
   /** The line under the title; it changes with the state of the screen. */
   description: string
-  /** The name of the product, the line under it and the rule. 403 and 404 go without. */
+  /** The name of the product, the line under it and the rule: every entry screen, 403 and 404 too. */
   brand?: boolean
   state?: EntryState
   children: ReactNode

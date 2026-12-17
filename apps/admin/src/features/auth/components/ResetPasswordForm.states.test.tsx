@@ -126,7 +126,7 @@ describe('ResetPasswordForm — o token e as senhas', () => {
     )
     renderForm('token-secreto-123')
     await send()
-    await screen.findByText(/Sua senha foi redefinida/i)
+    await screen.findByText('Você já pode entrar com a senha nova.')
 
     expect(sent).toEqual({ token: 'token-secreto-123', newPassword: 'minhasenha123' })
     expect(document.body.innerHTML).not.toContain('token-secreto-123')

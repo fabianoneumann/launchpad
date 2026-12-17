@@ -374,6 +374,101 @@ for (const theme of THEMES) {
     })
   })
 
+  test.describe(`as cores pontuais, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await useTheme(page, theme)
+    })
+
+    test('o diálogo branco se separa da ficha velada: 3:1 ou mais no claro', async ({ page }) => {
+      test.skip(theme === 'dark', 'o escuro fica como está')
+      await loginAsAdmin(page)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      await page
+        .getByRole('row', { name: /member@test\.com/ })
+        .getByRole('link', { name: 'Ver detalhes' })
+        .click()
+      const sheet = page.getByRole('region', { name: 'Ficha do usuário' })
+      await sheet.getByRole('button', { name: 'Alterar Perfil' }).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      // the dialog against the sheet seen through the veil: the veil composed over the sheet
+      const [dialog, under] = await page.evaluate(() => {
+        const colour = (value: string) => {
+          const probe = document.createElement('i')
+          probe.style.color = value
+          document.body.appendChild(probe)
+          const rgb = getComputedStyle(probe).color
+          probe.remove()
+          return rgb.match(/[\d.]+/g)!.map(Number)
+        }
+        const [vr, vg, vb, va] = colour('var(--u-veil)')
+        const [sr, sg, sb] = colour('var(--u-sheet)')
+        const mix = (v: number, s: number) => Math.round(v * va + s * (1 - va))
+        const dialogBg = getComputedStyle(
+          document.querySelector('[role="dialog"]')!,
+        ).backgroundColor
+        return [dialogBg, `rgb(${mix(vr, sr)}, ${mix(vg, sg)}, ${mix(vb, sb)})`]
+      })
+      expect(contrast(dialog, under)).toBeGreaterThanOrEqual(3)
+    })
+
+    test('o gráfico: no claro, o contorno das barras na cor do texto; no escuro, a faixa sob o ponteiro se vê contra a ficha', async ({
+      page,
+    }) => {
+      await loginAsAdmin(page)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      const bar = page.locator('.recharts-bar-rectangle path').first()
+      await expect(bar).toBeVisible()
+      const text = await tokenColour(page, '--u-text')
+      const muted = await tokenColour(page, '--u-muted')
+      const stroke = await bar.evaluate((el) => getComputedStyle(el).stroke)
+      expect(stroke).toBe(theme === 'light' ? text : muted)
+
+      // the outline has no fill: the pointer goes to the middle of the bar
+      const box = (await bar.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      const cursor = page.locator('.recharts-tooltip-cursor')
+      await expect(cursor).toBeVisible()
+      const line = await cursor.evaluate((el) => getComputedStyle(el).stroke)
+      if (theme === 'dark') {
+        const sheet = await tokenColour(page, '--u-sheet')
+        expect(line).not.toBe('none')
+        expect(contrast(line, sheet)).toBeGreaterThanOrEqual(3)
+      } else {
+        expect(['none', 'rgba(0, 0, 0, 0)', 'transparent']).toContain(line)
+      }
+    })
+
+    test('a ficha de entrada: a linha fina na borda só no escuro', async ({ page }) => {
+      await page.goto('/login')
+      const sheet = page.locator('.entry-sheet')
+      await expect(sheet).toBeVisible()
+      const shadow = await sheet.evaluate((el) => getComputedStyle(el).boxShadow)
+      if (theme === 'dark') {
+        const edge = await tokenColour(page, '--u-sheet-edge')
+        expect(shadow).toContain(edge)
+        expect(shadow).toContain('inset')
+        expect(contrast(edge, await tokenColour(page, '--u-drawer'))).toBeGreaterThanOrEqual(3)
+      } else {
+        expect(shadow).toBe('none')
+      }
+    })
+
+    test('"Sem permissão" e "Página não encontrada" com o cabeçalho "launchpad", no lugar de sempre', async ({
+      page,
+    }) => {
+      for (const path of ['/403', '/nao-existe']) {
+        await page.goto(path)
+        const brand = page.locator('.entry-sheet .entry-brand-name')
+        await expect(brand).toHaveText('launchpad')
+        const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+        const box = await brand.boundingBox()
+        expect(box!.y).toBeLessThan(title!.y)
+        expect(Math.abs(box!.x - title!.x)).toBeLessThanOrEqual(1)
+      }
+    })
+  })
+
   test.describe(`a moldura, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
     test.beforeEach(async ({ page }) => {
       await useTheme(page, theme)

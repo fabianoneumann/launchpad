@@ -118,9 +118,11 @@ describe('ResetPasswordForm — submit bem-sucedido', () => {
     await userEvent.type(screen.getByLabelText('Confirmar senha'), 'minhasenha123')
     await userEvent.click(screen.getByRole('button', { name: /redefinir senha/i }))
 
+    // issue #98, decision 20: the paragraph of the success
     await waitFor(() => {
-      expect(screen.getByText(/Sua senha foi redefinida/i)).toBeInTheDocument()
+      expect(screen.getByText('Você já pode entrar com a senha nova.')).toBeInTheDocument()
     })
+    expect(screen.queryByText(/Sua senha foi redefinida/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Nova senha')).not.toBeInTheDocument()
   })
 })

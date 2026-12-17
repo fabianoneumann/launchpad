@@ -77,7 +77,7 @@ export function ResetPasswordForm() {
         state="confirmed"
       >
         <div className="flex flex-col items-start gap-6">
-          <p>Sua senha foi redefinida com sucesso.</p>
+          <p>Você já pode entrar com a senha nova.</p>
           <Button variant="outline" asChild>
             <Link to="/login">Ir para o login</Link>
           </Button>

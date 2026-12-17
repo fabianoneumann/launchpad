@@ -142,4 +142,4 @@ O `Closes #[N]` no body fará o GitHub fechar a Issue automaticamente quando o P
 
 ### 4. Informe o resultado
 
-Após criar, informe a URL do PR gerado e lembre o usuário de revisar e fazer o merge quando estiver satisfeito.
+Após criar, informe a URL do PR gerado. O merge é do agente, por squash, sem o usuário autorizar cada um, quando duas portas estão cumpridas: a conferência independente (um agente que não construiu confere a entrega contra a Issue, na tela quando há tela) e o CI verde (`knowledge/processo.md`, passo 8).

@@ -14,12 +14,24 @@ const TOAST_SKIN = {
   '--border-radius': 'var(--u-radius-control)',
 } as CSSProperties
 
+// The toast is drawn by a library, with its own style sheet: what the four variables do
+// not reach (the shadow, the letter) goes here, on each toast.
+const TOAST_OPTIONS = {
+  style: {
+    boxShadow: 'none',
+    fontFamily: 'var(--u-font)',
+    fontSize: 'var(--u-body-size)',
+    lineHeight: 'var(--u-body-lh)',
+  },
+  classNames: { title: 'font-normal! leading-(--u-body-lh)! wrap-anywhere' },
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="dark" storageKey="admin-theme">
         <TooltipProvider>{children}</TooltipProvider>
-        <Toaster style={TOAST_SKIN} />
+        <Toaster style={TOAST_SKIN} toastOptions={TOAST_OPTIONS} />
       </ThemeProvider>
     </QueryClientProvider>
   )

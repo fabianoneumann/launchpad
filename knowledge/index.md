@@ -23,7 +23,7 @@ Antes de implementar qualquer feature, leia os arquivos relevantes para a tarefa
 |---|---|---|
 | [architecture/monorepo.md](architecture/monorepo.md) | Turborepo, pnpm workspaces, apps, packages, comandos | Qualquer tarefa no projeto |
 | [architecture/api.md](architecture/api.md) | Stack, estrutura de pastas, 3 camadas, RBAC, Fastify config | Trabalhar em apps/api |
-| [architecture/admin.md](architecture/admin.md) | Stack, shadcn/ui, Axios client, auth store, DataTable, feature folders | Trabalhar em apps/admin |
+| [architecture/admin.md](architecture/admin.md) | Stack, shadcn/ui (três camadas), tokens, letra e moldura, Axios client, auth store, DataTable, feature folders | Trabalhar em apps/admin ou mexer na aparência do painel |
 
 ## Patterns — API e Admin
 
@@ -74,6 +74,7 @@ Antes de implementar qualquer feature, leia os arquivos relevantes para a tarefa
 | [decisions/002-i18n-strategy.md](decisions/002-i18n-strategy.md) | i18n frouxa (locales parciais) vs estrita (todos obrigatórios) — critério de decisão |
 | [decisions/003-form-pattern.md](decisions/003-form-pattern.md) | Web: Field+Zod+useMutation (sem RHF). Admin simples: shadcn form.tsx. Admin dinâmico: useFieldArray |
 | [decisions/004-rendering-strategy.md](decisions/004-rendering-strategy.md) | Server Components (conteúdo público + ISR) vs Client Components (páginas do usuário) |
+| [decisions/005-aparencia-em-tres-camadas.md](decisions/005-aparencia-em-tres-camadas.md) | Admin: tokens e tema; componentes do projeto; variante no arquivo de `ui/`, com `ALTERADOS.md` e `add --diff` |
 
 ## Analysis
 

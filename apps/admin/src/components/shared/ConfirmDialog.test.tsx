@@ -43,9 +43,11 @@ describe('ConfirmDialog', () => {
 
     const confirm = screen.getByRole('button', { name: 'Excluir' })
     expect(confirm).toHaveAttribute('data-variant', 'destructive')
-    // a colour class passed beside the variant loses to the one of the default variant
+    // the colour comes from the variant of the button (ui/button.tsx): the full danger
+    // background with the letter of its token, and nothing of the main button
+    expect(confirm.className).toMatch(/(^|\s)bg-destructive(\s|$)/)
+    expect(confirm.className).toMatch(/(^|\s)text-on-danger(\s|$)/)
     expect(confirm.className).not.toMatch(/bg-primary|text-destructive-foreground/)
-    expect(confirm.className).not.toMatch(/(^|\s)bg-destructive(\s|$)/)
     expect(screen.getByRole('button', { name: /cancelar/i })).toHaveAttribute(
       'data-variant',
       'outline',

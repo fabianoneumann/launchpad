@@ -1,8 +1,8 @@
 /*
  * The tokens of the panel (admin redesign, part 1). The fifteen colours are written here
- * and nowhere else in `src/`: the theme variables of `index.css`, the skin of the base
+ * and nowhere else in `src/`: the theme variables of `index.css`, the base
  * components, the shell and the users stage all read them. The design system page
- * (`design-system/index.html`) carries the same values in its token block, and
+ * (`design/design-system/admin/index.html`, from the root) carries the same values in its token block, and
  * `src/styles/design-system.test.ts` fails when the two disagree.
  */
 :root {

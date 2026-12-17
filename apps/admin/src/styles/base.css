@@ -1,0 +1,38 @@
+/*
+ * What holds for every element of the panel, whatever the component (admin redesign,
+ * part 1): the figures, the one focus ring and the reduced motion. Nothing here names a
+ * component: the look of each base component lives in its own file, in
+ * `src/components/ui/` (see `src/components/ui/ALTERADOS.md`).
+ *
+ * These rules are outside any cascade layer, so no class a component or a screen writes
+ * takes the ring away by accident. A surface that takes the focus only to hold it inside
+ * (a dialog, the list of a select) says so with `focus-visible:outline-none!`.
+ */
+
+/* Tailwind's `tabular-nums` alone would drop the lining figures */
+.tabular-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* the focus ring: one in the whole panel */
+:focus-visible {
+  outline: 2px solid var(--u-open);
+  outline-offset: 2px;
+}
+
+/* a base component not yet brought to the redesign may still add a halo: it goes */
+:focus,
+:focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
+/* reduced motion: nothing moves in the panel */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

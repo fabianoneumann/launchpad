@@ -5,15 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Design system do painel (admin)</title>
     <!--
-      Abre direto do repositório, sem servidor. As cores, a letra e a pele vêm dos arquivos do
-      app, por caminho relativo: o que se vê aqui é a regra que o painel usa, e não uma cópia.
+      Abre direto do repositório, sem servidor. As cores, a letra, as medidas e a moldura vêm dos
+      arquivos do app, por caminho relativo. Os componentes de base são um retrato: no app a
+      aparência deles mora nas classes de `apps/admin/src/components/ui/`, que uma página sem
+      build não lê, e aqui ela está em `components.css`, ao lado, com os mesmos tokens. Quem muda
+      um componente lá muda o retrato aqui.
       A letra vem do pacote instalado (rode `pnpm install` na raiz; sem ele, vale a de reserva).
     -->
     <link rel="stylesheet" href="../../../apps/admin/node_modules/@fontsource/alegreya-sans/latin-400.css" />
     <link rel="stylesheet" href="../../../apps/admin/node_modules/@fontsource/alegreya-sans/latin-500.css" />
     <link rel="stylesheet" href="../../../apps/admin/node_modules/@fontsource/alegreya-sans/latin-700.css" />
     <link rel="stylesheet" href="../../../apps/admin/src/styles/tokens.css" />
-    <link rel="stylesheet" href="../../../apps/admin/src/styles/skin.css" />
+    <link rel="stylesheet" href="components.css" />
     <link rel="stylesheet" href="../../../apps/admin/src/styles/shell.css" />
 
     <!--
@@ -82,7 +85,7 @@
       /*
        * Só o que é desta página: a diagramação dela e o que os componentes de base recebem das
        * classes de `apps/admin/src/components/ui/` (caixa, largura, respiro), que a pele não
-       * declara. Cor, letra, raio, contorno e estados vêm dos três arquivos do app, acima.
+       * declara. Cor, letra, raio, contorno e estados vêm de `components.css` e dos tokens do app.
        */
       * { box-sizing: border-box; }
       body {
@@ -289,7 +292,7 @@
         <tr><td>2026-12-16</td><td>Nenhuma animação de entrada; diálogo em até 160 ms, só por opacidade; tudo parado no movimento reduzido.</td><td>É tela de trabalho: nada se move sozinho.</td><td>O painel inteiro</td></tr>
         <tr><td>2026-12-16</td><td>No escuro, a ficha coberta tem uma linha clara fina na borda esquerda (borda da ficha); no claro, não.</td><td>No escuro a sombra quase não aparece; a linha separa os dois planos com 3,5 ou mais.</td><td>O painel inteiro</td></tr>
         <tr><td>2026-12-16</td><td>O fundo em perigo é só do botão que confirma uma exclusão ou um descarte; "Sair" é botão principal.</td><td>Sair não apaga nada.</td><td>O painel inteiro</td></tr>
-        <tr><td>2026-12-16</td><td>A pele chega aos componentes de base de fora deles: variáveis do tema e regras fora de camada presas ao <code>data-slot</code>.</td><td><code>src/components/ui/</code> sai da CLI do shadcn e não se edita à mão.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>A aparência chega aos componentes de base por três camadas: tokens e variáveis do tema; componentes do projeto; variante ou classe no próprio arquivo de <code>src/components/ui/</code>, listado em <code>ALTERADOS.md</code>.</td><td>CSS de fora preso ao <code>data-slot</code> vencia também a classe que uma tela passa, sem aviso; a classe no componente se lê onde ele está.</td><td>O painel inteiro</td></tr>
       </table>
     </div>
 

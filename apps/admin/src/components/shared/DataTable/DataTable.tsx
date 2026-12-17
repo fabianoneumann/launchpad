@@ -45,6 +45,11 @@ interface DataTableProps<T> {
   columns: ColumnDef<T>[]
   data: T[]
   isLoading?: boolean
+  /**
+   * The body says nothing: the header stands over no row. For a region whose failure
+   * another surface on screen speaks for (the list under the open user sheet, issue #98).
+   */
+  blank?: boolean
   rowCount?: number
   pagination?: {
     page: number
@@ -91,6 +96,7 @@ export function DataTable<T>({
   columns,
   data,
   isLoading,
+  blank = false,
   rowCount,
   pagination,
   rowClassName,
@@ -177,6 +183,7 @@ export function DataTable<T>({
         />
       )
     }
+    if (blank) return null
     if (message) return <RegionMessageRow colSpan={columns.length} {...inContext(message)} />
     if (rows.length === 0) {
       if (isRegionMessage(emptyState)) {

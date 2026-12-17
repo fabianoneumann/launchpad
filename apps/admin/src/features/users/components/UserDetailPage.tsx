@@ -24,6 +24,7 @@ import { useSheetLayout, type SheetLayout } from '../lib/sheet-layout'
 import { SheetSurface, type SheetEdge } from '@/components/layout/SheetSurface'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Pair, Pairs } from '@/components/shared/Pairs'
+import { RefreshNotice } from '@/components/shared/RefreshNotice'
 import { RegionNotice } from '@/components/shared/RegionNotice'
 import { SubmitError } from '@/components/shared/SubmitError'
 import { REGION_TEXTS } from '@/lib/region-texts'
@@ -272,9 +273,10 @@ export function UserDetailPage() {
   }
 
   function retry() {
-    retryHadFocus.current = document.activeElement === retryRef.current
     // The button leaves the tree while the region waits: the focus goes to the title of
-    // the sheet, so it does not fall on the body.
+    // the sheet, so it does not fall on the body. With the record on screen the region does
+    // not wait, and the button of the line keeps the focus.
+    retryHadFocus.current = !user && document.activeElement === retryRef.current
     if (retryHadFocus.current) titleRef.current?.focus()
     setRetryAsked(true)
     void refetch().finally(() => setRetryAsked(false))
@@ -282,7 +284,10 @@ export function UserDetailPage() {
 
   // The retry failed again: the button is back, and takes the focus it had, unless the
   // focus has gone elsewhere meanwhile. When the retry works, the focus stays on the title.
-  const showRetry = state === 'readError'
+  // The record stays when a reading made again fails (issue #98), and a line says so under
+  // the head; not while the record is being deleted, when the sheet is on its way out.
+  const refreshFailed = state === 'record' && !!error && !deleting
+  const showRetry = state === 'readError' || refreshFailed
   useEffect(() => {
     if (waiting || !retryHadFocus.current) return
     retryHadFocus.current = false
@@ -352,6 +357,18 @@ export function UserDetailPage() {
           </Link>
         </Button>
       </div>
+
+      {refreshFailed && (
+        <RefreshNotice
+          className="user-sheet-state"
+          retryProps={{
+            ref: retryRef,
+            onClick: retry,
+            onFocus: () => (retryFocused.current = true),
+            onBlur: () => (retryFocused.current = false),
+          }}
+        />
+      )}
 
       {(state === 'forbidden' || state === 'unavailable') && (
         <div className="user-sheet-state">

@@ -26,6 +26,8 @@ import { RoleBadge } from '@/components/shared/RoleBadge'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { ValidatedWord } from '@/components/shared/ValidatedWord'
 import { useHeldWait } from '@/lib/wait-timing'
+import { RefreshNotice } from '@/components/shared/RefreshNotice'
+import { RegionRetry } from '@/components/shared/RegionRetry'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import type { RegionMessage } from '@/components/shared/RegionMessageRow'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
@@ -157,24 +159,33 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     onStateChange,
   ])
 
-  // What the region shows, in this order: waiting; no permission; reading error (even
-  // with older rows kept); out of range; empty; content.
+  // What the region shows, in this order: waiting; no permission; reading error; out of
+  // range; empty; content. Rows on screen stay when a reading made again fails, and a line
+  // says so (issue #98).
   // A reading held with no network is neither fetching nor answered: it still waits, and
   // never reads as an empty list.
+  const hasRows = data !== undefined
   const retrying = retryOf === listKey && fetchStatus !== 'idle'
-  // The wait shows only when the answer is late, and then stays the minimum time.
-  const waiting = useHeldWait(isPending || retrying)
-  const forbidden = isError && isAxiosError(error) && error.response?.status === 403
-  const readError = isError && !forbidden
+  // The wait shows only when the answer is late, and then stays the minimum time. With rows
+  // on screen "Tentar de novo" reads again under them, with no wait.
+  const waiting = useHeldWait(isPending || (retrying && !hasRows))
+  const firstFailed = isError && !hasRows
+  const forbidden = firstFailed && isAxiosError(error) && error.response?.status === 403
+  const readError = firstFailed && !forbidden
+  // With the sheet open only the sheet speaks: the list says nothing, under it, of its own
+  // failure (issue #98); closed, it says its own.
+  const refreshFailed = isError && hasRows && !waiting && !underSheet
+  const blank = underSheet && firstFailed && !waiting
   const emptyPage = !isError && !!data && data.users.length === 0 && data.total > 0
   // After a delete, the page that emptied is on its way to the last one that exists (the
   // effect above): until it gets there the region waits, and never says "out of range".
   const settlingDelete = emptyPage && peekDeletion() !== null
   const outOfRange = emptyPage && !settlingDelete
-  const showRetry = readError && !waiting
+  const showRetry = (readError && !waiting && !underSheet) || refreshFailed
 
   function retry() {
-    retryHadFocus.current = document.activeElement === retryRef.current
+    // with rows on screen the region does not wait: the button of the line keeps the focus
+    retryHadFocus.current = !hasRows && document.activeElement === retryRef.current
     // The button leaves the tree while the region waits: the focus goes to the title of
     // the list, so it does not fall on the body.
     if (retryHadFocus.current) titleRef.current?.focus()
@@ -191,28 +202,22 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   }, [waiting, showRetry])
 
   let message: RegionMessage | undefined
-  if (forbidden) {
+  if (blank) {
+    message = undefined
+  } else if (forbidden) {
     message = { text: REGION_TEXTS.forbidden }
   } else if (readError) {
     message = {
       text: REGION_TEXTS.readError,
-      // under a covered sheet the list is context: muted text, no control in the tree, and
-      // a failure that is not announced as an alert
-      role: access?.controlsHidden ? 'status' : 'alert',
-      tone: access?.controlsHidden ? 'muted' : 'danger',
-      action: (
-        <span {...controlsOut}>
-          <Button ref={retryRef} type="button" variant="outline" size="sm" onClick={retry}>
-            {REGION_TEXTS.retry}
-          </Button>
-        </span>
-      ),
+      role: 'alert',
+      tone: 'danger',
+      action: <RegionRetry ref={retryRef} onClick={retry} />,
     }
   } else if (outOfRange) {
     message = { text: REGION_TEXTS.outOfRange }
   }
   // The footer needs the total: it shows only over content and over a page out of range.
-  const footerTotal = waiting || settlingDelete || isError ? undefined : data?.total
+  const footerTotal = waiting || settlingDelete || firstFailed ? undefined : data?.total
 
   function navigate(patch: Partial<UsersListState>) {
     if (patch.perPage !== undefined) {
@@ -391,10 +396,16 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
             </Select>
           </div>
 
+          {refreshFailed && (
+            // 16 px under the filters and over the table, by the gap of the column
+            <RefreshNotice retryProps={{ ref: retryRef, onClick: retry }} />
+          )}
+
           <DataTable
             columns={columns}
             data={data?.users ?? []}
             isLoading={waiting || settlingDelete}
+            blank={blank}
             rowCount={footerTotal}
             message={message}
             pagination={{

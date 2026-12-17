@@ -2,6 +2,8 @@
 // nothing to show) and of a submission that fails. They are written here and nowhere else.
 export const REGION_TEXTS = {
   readError: 'Não foi possível carregar os dados.',
+  // The line over data kept on screen when the reading made again fails (issue #98).
+  refreshError: 'Não foi possível atualizar os dados.',
   retry: 'Tentar de novo',
   forbidden: 'Você não tem permissão para acessar esta página',
   outOfRange: 'Esta página está fora do intervalo.',

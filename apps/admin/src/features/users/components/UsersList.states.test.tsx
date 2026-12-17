@@ -261,28 +261,33 @@ describe('"Tentar de novo"', () => {
     expect(retryButton()).not.toHaveFocus()
   })
 
-  it('com linhas de uma leitura anterior na tela, a nova tentativa mostra a espera, e não as linhas velhas', async () => {
-    const list = listAnswers(OK, 500, hold(OK))
+  // issue #98, decision 6: the rows on screen stay when the reading made again fails
+  it('com linhas na tela, a releitura que falha deixa as linhas, e uma linha avisa com "Tentar de novo"', async () => {
+    const list = listAnswers(
+      OK,
+      500,
+      hold({ users: [alice, { ...alice, id: 'user-2', name: 'Bob' }], total: 2 }),
+    )
     const { queryClient } = renderPage()
     await screen.findByText('Alice Silva')
 
-    // a reading in the background fails: the sentence takes the place of the rows kept
     await queryClient.invalidateQueries()
-    await screen.findByRole('alert')
-    expect(screen.queryByText('Alice Silva')).not.toBeInTheDocument()
-    expect(footer()).not.toBeInTheDocument()
+    const line = await screen.findByRole('alert')
+    expect(line).toHaveTextContent('Não foi possível atualizar os dados.')
+    expect(line.closest('table')).toBeNull()
+    expect(screen.getByText('Alice Silva')).toBeInTheDocument()
+    expect(footer()).toBeInTheDocument()
 
+    // the new try reads with the rows on screen: no wait, and the line stays until the answer
     await userEvent.click(retryButton())
-
     const table = screen.getByRole('table')
-    await waitFor(() => expect(table).toHaveAttribute('aria-busy', 'true'))
-    expect(screen.queryByText('Alice Silva')).not.toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(table).not.toHaveAttribute('aria-busy')
+    expect(screen.getByText('Alice Silva')).toBeInTheDocument()
     expect(list.calls).toBe(3)
 
     list.release()
-    await screen.findByText('Alice Silva')
-    expect(table).not.toHaveAttribute('aria-busy')
+    await screen.findByText('Bob')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 

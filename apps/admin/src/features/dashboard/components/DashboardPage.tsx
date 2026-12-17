@@ -9,6 +9,7 @@ import { DataTable, type DataTableRegionAttrs } from '@/components/shared/DataTa
 import { OutlineBarChart } from '@/components/shared/OutlineBarChart'
 import { Pair, Pairs } from '@/components/shared/Pairs'
 import type { RegionMessage } from '@/components/shared/RegionMessageRow'
+import { RefreshNotice } from '@/components/shared/RefreshNotice'
 import { RegionNotice } from '@/components/shared/RegionNotice'
 import { RegionRetry } from '@/components/shared/RegionRetry'
 import { RoleBadge } from '@/components/shared/RoleBadge'
@@ -72,10 +73,27 @@ export function DashboardPage() {
 
   const statsQuery = useDashboardStats()
   const recentQuery = useRecentUsers()
-  // Each region shows one thing at a time, in the order of the users list: waiting; no
-  // permission; reading error, even with older data kept; data.
+  // Each region shows one thing at a time: waiting; data (a reading made again that fails
+  // leaves it, with a line); no permission; reading error.
   const summary = useReadRegion(statsQuery, titleRef)
   const recent = useReadRegion(recentQuery, titleRef)
+  // The same sentence does not show twice (issue #98): when the two regions fail for the
+  // same reason, one sentence in the place of the summary, with one "Tentar de novo" that
+  // reads both again, and the recent users leave the screen; for whom has no permission
+  // (the member), the sample chart leaves too. The same for the line over kept data.
+  const failsTogether =
+    (summary.state === 'readError' || summary.state === 'forbidden') &&
+    summary.state === recent.state
+  const forbiddenTogether = failsTogether && summary.state === 'forbidden'
+  const refreshFailsTogether = summary.refreshFailed && recent.refreshFailed
+  const retryBoth = {
+    ...summary.retryProps,
+    onClick: () => {
+      summary.retryProps.onClick()
+      recent.retryAlong()
+    },
+  }
+  const summaryRetry = failsTogether || refreshFailsTogether ? retryBoth : summary.retryProps
 
   const stats = statsQuery.data
   const numbers = [
@@ -112,6 +130,9 @@ export function DashboardPage() {
           edgeFrom1920="docked"
           className="dashboard-summary"
         >
+          {(summary.refreshFailed || refreshFailsTogether) && (
+            <RefreshNotice retryProps={summaryRetry} className="dashboard-refresh" />
+          )}
           {summary.state === 'forbidden' || summary.state === 'readError' ? (
             // in the place of the four pairs, with their height: what is under does not move
             <div className="dashboard-summary-pairs">
@@ -121,7 +142,7 @@ export function DashboardPage() {
                 <RegionNotice
                   text={REGION_TEXTS.readError}
                   tone="danger"
-                  action={<RegionRetry {...summary.retryProps} />}
+                  action={<RegionRetry {...summaryRetry} />}
                 />
               )}
             </div>
@@ -136,36 +157,45 @@ export function DashboardPage() {
             </Pairs>
           )}
 
-          <hr className="sheet-rule" />
-
-          {/* the chart reads nothing: it stands in every state */}
-          <section aria-labelledby={chartTitleId}>
-            <div className="flex flex-wrap items-baseline gap-x-3">
-              <h2 id={chartTitleId} className="section-title">
-                Novos usuários por mês
-              </h2>
-              <span className="section-note">{DASHBOARD_TEXTS.sampleData}</span>
-            </div>
-            <div className="mt-3">
-              <OutlineBarChart data={chartData} categoryKey="month" valueKey="total" />
-            </div>
-          </section>
+          {/* the chart reads nothing: it stands in every state, but for the member, whom
+              the panel shows no data at all */}
+          {!forbiddenTogether && (
+            <>
+              <hr className="sheet-rule" />
+              <section aria-labelledby={chartTitleId}>
+                <div className="flex flex-wrap items-baseline gap-x-3">
+                  <h2 id={chartTitleId} className="section-title">
+                    Novos usuários por mês
+                  </h2>
+                  <span className="section-note">{DASHBOARD_TEXTS.sampleData}</span>
+                </div>
+                <div className="mt-3">
+                  <OutlineBarChart data={chartData} categoryKey="month" valueKey="total" />
+                </div>
+              </section>
+            </>
+          )}
         </SheetSurface>
 
-        <section aria-labelledby={recentTitleId}>
-          <h2 id={recentTitleId} className="section-title">
-            Usuários Recentes
-          </h2>
-          <div className="dashboard-recent-table mt-3">
-            <DataTable
-              columns={recentColumns}
-              data={recent.state === 'data' ? (recentQuery.data?.users ?? []) : []}
-              isLoading={recent.state === 'waiting'}
-              message={recentMessage}
-              columnAttrs={recentColumnAttrs}
-            />
-          </div>
-        </section>
+        {!failsTogether && (
+          <section aria-labelledby={recentTitleId}>
+            <h2 id={recentTitleId} className="section-title">
+              Usuários Recentes
+            </h2>
+            {recent.refreshFailed && !refreshFailsTogether && (
+              <RefreshNotice retryProps={recent.retryProps} className="mt-3" />
+            )}
+            <div className="dashboard-recent-table mt-3">
+              <DataTable
+                columns={recentColumns}
+                data={recent.state === 'data' ? (recentQuery.data?.users ?? []) : []}
+                isLoading={recent.state === 'waiting'}
+                message={recentMessage}
+                columnAttrs={recentColumnAttrs}
+              />
+            </div>
+          </section>
+        )}
       </PageLayout>
     </div>
   )

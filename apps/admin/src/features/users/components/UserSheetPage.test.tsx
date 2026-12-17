@@ -232,55 +232,50 @@ describe('a regra dos três desenhos, nas larguras de borda', () => {
     expect(screen.getByRole('region', { name: SHEET })).toBe(sheet)
   })
 
-  it('se a leitura da lista falha, ancorada: a tabela de pé com a frase e o botão vivo, sem o vazio', async () => {
-    server.use(http.get(`${API_BASE}/users`, () => HttpResponse.json(null, { status: 500 })))
+  // issue #98, decision 11: with the sheet open only the sheet speaks
+  it.each([
+    [1920, 500],
+    [1920, 403],
+    [1280, 500],
+    [1280, 403],
+  ])(
+    'a %i px, se a leitura da lista responde %i: a lista fica em branco, sem frase e sem botão',
+    async (width, status) => {
+      server.use(http.get(`${API_BASE}/users`, () => HttpResponse.json(null, { status })))
+      setWidth(width)
+      renderSheet()
+      await sheetReady()
+
+      const table = await screen.findByRole('table')
+      await waitFor(() => expect(table).not.toHaveAttribute('aria-busy'))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      for (const sentence of [
+        'Não foi possível carregar os dados.',
+        'Você não tem permissão para acessar esta página',
+        'Nenhum usuário encontrado',
+      ]) {
+        expect(screen.queryByText(sentence)).not.toBeInTheDocument()
+      }
+      expect(screen.queryByText('Tentar de novo')).not.toBeInTheDocument()
+      expect(within(table).queryAllByRole('row', { hidden: true })).toHaveLength(1)
+      expect(screen.queryByRole('button', { name: 'Próxima página' })).not.toBeInTheDocument()
+    },
+  )
+
+  it('com a ficha aberta, a releitura da lista que falha deixa as linhas, sem a linha de aviso', async () => {
     setWidth(1920)
-    renderSheet()
+    const view = renderSheet()
     await sheetReady()
-
-    const table = await screen.findByRole('table')
-    expect(await within(table).findByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar os dados.',
-    )
-    expect(within(table).getAllByRole('columnheader')).toHaveLength(8)
-    expect(screen.getByPlaceholderText(/buscar/i)).toBeInTheDocument()
-    expect(screen.getByText('Usuários', { selector: '.users-page-title' })).toBeInTheDocument()
-    expect(screen.queryByText('Nenhum usuário encontrado')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Próxima página' })).not.toBeInTheDocument()
-    expect(document.querySelector('[inert]')).toBeNull()
-
-    // the button works: it reads the list again
-    const before = listRequests.length
-    server.use(
-      http.get(`${API_BASE}/users`, ({ request }) => {
-        listRequests.push(new URL(request.url))
-        return HttpResponse.json({ users: [alice, bob], total: 2 })
-      }),
-    )
-    await userEvent.click(within(table).getByRole('button', { name: 'Tentar de novo' }))
     await screen.findByRole('row', { name: /bob@test\.com/ })
-    expect(listRequests.length).toBe(before + 1)
-  })
 
-  it('se a leitura da lista falha, coberta: a frase fica, apagada, e o botão sai da árvore e do Tab', async () => {
     server.use(http.get(`${API_BASE}/users`, () => HttpResponse.json(null, { status: 500 })))
-    setWidth(1280)
-    renderSheet()
-    await sheetReady()
+    await view.queryClient
+      .refetchQueries({ predicate: (query) => typeof query.queryKey[1] === 'object' })
+      .catch(() => {})
+    await new Promise((resolve) => setTimeout(resolve, 100))
 
-    const phrase = await screen.findByText('Não foi possível carregar os dados.')
-    expect(phrase.closest('table')).not.toBeNull()
-    expect(phrase).toHaveClass('text-muted-foreground')
-    expect(phrase).not.toHaveClass('text-destructive')
-    // the list under a covered sheet is context: its failure is not announced as an alert
-    expect(phrase).toHaveAttribute('role', 'status')
-    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
-    const button = screen.getByText('Tentar de novo').closest('button')!
-    expect(button.closest('[aria-hidden="true"]')).toHaveAttribute('inert')
-    for (const hidden of document.querySelectorAll('[aria-hidden="true"]:not(svg)')) {
-      expect(hidden).toHaveAttribute('inert')
-    }
-    expect(screen.queryByText('Nenhum usuário encontrado')).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /bob@test\.com/ })).toBeInTheDocument()
+    expect(screen.queryByText('Não foi possível atualizar os dados.')).not.toBeInTheDocument()
   })
 })
 

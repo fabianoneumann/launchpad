@@ -122,15 +122,24 @@ describe('DashboardPage: os estados do resumo', () => {
     expect(summary().querySelector('dl svg')).toBeNull()
   })
 
-  it('com números na tela, uma releitura que falha põe a frase do erro no lugar dos pares', async () => {
-    inTurn(STATS_URL, [ok(stats), status(500)])
+  // issue #98, decision 6: the data on screen stays when the reading made again fails
+  it('com números na tela, uma releitura que falha deixa os números, e uma linha avisa com "Tentar de novo"', async () => {
+    inTurn(STATS_URL, [ok(stats), status(500), ok({ ...stats, total: 43 })])
+    const user = userEvent.setup()
     const { queryClient } = renderPage()
     await within(summary()).findByText('42')
 
     await queryClient.refetchQueries({ queryKey: ['dashboard', 'stats'] })
 
-    expect(await within(summary()).findByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
-    expect(within(summary()).queryByText('42')).not.toBeInTheDocument()
+    expect(await within(summary()).findByRole('alert')).toHaveTextContent(REGION_TEXTS.refreshError)
+    expect(within(summary()).getByText('42')).toBeInTheDocument()
+    expect(screen.queryByText(REGION_TEXTS.readError)).not.toBeInTheDocument()
+
+    // "Tentar de novo" reads again with the numbers on screen, and the line goes
+    await user.click(retryIn(summary()))
+    expect(summary()).not.toHaveAttribute('aria-busy', 'true')
+    await within(summary()).findByText('43')
+    expect(within(summary()).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('com a frase do 403 na tela, uma releitura de fundo não a troca pela espera', async () => {
@@ -356,15 +365,21 @@ describe('DashboardPage: os estados da tabela de recentes', () => {
     expect(await within(table()).findByText(EMPTY_TABLE)).toBeInTheDocument()
   })
 
-  it('com linhas na tela, uma releitura que falha põe a frase do erro no lugar delas', async () => {
+  // issue #98, decision 6
+  it('com linhas na tela, uma releitura que falha deixa as linhas, e uma linha avisa acima da tabela', async () => {
     inTurn(RECENT_URL, [ok({ users: [alice], total: 1 }), status(500)])
     const { queryClient } = renderPage()
     await within(table()).findByText('Alice Silva')
 
     await queryClient.refetchQueries({ queryKey: ['dashboard', 'recent-users'] })
 
-    expect(await within(table()).findByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
-    expect(within(table()).queryByText('Alice Silva')).not.toBeInTheDocument()
+    const recentRegion = screen.getByRole('region', { name: 'Usuários Recentes' })
+    expect(await within(recentRegion).findByRole('alert')).toHaveTextContent(
+      REGION_TEXTS.refreshError,
+    )
+    expect(retryIn(recentRegion)).toBeInTheDocument()
+    expect(within(table()).getByText('Alice Silva')).toBeInTheDocument()
+    expect(within(summary()).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('com a frase do erro e sem dado, uma releitura de fundo não troca a frase pelas linhas de espera', async () => {
@@ -417,25 +432,6 @@ describe('DashboardPage: os estados da tabela de recentes', () => {
     await waitFor(() => expect(retryIn(table())).toHaveFocus())
   })
 
-  it('com as duas regiões em erro, cada "Tentar de novo" repete só a leitura dele', async () => {
-    const statsCalls = inTurn(STATS_URL, [status(500)])
-    const recentCalls = inTurn(RECENT_URL, [status(500)])
-    const user = userEvent.setup()
-    renderPage()
-    await within(summary()).findByRole('alert')
-    await within(table()).findByRole('alert')
-
-    await user.click(retryIn(summary()))
-    await waitFor(() => expect(statsCalls.count).toBe(2))
-    await within(summary()).findByRole('alert')
-    expect(recentCalls.count).toBe(1)
-
-    await user.click(retryIn(table()))
-    await waitFor(() => expect(recentCalls.count).toBe(2))
-    await within(table()).findByRole('alert')
-    expect(statsCalls.count).toBe(2)
-  })
-
   it('pelo teclado: se a janela perde o foco durante a espera, o botão o recebe de volta quando a leitura falha', async () => {
     let release = () => {}
     const held = new Promise<void>((resolve) => (release = resolve))
@@ -463,43 +459,75 @@ describe('DashboardPage: os estados da tabela de recentes', () => {
     release()
     await waitFor(() => expect(retryIn(table())).toHaveFocus())
   })
+})
 
-  it('pelo teclado, nas duas regiões: a que falha primeiro não toma o foco da que a pessoa usou por último', async () => {
-    const hold = () => {
-      let release = () => {}
-      const held = new Promise<void>((resolve) => (release = resolve))
-      const answer = async () => {
-        await held
-        return HttpResponse.json({ message: 'erro' }, { status: 500 })
-      }
-      return { answer, release: () => release() }
-    }
-    const statsHold = hold()
-    const recentHold = hold()
-    inTurn(STATS_URL, [status(500), statsHold.answer])
-    inTurn(RECENT_URL, [status(500), recentHold.answer])
+// Decision 15 of issue #98: the same sentence does not show twice.
+describe('DashboardPage: as duas regiões falham pelo mesmo motivo', () => {
+  const chart = () => screen.queryByRole('region', { name: 'Novos usuários por mês' })
+  const recentRegion = () => screen.queryByRole('region', { name: 'Usuários Recentes' })
+
+  it('erro de leitura nas duas: uma frase só, um "Tentar de novo" só, que repete as duas leituras', async () => {
+    const statsCalls = inTurn(STATS_URL, [status(500), ok(stats)])
+    const recentCalls = inTurn(RECENT_URL, [network, ok({ users: [alice], total: 1 })])
     const user = userEvent.setup()
     renderPage()
-    await within(summary()).findByRole('alert')
-    await within(table()).findByRole('alert')
-    const title = screen.getByRole('heading', { level: 1 })
 
-    // the summary first: the focus goes to the title while it waits
-    retryIn(summary()).focus()
-    await user.keyboard('{Enter}')
-    await waitFor(() => expect(title).toHaveFocus())
-    // then the person goes on to the table and asks it again too
-    await user.tab()
-    expect(retryIn(table())).toHaveFocus()
-    await user.keyboard('{Enter}')
-    await waitFor(() => expect(title).toHaveFocus())
+    await waitFor(() => expect(screen.getAllByText(REGION_TEXTS.readError)).toHaveLength(1))
+    await waitFor(() => expect(recentRegion()).toBeNull())
+    expect(screen.getAllByRole('button', { name: REGION_TEXTS.retry })).toHaveLength(1)
+    expect(chart()).not.toBeNull()
 
-    // the summary fails first: the focus stays on the title, owed to the table
-    statsHold.release()
-    await within(summary()).findByRole('alert')
-    expect(title).toHaveFocus()
-    recentHold.release()
-    await waitFor(() => expect(retryIn(table())).toHaveFocus())
+    await user.click(retryIn(summary()))
+    await within(summary()).findByText('42')
+    await screen.findByText('Alice Silva')
+    expect(statsCalls.count).toBe(2)
+    expect(recentCalls.count).toBe(2)
+  })
+
+  it('sem permissão nas duas (o membro): uma frase só, sem botão, sem os recentes, sem o gráfico e sem o fio', async () => {
+    inTurn(STATS_URL, [status(403)])
+    inTurn(RECENT_URL, [status(403)])
+    renderPage()
+
+    await waitFor(() => expect(recentRegion()).toBeNull())
+    expect(screen.getAllByText(REGION_TEXTS.forbidden)).toHaveLength(1)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(chart()).toBeNull()
+    expect(summary().querySelector('hr')).toBeNull()
+  })
+
+  it('quando só uma falha, cada uma diz o seu', async () => {
+    inTurn(STATS_URL, [status(403)])
+    inTurn(RECENT_URL, [status(500)])
+    renderPage()
+
+    expect(await within(summary()).findByText(REGION_TEXTS.forbidden)).toBeInTheDocument()
+    expect(await within(table()).findByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
+    expect(chart()).not.toBeNull()
+  })
+
+  it('a releitura que falha nas duas: uma linha só, cujo "Tentar de novo" repete as duas', async () => {
+    const statsCalls = inTurn(STATS_URL, [ok(stats), status(500), ok(stats)])
+    const recentCalls = inTurn(RECENT_URL, [
+      ok({ users: [alice], total: 1 }),
+      status(500),
+      ok({ users: [alice], total: 1 }),
+    ])
+    const user = userEvent.setup()
+    const { queryClient } = renderPage()
+    await within(summary()).findByText('42')
+    await within(table()).findByText('Alice Silva')
+
+    await queryClient.refetchQueries({ queryKey: ['dashboard'] })
+
+    await waitFor(() => expect(screen.getAllByText(REGION_TEXTS.refreshError)).toHaveLength(1))
+    expect(screen.getAllByRole('button', { name: REGION_TEXTS.retry })).toHaveLength(1)
+    expect(within(table()).getByText('Alice Silva')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: REGION_TEXTS.retry }))
+    await waitFor(() => expect(screen.queryByText(REGION_TEXTS.refreshError)).toBeNull())
+    expect(statsCalls.count).toBe(3)
+    expect(recentCalls.count).toBe(3)
   })
 })
 

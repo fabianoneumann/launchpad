@@ -10,6 +10,7 @@ import { useChangePassword } from '../hooks/useChangePassword'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { SheetSurface } from '@/components/layout/SheetSurface'
 import { RegionNotice } from '@/components/shared/RegionNotice'
+import { RefreshNotice } from '@/components/shared/RefreshNotice'
 import { RegionRetry } from '@/components/shared/RegionRetry'
 import { SubmitError } from '@/components/shared/SubmitError'
 import { REGION_TEXTS } from '@/lib/region-texts'
@@ -70,10 +71,11 @@ export function ProfilePage() {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const profileQuery = useProfile()
   const user = profileQuery.data?.user
-  // The sheet shows one thing at a time: the two forms when there is data on screen (a
-  // later reading that fails does not take away what the person is typing); the wait; the
-  // reading error. This reading asks only for a session: any failure is a reading error.
-  const region = useReadRegion(profileQuery, titleRef, { dataFirst: true, noForbidden: true })
+  // "Informações pessoais" shows one thing at a time: the form when there is data on screen
+  // (a later reading that fails does not take away what the person is typing: a line says
+  // it); the wait; the reading error. This reading asks only for a session: any failure is
+  // a reading error. The change of password reads nothing: it stands in every state.
+  const region = useReadRegion(profileQuery, titleRef, { noForbidden: true })
   const hasForms = region.state === 'data'
   const waiting = region.state === 'waiting'
 
@@ -135,13 +137,13 @@ export function ProfilePage() {
     <PageLayout title="Meu Perfil" titleProps={{ ref: titleRef, tabIndex: -1 }}>
       {/* one sheet, as wide as the content up to 1104 px: two equal columns from 1024 px
           up, stacked under it with a rule between the two */}
-      <SheetSurface
-        aria-busy={waiting ? true : undefined}
-        className="grid max-w-[1104px] grid-cols-1 lg:grid-cols-2 lg:gap-x-8"
-      >
-        <div>
+      <SheetSurface className="grid max-w-[1104px] grid-cols-1 lg:grid-cols-2 lg:gap-x-8">
+        <div aria-busy={waiting ? true : undefined}>
           <h2 className="section-title">Informações pessoais</h2>
           <p className="section-note mt-1">Atualize seu nome de exibição.</p>
+          {region.refreshFailed && (
+            <RefreshNotice retryProps={region.retryProps} className="mt-4" />
+          )}
           <div className="mt-4">
             {waiting && <FieldsWait labels={['Nome', 'Email']} />}
             {!waiting && !hasForms && (
@@ -189,63 +191,57 @@ export function ProfilePage() {
         <div>
           <h2 className="section-title">Alterar senha</h2>
           <p className="section-note mt-1">Após salvar, você será redirecionado para o login.</p>
-          {/* over a reading error nothing stands under this title */}
           <div className="mt-4">
-            {waiting && (
-              <FieldsWait labels={['Senha atual', 'Nova senha', 'Confirmar nova senha']} />
-            )}
-            {hasForms && (
-              <Form {...passwordForm}>
-                <form onSubmit={onSubmitPassword} className="space-y-4" noValidate>
-                  <FormField
-                    control={passwordForm.control}
-                    name="currentPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Senha atual</FormLabel>
-                        <FormControl>
-                          <Input type="password" autoComplete="current-password" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={passwordForm.control}
-                    name="newPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nova senha</FormLabel>
-                        <FormControl>
-                          <Input type="password" autoComplete="new-password" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={passwordForm.control}
-                    name="confirmPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirmar nova senha</FormLabel>
-                        <FormControl>
-                          <Input type="password" autoComplete="new-password" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  {passwordError && <SubmitError>{passwordError}</SubmitError>}
-                  <Button type="submit" disabled={changePassword.isPending}>
-                    {changePassword.isPending && (
-                      <Loader2 className="mr-2 size-4 animate-spin" strokeWidth={1.5} />
-                    )}
-                    Alterar senha
-                  </Button>
-                </form>
-              </Form>
-            )}
+            <Form {...passwordForm}>
+              <form onSubmit={onSubmitPassword} className="space-y-4" noValidate>
+                <FormField
+                  control={passwordForm.control}
+                  name="currentPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Senha atual</FormLabel>
+                      <FormControl>
+                        <Input type="password" autoComplete="current-password" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={passwordForm.control}
+                  name="newPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nova senha</FormLabel>
+                      <FormControl>
+                        <Input type="password" autoComplete="new-password" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={passwordForm.control}
+                  name="confirmPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Confirmar nova senha</FormLabel>
+                      <FormControl>
+                        <Input type="password" autoComplete="new-password" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {passwordError && <SubmitError>{passwordError}</SubmitError>}
+                <Button type="submit" disabled={changePassword.isPending}>
+                  {changePassword.isPending && (
+                    <Loader2 className="mr-2 size-4 animate-spin" strokeWidth={1.5} />
+                  )}
+                  Alterar senha
+                </Button>
+              </form>
+            </Form>
           </div>
         </div>
       </SheetSurface>

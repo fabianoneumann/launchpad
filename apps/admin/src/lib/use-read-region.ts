@@ -8,11 +8,6 @@ export type ReadRegionState = 'waiting' | 'forbidden' | 'readError' | 'data'
 
 interface ReadRegionOptions {
   /**
-   * A region with a form: the data on screen wins over a later reading that fails. Without
-   * it the region is pure reading, as the users list is, and the failure wins over older data.
-   */
-  dataFirst?: boolean
-  /**
    * A reading that asks only for a session: a 403 is a reading error like any other, with
    * its "Tentar de novo".
    */
@@ -22,11 +17,13 @@ interface ReadRegionOptions {
 /**
  * The state of a region that shows one reading, and its "Tentar de novo".
  *
- * The order, as in the users list: waiting; no permission (403); reading error (anything
- * else), even with older data kept; data. With `dataFirst`, the data comes before the three.
- * The wait is the reading with no answer at all (held with no network too) or the one
- * "Tentar de novo" asked for: a reading the client makes again by itself, with a sentence
- * on screen, does not take the region back to the wait.
+ * The order: waiting; data; no permission (403); reading error (anything else). The data
+ * on screen stays when a later reading fails (issue #98): the region says so in a line
+ * (`refreshFailed`), with its "Tentar de novo", which reads again with the data still on
+ * screen. The wait is the first reading with no answer at all (held with no network too)
+ * or the one "Tentar de novo" asked for with nothing on screen; it shows only when the
+ * answer is late (`useHeldWait`). A reading the client makes again by itself, with a
+ * sentence on screen, does not take the region back to the wait.
  *
  * The focus, as in the users list: the button leaves the tree while the region waits, so
  * when it had the focus the focus goes to the title of the page; it comes back to the
@@ -39,7 +36,7 @@ export function useReadRegion<T>(
     'data' | 'error' | 'isPending' | 'isError' | 'isSuccess' | 'fetchStatus' | 'refetch'
   >,
   titleRef: RefObject<HTMLElement | null>,
-  { dataFirst = false, noForbidden = false }: ReadRegionOptions = {},
+  { noForbidden = false }: ReadRegionOptions = {},
 ) {
   const { data, error, isPending, isError, isSuccess, fetchStatus, refetch } = query
   const retryRef = useRef<HTMLButtonElement>(null)
@@ -61,24 +58,32 @@ export function useReadRegion<T>(
   const hasData = data !== undefined
   const retrying = retryAsked && fetchStatus !== 'idle'
   // The wait shows only when the answer is late, and then stays the minimum time.
-  const waiting = useHeldWait(retrying || (isPending && !failure))
+  const waiting = useHeldWait((retrying && !hasData) || (isPending && !failure))
 
   let state: ReadRegionState
-  if (dataFirst && hasData) state = 'data'
-  else if (waiting) state = 'waiting'
+  if (waiting) state = 'waiting'
+  else if (hasData) state = 'data'
   else if (failure) {
     const forbidden = isAxiosError(failure) && failure.response?.status === 403
     state = forbidden && !noForbidden ? 'forbidden' : 'readError'
   } else state = 'data'
 
   const regionWaits = state === 'waiting'
-  const showRetry = state === 'readError'
+  // the data stays, and a line says the reading again failed
+  const refreshFailed = state === 'data' && isError
+  const showRetry = state === 'readError' || refreshFailed
 
-  function retry() {
-    retryHadFocus.current = document.activeElement === retryRef.current
-    if (retryHadFocus.current) titleRef.current?.focus()
+  /** Reads again, with no say on the focus: for a button that asks two regions at once. */
+  function retryAlong() {
     setRetryAsked(true)
     void refetch().finally(() => setRetryAsked(false))
+  }
+
+  function retry() {
+    // With data on screen the button stays while the reading runs: the focus stays on it.
+    retryHadFocus.current = !hasData && document.activeElement === retryRef.current
+    if (retryHadFocus.current) titleRef.current?.focus()
+    retryAlong()
   }
 
   // The retry failed again: the button is back, and takes the focus it had, unless the
@@ -114,6 +119,9 @@ export function useReadRegion<T>(
 
   return {
     state,
+    /** The data stays on screen, and the reading made again failed. */
+    refreshFailed,
+    retryAlong,
     /** For the "Tentar de novo" button of the region. */
     retryProps: {
       ref: retryRef,

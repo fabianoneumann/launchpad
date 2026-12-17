@@ -14,6 +14,11 @@
   min-height: calc(4 * var(--u-body-lh) + 3 * (28px - var(--u-body-lh)));
 }
 
+/* the line over numbers kept when the reading made again fails (issue #98) */
+.dashboard-refresh {
+  margin-bottom: 16px;
+}
+
 @media (min-width: 1024px) {
   /* Half the content area (the window less the menu) from 1024 to 1439 px. The 24 px
      between the recent users and the sheet are the padding of the content area, and a

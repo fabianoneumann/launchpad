@@ -830,7 +830,8 @@ svg.ds-chart text {
   width: 100%;
 }
 
-.ds-profile .ds-field > [data-slot='skeleton'] {
+.ds-profile .ds-field > [data-slot='skeleton'],
+.ds-profile .ds-button-place {
   height: 40px;
 }
 

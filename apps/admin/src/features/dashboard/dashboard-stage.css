@@ -84,13 +84,18 @@
   .dashboard-recent-table .dashboard-col-name {
     width: calc((100cqw - 96px - 112px) * 0.4);
   }
+
+  /* the two columns that wrap: the row keeps its height on one line (the 1 px is the
+     rule between rows) and breathes on two */
+  .dashboard-recent-table .dashboard-col-name,
+  .dashboard-recent-table .dashboard-col-email {
+    padding-block: calc((var(--u-row-h) - var(--u-body-lh)) / 2 - 1px);
+  }
 }
 
-/* the two columns that wrap: the row keeps its height on one line (the 1 px is the rule
-   between rows) and breathes on two */
+/* the two columns that wrap, in every window */
 .dashboard-recent-table .dashboard-col-name,
 .dashboard-recent-table .dashboard-col-email {
-  padding-block: calc((var(--u-row-h) - var(--u-body-lh)) / 2 - 1px);
   white-space: normal;
   overflow-wrap: anywhere;
 }

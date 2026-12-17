@@ -72,7 +72,7 @@ export function ProfilePage() {
   // The sheet shows one thing at a time: the two forms when there is data on screen (a
   // later reading that fails does not take away what the person is typing); the wait; the
   // reading error. This reading asks only for a session: any failure is a reading error.
-  const region = useReadRegion(profileQuery, titleRef, { dataFirst: true })
+  const region = useReadRegion(profileQuery, titleRef, { dataFirst: true, noForbidden: true })
   const hasForms = region.state === 'data'
   const waiting = region.state === 'waiting'
 

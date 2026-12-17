@@ -112,7 +112,7 @@ describe('o bloco de tokens da página do design system e o CSS', () => {
 // What part 2 of the redesign put on the page: the sections, and the sentences of the
 // states of a region, which are written once in the app.
 describe('a página do design system e a tabela, a paginação e os estados de região', () => {
-  it('a página tem as seções da tabela, das palavras, do campo de 32 px, da paginação e dos estados', () => {
+  it('a página tem as seções da tabela, das palavras, do campo de 32 px, da paginação, dos estados, das fichas, do gráfico e do perfil', () => {
     for (const title of [
       'Campo de 32 px e busca',
       'Tabela',
@@ -152,8 +152,12 @@ describe('a página do design system e a tabela, a paginação e os estados de r
       path.resolve(here, '../../../../design/design-system/admin/components.css'),
       'utf-8',
     )
-    // no rule of its own for what the app draws: only the room of each portrait
-    expect(portrait).not.toMatch(/^\.(sheet-surface|section-title|section-note|sheet-rule)\b/m)
+    // no skin of its own for what the app draws: only the room of each portrait
+    const own =
+      /([^{}]*\.(?:sheet-surface|section-title|section-note|sheet-rule)\b[^{}]*)\{([^}]*)\}/g
+    for (const [, selector, body] of portrait.matchAll(own)) {
+      expect(body, selector.trim()).not.toMatch(/background|color|border|padding|font|radius/)
+    }
   })
 
   it('o retrato da tabela usa a altura de linha do token, e a página não escreve cor fora dos tokens', () => {

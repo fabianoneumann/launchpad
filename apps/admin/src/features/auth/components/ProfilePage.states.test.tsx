@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -96,6 +96,28 @@ describe('ProfilePage: os estados da leitura', () => {
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2)
   })
 
+  it('com 403 (a leitura só pede sessão), a frase do erro com "Tentar de novo", e o foco volta ao botão', async () => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const forbidden = () => HttpResponse.json({ message: 'proibido' }, { status: 403 })
+    inTurn([
+      forbidden,
+      async () => {
+        await held
+        return forbidden()
+      },
+    ])
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
+    retryButton().focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(title()).toHaveFocus())
+    release()
+    await waitFor(() => expect(retryButton()).toHaveFocus())
+  })
+
   it('com o dado na tela, uma releitura que falha deixa os dois formulários, com o que foi digitado', async () => {
     inTurn([ok, failed])
     const user = userEvent.setup()
@@ -106,6 +128,9 @@ describe('ProfilePage: os estados da leitura', () => {
     await user.type(screen.getByLabelText('Senha atual'), 'abc')
 
     await queryClient.refetchQueries({ queryKey: ['profile'] })
+    // the failure reached the screen before the page is asked what it shows
+    await waitFor(() => expect(queryClient.getQueryState(['profile'])?.status).toBe('error'))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Nome')).toHaveValue('Outro Nome')

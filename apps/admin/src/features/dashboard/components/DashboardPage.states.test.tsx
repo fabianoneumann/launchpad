@@ -368,6 +368,44 @@ describe('DashboardPage: os estados da tabela de recentes', () => {
     await within(table()).findByRole('alert')
     expect(statsCalls.count).toBe(2)
   })
+
+  it('pelo teclado, nas duas regiões: a que falha primeiro não toma o foco da que a pessoa usou por último', async () => {
+    const hold = () => {
+      let release = () => {}
+      const held = new Promise<void>((resolve) => (release = resolve))
+      const answer = async () => {
+        await held
+        return HttpResponse.json({ message: 'erro' }, { status: 500 })
+      }
+      return { answer, release: () => release() }
+    }
+    const statsHold = hold()
+    const recentHold = hold()
+    inTurn(STATS_URL, [status(500), statsHold.answer])
+    inTurn(RECENT_URL, [status(500), recentHold.answer])
+    const user = userEvent.setup()
+    renderPage()
+    await within(summary()).findByRole('alert')
+    await within(table()).findByRole('alert')
+    const title = screen.getByRole('heading', { level: 1 })
+
+    // the summary first: the focus goes to the title while it waits
+    retryIn(summary()).focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(title).toHaveFocus())
+    // then the person goes on to the table and asks it again too
+    await user.tab()
+    expect(retryIn(table())).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(title).toHaveFocus())
+
+    // the summary fails first: the focus stays on the title, owed to the table
+    statsHold.release()
+    await within(summary()).findByRole('alert')
+    expect(title).toHaveFocus()
+    recentHold.release()
+    await waitFor(() => expect(retryIn(table())).toHaveFocus())
+  })
 })
 
 describe('DashboardPage: os títulos e o gráfico', () => {

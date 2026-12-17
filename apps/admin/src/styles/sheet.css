@@ -2,7 +2,7 @@
  * The sheet inside the shell (admin redesign, part 4): the surface the dashboard, the
  * profile and the user sheet stand on, the title of a section and what goes with it.
  * `components/layout/SheetSurface.tsx` draws the surface. It has no place and no width of
- * its own: the screen gives those, and says which of the three edges holds in each window.
+ * its own: the screen gives those, and says which of the four edges holds in each window.
  */
 
 /* ---------- the surface ---------- */

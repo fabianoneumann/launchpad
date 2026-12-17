@@ -11,6 +11,11 @@ interface ReadRegionOptions {
    * it the region is pure reading, as the users list is, and the failure wins over older data.
    */
   dataFirst?: boolean
+  /**
+   * A reading that asks only for a session: a 403 is a reading error like any other, with
+   * its "Tentar de novo".
+   */
+  noForbidden?: boolean
 }
 
 /**
@@ -33,7 +38,7 @@ export function useReadRegion<T>(
     'data' | 'error' | 'isPending' | 'isError' | 'isSuccess' | 'fetchStatus' | 'refetch'
   >,
   titleRef: RefObject<HTMLElement | null>,
-  { dataFirst = false }: ReadRegionOptions = {},
+  { dataFirst = false, noForbidden = false }: ReadRegionOptions = {},
 ) {
   const { data, error, isPending, isError, isSuccess, fetchStatus, refetch } = query
   const retryRef = useRef<HTMLButtonElement>(null)
@@ -60,7 +65,8 @@ export function useReadRegion<T>(
   if (dataFirst && hasData) state = 'data'
   else if (waiting) state = 'waiting'
   else if (failure) {
-    state = isAxiosError(failure) && failure.response?.status === 403 ? 'forbidden' : 'readError'
+    const forbidden = isAxiosError(failure) && failure.response?.status === 403
+    state = forbidden && !noForbidden ? 'forbidden' : 'readError'
   } else state = 'data'
 
   const regionWaits = state === 'waiting'
@@ -80,6 +86,19 @@ export function useReadRegion<T>(
     retryHadFocus.current = false
     if (showRetry && document.activeElement === titleRef.current) retryRef.current?.focus()
   }, [regionWaits, showRetry, titleRef])
+
+  // Two regions of one page share its title. When the focus leaves the title for anything
+  // but this button, the person has moved on: this region is not owed the focus any more
+  // (otherwise the first of two retries to fail would take it from the other one).
+  useEffect(() => {
+    const title = titleRef.current
+    if (!title) return
+    const onFocusOut = (event: FocusEvent) => {
+      if (event.relatedTarget !== retryRef.current) retryHadFocus.current = false
+    }
+    title.addEventListener('focusout', onFocusOut)
+    return () => title.removeEventListener('focusout', onFocusOut)
+  }, [titleRef])
 
   // The button also leaves when a reading the client made by itself brings another state.
   // If the focus was on it, it goes to the title, not to the body.

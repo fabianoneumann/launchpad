@@ -1,0 +1,201 @@
+/*
+ * The stage of /dashboard (admin redesign, part 4): only layout. The summary sheet stands
+ * against the right edge of the window from 1024 px up, and the recent users take what is
+ * left; under 1024 px the title, the summary and the recent users stack, in the order of
+ * the tree. The skin of the sheet is `styles/sheet.css`, the one of the table is
+ * `components/ui/table.tsx`, and the colour and the letter of each component live in it.
+ */
+
+/* ---------- the stage, by window width ---------- */
+
+/* The summary keeps the height of its four pairs (four lines 28 px apart) while it waits
+   and under a sentence, so the rule and the chart do not move. */
+.dashboard-summary-pairs {
+  min-height: calc(4 * var(--u-body-lh) + 3 * (28px - var(--u-body-lh)));
+}
+
+@media (min-width: 1024px) {
+  /* Half the content area (the window less the menu) from 1024 to 1439 px. The 24 px
+     between the recent users and the sheet are the padding of the content area, and a
+     percentage here is of that area less its two paddings: hence the 48 px. */
+  .dashboard-stage {
+    padding-right: calc((100% + 48px) / 2);
+  }
+
+  .dashboard-summary {
+    position: fixed;
+    top: var(--u-top);
+    right: 0;
+    bottom: 0;
+    z-index: 20; /* under the top bar (z-30) and the dialogs */
+    width: calc((100% - var(--u-menu)) / 2);
+    /* the page layout spaces its blocks by margin: here it would shorten the sheet */
+    margin: 0;
+    /* a window lower than the content: everything is reached by scrolling inside */
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 1440px) {
+  .dashboard-stage {
+    padding-right: 624px;
+  }
+
+  .dashboard-summary {
+    width: 624px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .dashboard-stage {
+    padding-right: 720px;
+  }
+
+  .dashboard-summary {
+    width: 720px;
+  }
+}
+
+/* ---------- the columns of the recent users ---------- */
+
+/*
+ * Fixed columns, so a long name or e-mail wraps instead of widening the table: 96 px for
+ * the role and 112 px for the date, as in the users list; the name takes 40% of what is
+ * left, and never less than 80 px (64 px of text, room for a word of eight letters), and
+ * the e-mail the rest. The width of the table is read from its container (`cqw`), because
+ * a table does not take a percentage inside `calc()` for a column.
+ */
+.dashboard-recent-table {
+  container-type: inline-size;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-recent-table table {
+    table-layout: fixed;
+  }
+
+  .dashboard-recent-table .dashboard-col-role {
+    width: 96px;
+  }
+
+  .dashboard-recent-table .dashboard-col-created {
+    width: 112px;
+  }
+
+  .dashboard-recent-table .dashboard-col-name {
+    width: max(80px, calc((100cqw - 96px - 112px) * 0.4));
+  }
+}
+
+/* the two columns that wrap: the row keeps its height on one line (the 1 px is the rule
+   between rows) and breathes on two */
+.dashboard-recent-table .dashboard-col-name,
+.dashboard-recent-table .dashboard-col-email {
+  padding-block: calc((var(--u-row-h) - var(--u-body-lh)) / 2 - 1px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- under 1024 px: each record regrouped inside its own row ---------- */
+
+/*
+ * One block, only layout, so it can move as it is (issue #88, point 3, decides whether the
+ * regrouping stays as layout of each screen or becomes a variant of the table). It is the
+ * regrouping of the users list written for this table: the tree does not change, the row
+ * is still a `tr` with its `td`s and the base table writes the roles out. Three lines per
+ * record: the name; the e-mail; the role and the date as pairs of label and value, the
+ * label drawn from `data-label`. The cells are picked by the class of the column and the
+ * rows by `data-kind`.
+ */
+@media (width < 1024px) {
+  .dashboard-recent-table table {
+    display: block;
+  }
+
+  /* out of view, still in the accessibility tree: the column headers name the cells */
+  .dashboard-recent-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .dashboard-recent-table tbody {
+    display: block;
+  }
+
+  .dashboard-recent-table tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 8px;
+  }
+
+  .dashboard-recent-table tbody > tr > td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+  }
+
+  /* first line: the name; second line: the e-mail */
+  .dashboard-recent-table tbody > tr > .dashboard-col-name,
+  .dashboard-recent-table tbody > tr > .dashboard-col-email {
+    flex: 0 0 100%;
+  }
+
+  .dashboard-recent-table tbody > tr > .dashboard-col-name {
+    overflow-wrap: break-word;
+  }
+
+  /* third line: the two pairs, 16 px apart */
+  .dashboard-recent-table tbody > tr > td[data-label] {
+    flex: none;
+    margin-right: 16px;
+  }
+
+  .dashboard-recent-table tbody > tr > .dashboard-col-created {
+    margin-right: 0;
+  }
+
+  /* the label of a pair: decoration for the eye, with an empty text alternative, since
+     the column header already names the cell */
+  .dashboard-recent-table tbody > tr > td[data-label]::before {
+    margin-right: 6px;
+    color: var(--u-muted);
+    /* the first line is for a browser that does not read the text alternative */
+    content: attr(data-label);
+    content: attr(data-label) / '';
+  }
+
+  /* a waiting row: the height of a record with one line per field (8 + 22 + 22 + 22 + 8),
+     with the bars of the name, the e-mail and the role */
+  .dashboard-recent-table tbody > tr[data-kind='wait'] > td {
+    display: flex;
+    flex: 0 0 100%;
+    height: var(--u-body-lh);
+    align-items: center;
+    margin-right: 0;
+  }
+
+  .dashboard-recent-table tbody > tr[data-kind='wait'] > .dashboard-col-created {
+    display: none;
+  }
+
+  .dashboard-recent-table tbody > tr[data-kind='wait'] > td[data-label]::before {
+    content: none;
+  }
+
+  /* a message takes the whole width; its action goes under the sentence when it must */
+  .dashboard-recent-table tbody > tr[data-kind='message'] {
+    display: block;
+    padding: 0;
+  }
+
+  .dashboard-recent-table tbody > tr[data-kind='message'] > td {
+    min-height: calc(48px - 1px);
+    padding: 7.5px 8px;
+  }
+}

@@ -182,13 +182,15 @@ test.describe('The sheet as decided at the stop', () => {
       sheet.evaluate((el) => ({
         shadow: getComputedStyle(el).boxShadow,
         list: getComputedStyle(el.closest('.users-stage')!).backgroundColor,
+        openRow: getComputedStyle(document.querySelector('.users-row-open')!).backgroundColor,
       }))
 
     const dark = await read()
     const line = dark.shadow.match(/(rgba?\([^)]+\)) 1px 0px 0px 0px inset/)
     expect(line, dark.shadow).not.toBeNull()
-    // non-text contrast against the list under the sheet
-    expect(contrast(line![1], dark.list)).toBeGreaterThanOrEqual(3)
+    // non-text contrast against what is under the sheet: the list and the open row
+    expect(contrast(line![1], dark.list)).toBeGreaterThanOrEqual(3.5)
+    expect(contrast(line![1], dark.openRow)).toBeGreaterThanOrEqual(3.5)
 
     await page.evaluate(() => localStorage.setItem('admin-theme', 'light'))
     await page.addInitScript(() => localStorage.setItem('admin-theme', 'light'))

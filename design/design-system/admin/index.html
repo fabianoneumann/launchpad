@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design system do painel (admin)</title>
+    <!--
+      Abre direto do repositório, sem servidor. As cores, a letra e a pele vêm dos arquivos do
+      app, por caminho relativo: o que se vê aqui é a regra que o painel usa, e não uma cópia.
+      A letra vem do pacote instalado (rode `pnpm install` na raiz; sem ele, vale a de reserva).
+    -->
+    <link rel="stylesheet" href="../../../apps/admin/node_modules/@fontsource/alegreya-sans/latin-400.css" />
+    <link rel="stylesheet" href="../../../apps/admin/node_modules/@fontsource/alegreya-sans/latin-500.css" />
+    <link rel="stylesheet" href="../../../apps/admin/node_modules/@fontsource/alegreya-sans/latin-700.css" />
+    <link rel="stylesheet" href="../../../apps/admin/src/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../apps/admin/src/styles/skin.css" />
+    <link rel="stylesheet" href="../../../apps/admin/src/styles/shell.css" />
+
+    <!--
+      O bloco de tokens. É o que um script lê: `apps/admin/src/styles/design-system.test.ts`
+      compara estes valores com os de `apps/admin/src/styles/tokens.css` e falha quando divergem.
+      Quem muda um token muda os dois arquivos.
+    -->
+    <script type="application/json" id="design-tokens">
+      {
+        "color": {
+          "--u-drawer": { "name": "gaveta", "dark": "#14181c", "light": "#dde2e7", "use": "fundo da janela, menu, topo, gaveta do menu" },
+          "--u-list": { "name": "lista", "dark": "#1b2026", "light": "#ebeef1", "use": "área de conteúdo" },
+          "--u-sheet": { "name": "ficha", "dark": "#252c34", "light": "#ffffff", "use": "ficha, diálogo, lista de seletor, dica, aviso" },
+          "--u-row-open": { "name": "linha aberta", "dark": "#1f3437", "light": "#d5e7e5", "use": "a linha da pessoa aberta" },
+          "--u-hover": { "name": "realce", "dark": "#222932", "light": "#d4dadf", "use": "item atual do menu; item do menu e linha sob o ponteiro" },
+          "--u-rule": { "name": "fio", "dark": "#333c46", "light": "#cbd2d9", "use": "entre blocos; bloco de espera; o desabilitado; o círculo das iniciais" },
+          "--u-field": { "name": "contorno de campo", "dark": "#6f7b88", "light": "#74808c", "use": "campo, botão de contorno, diálogo, aviso, lista de seletor, dica" },
+          "--u-text": { "name": "texto", "dark": "#e6eaee", "light": "#18202a", "use": "texto; fundo do botão principal" },
+          "--u-muted": { "name": "texto apagado", "dark": "#a3adb8", "light": "#4f5a66", "use": "rótulos, descrição de diálogo, texto de exemplo, \"Em breve\", o desabilitado" },
+          "--u-open": { "name": "aberto", "dark": "#4fb3a9", "light": "#0f6b66", "use": "barra do item atual e da linha aberta, anel de foco; nunca em botão nem em texto" },
+          "--u-danger": { "name": "perigo", "dark": "#f28b82", "light": "#b3261e", "use": "fundo do botão que confirma uma exclusão; contorno e mensagem de erro" },
+          "--u-warning": { "name": "aviso", "dark": "#e3b341", "light": "#7a5200", "use": "ainda sem uso" },
+          "--u-veil": { "name": "véu", "dark": "rgb(0 0 0 / 55%)", "light": "rgb(24 32 42 / 45%)", "use": "atrás dos diálogos e da gaveta do menu" },
+          "--u-on-danger": { "name": "letra sobre perigo", "dark": "#1b2026", "light": "#ffffff", "use": "a letra do botão cheio em perigo" },
+          "--u-sheet-edge": { "name": "borda da ficha", "dark": "#7c8895", "light": null, "use": "a linha de 1 px na borda esquerda da ficha coberta, só no escuro" }
+        },
+        "measure": {
+          "--u-font": "'Alegreya Sans', ui-sans-serif, system-ui, sans-serif",
+          "--u-body-size": "16px",
+          "--u-body-lh": "22px",
+          "--u-small-size": "14px",
+          "--u-small-lh": "20px",
+          "--u-title-size": "24px",
+          "--u-title-lh": "30px",
+          "--u-title-weight": "700",
+          "--u-section-size": "20px",
+          "--u-section-lh": "26px",
+          "--u-section-weight": "700",
+          "--u-strong-weight": "500",
+          "--u-row-h": "32px",
+          "--u-control-h": "40px",
+          "--u-top": "48px",
+          "--u-menu": "200px",
+          "--u-radius-surface": "10px",
+          "--u-radius-control": "6px",
+          "--u-radius-mark": "3px"
+        },
+        "type": [
+          { "name": "título de página", "weight": 700, "size": 24, "line": 30, "colour": "texto" },
+          { "name": "\"Admin Panel\" e título de diálogo", "weight": 700, "size": 20, "line": 26, "colour": "texto" },
+          { "name": "corpo, item de menu, valor de campo, seletor, aviso", "weight": 400, "size": 16, "line": 22, "colour": "texto" },
+          { "name": "botão", "weight": 500, "size": 16, "line": 22, "colour": "conforme a variante" },
+          { "name": "descrição de diálogo, trilha, rótulo de seção do menu", "weight": 400, "size": 16, "line": 22, "colour": "texto apagado" },
+          { "name": "rótulo de campo, \"Em breve\"", "weight": 400, "size": 14, "line": 20, "colour": "texto apagado" },
+          { "name": "mensagem sob o campo", "weight": 400, "size": 14, "line": 20, "colour": "perigo" },
+          { "name": "dica", "weight": 400, "size": 14, "line": 20, "colour": "texto" },
+          { "name": "iniciais", "weight": 500, "size": 14, "line": 20, "colour": "texto" }
+        ],
+        "heights": [24, 32, 40, 48],
+        "radii": [10, 6, 3],
+        "spacing": [4, 8, 12, 16, 24, 32]
+      }
+    </script>
+
+    <style>
+      /*
+       * Só o que é desta página: a diagramação dela e o que os componentes de base recebem das
+       * classes de `apps/admin/src/components/ui/` (caixa, largura, respiro), que a pele não
+       * declara. Cor, letra, raio, contorno e estados vêm dos três arquivos do app, acima.
+       */
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--u-drawer);
+        color: var(--u-text);
+        font-family: var(--u-font);
+        font-size: var(--u-body-size);
+        line-height: var(--u-body-lh);
+        font-variant-numeric: lining-nums;
+      }
+      .ds-page { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+      .ds-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+      h1 { margin: 0; font-size: var(--u-title-size); line-height: var(--u-title-lh); font-weight: var(--u-title-weight); }
+      h2 { margin: 48px 0 16px; font-size: var(--u-section-size); line-height: var(--u-section-lh); font-weight: var(--u-section-weight); }
+      h3 { margin: 24px 0 8px; font-size: var(--u-body-size); line-height: var(--u-body-lh); font-weight: var(--u-strong-weight); }
+      p, ul { margin: 0 0 8px; max-width: 72ch; }
+      .ds-muted { color: var(--u-muted); }
+      .ds-plane { padding: 24px; border-radius: var(--u-radius-surface); background: var(--u-list); }
+      .ds-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
+      .ds-cell { display: grid; justify-items: start; gap: 8px; }
+      .ds-cap { color: var(--u-muted); font-size: var(--u-small-size); line-height: var(--u-small-lh); }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 5px 8px; border-bottom: 1px solid var(--u-rule); text-align: left; vertical-align: top; }
+      th { color: var(--u-muted); font-weight: 400; }
+      code { font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+      .ds-swatch { display: inline-block; width: 40px; height: 24px; border: 1px solid var(--u-field); border-radius: var(--u-radius-mark); vertical-align: middle; }
+      .ds-bar { height: 8px; background: var(--u-open); border-radius: var(--u-radius-mark); }
+      .ds-box { border: 1px solid var(--u-field); background: var(--u-sheet); }
+
+      /* what the classes of ui/ give the base components */
+      button { font: inherit; cursor: default; }
+      [data-variant][data-size] { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-width: 1px; border-style: solid; white-space: nowrap; }
+      [data-variant][data-size='default'] { height: 40px; padding: 0 16px; }
+      [data-variant][data-size='icon'] { width: 32px; height: 32px; padding: 0; }
+      [data-variant][data-size='icon-xs'] { width: 24px; height: 24px; padding: 0; }
+      [data-slot='input'] { display: block; width: 240px; border-width: 1px; border-style: solid; font-family: inherit; }
+      [data-slot='select-trigger'] { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 160px; padding: 0 12px; border-width: 1px; border-style: solid; font-family: inherit; }
+      [data-slot='select-trigger'][data-size='sm'] { height: 32px; }
+      [data-slot='select-content'] { width: 160px; padding: 4px; }
+      [data-slot='select-item'] { position: relative; display: flex; align-items: center; padding-right: 32px; padding-left: 8px; }
+      [data-slot='select-item'] svg { position: absolute; right: 8px; color: var(--u-muted); }
+      [data-slot='label'] { display: block; }
+      [data-slot='alert-dialog-content'], [data-slot='dialog-content'] { position: relative; display: grid; width: 440px; }
+      [data-slot='alert-dialog-header'], [data-slot='dialog-header'] { display: grid; }
+      [data-slot='alert-dialog-title'], [data-slot='alert-dialog-description'] { margin: 0; max-width: none; }
+      [data-slot='alert-dialog-description'] { color: var(--u-muted); }
+      [data-slot='alert-dialog-footer'] { display: flex; justify-content: flex-end; gap: 8px; }
+      [data-slot='dialog-close'] { position: absolute; display: inline-flex; border: 0; }
+      [data-slot='tooltip-content'] { display: inline-block; padding: 6px 12px; translate: none !important; }
+      [data-slot='skeleton'] { animation: ds-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+      @keyframes ds-pulse { 50% { opacity: 0.5; } }
+      .ds-veil { display: grid; place-items: center; padding: 32px; border-radius: var(--u-radius-surface); background: linear-gradient(var(--u-veil), var(--u-veil)), var(--u-list); }
+      /* the toast is drawn by a library in the app: this is its box, with the same four values */
+      .ds-toast { display: flex; align-items: center; gap: 6px; width: 356px; padding: 16px; border: 1px solid var(--u-field); border-radius: var(--u-radius-control); background: var(--u-sheet); color: var(--u-text); }
+      .ds-toast svg { width: 16px; height: 16px; stroke-width: 1.5; flex: none; }
+      .ds-menu { width: 200px; padding: 8px 0; }
+      .ds-menu a { text-decoration: none; }
+      .ds-menu button { border: 0; background: none; }
+      svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    </style>
+  </head>
+  <body>
+    <svg style="display: none" aria-hidden="true">
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></symbol>
+      <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
+    </svg>
+
+    <div class="ds-page">
+      <div class="ds-head">
+        <div>
+          <h1>Design system do painel</h1>
+          <p class="ds-muted">Direção "Fichário". Parte 1 do redesenho do admin: tokens, letra, componentes de base e moldura.</p>
+        </div>
+        <button type="button" data-variant="outline" data-size="default" id="ds-theme">Trocar o tema</button>
+      </div>
+
+      <h2>Cores</h2>
+      <p class="ds-muted">Quinze tokens, escritos uma vez em <code>apps/admin/src/styles/tokens.css</code>. O escuro é o tema padrão; o claro é opcional.</p>
+      <table id="ds-colours"></table>
+
+      <h3>Regras de cor</h3>
+      <ul>
+        <li>Três planos de tom dão a profundidade: gaveta, lista e ficha, do mais escuro ao mais claro. Sem textura, degradê, vidro nem sombra sob diálogo, aviso, dica ou lista de seletor.</li>
+        <li>O verde-petróleo ("aberto") diz uma coisa só: aberto ou em foco. Nunca em botão nem em texto.</li>
+        <li>Nenhum estado se diz só por cor.</li>
+        <li>O desabilitado e a linha apagada usam o token "texto apagado", nunca opacidade.</li>
+        <li>"Perigo" como fundo é só do botão que confirma uma exclusão ou um descarte. Sair não é destrutivo.</li>
+        <li>Nenhum azul nem violeta na moldura nem nos componentes de base.</li>
+        <li>Piso de contraste: 4,5 no texto e 3 no contorno e na marca; a linha da borda da ficha, 3,5.</li>
+      </ul>
+
+      <h2>Letra</h2>
+      <p class="ds-muted">Alegreya Sans, nos pesos 400, 500 e 700, com algarismos alinhados. Nenhum texto do painel com menos de 14 px.</p>
+      <table id="ds-type"></table>
+
+      <h2>Medidas</h2>
+      <div class="ds-row">
+        <div class="ds-cell"><span class="ds-cap">Alturas</span><div class="ds-row" id="ds-heights" style="align-items: flex-end; gap: 8px"></div></div>
+        <div class="ds-cell"><span class="ds-cap">Raios</span><div class="ds-row" id="ds-radii" style="gap: 8px"></div></div>
+        <div class="ds-cell"><span class="ds-cap">Respiros</span><div class="ds-cell" id="ds-spacing" style="gap: 4px"></div></div>
+      </div>
+      <p class="ds-muted" style="margin-top: 16px">Menu de 200 px; topo de 48 px; diálogo de 440 px (no máximo a janela menos 32 px); linha de tabela de 32 px.</p>
+
+      <h2>Botão</h2>
+      <div class="ds-plane" id="ds-buttons"></div>
+      <p class="ds-cap" style="margin-top: 8px">Tamanhos: padrão 40 px (formulário e diálogo), <code>sm</code> 32 px (linha), <code>icon</code> 32 × 32, <code>icon-xs</code> 24 × 24 (topo).</p>
+      <div class="ds-plane ds-row" style="margin-top: 8px; align-items: center">
+        <button type="button" data-variant="default" data-size="default">Padrão</button>
+        <button type="button" data-variant="default" data-size="sm">sm</button>
+        <button type="button" data-variant="outline" data-size="icon" aria-label="icon"><svg><use href="#i-down" /></svg></button>
+        <button type="button" data-variant="ghost" data-size="icon-xs" aria-label="icon-xs"><svg><use href="#i-moon" /></svg></button>
+      </div>
+
+      <h2>Campo, rótulo e mensagem</h2>
+      <div class="ds-plane ds-row">
+        <div class="ds-cell"><span class="ds-cap">em repouso</span><label data-slot="label">Nome</label><input data-slot="input" placeholder="Texto de exemplo" /></div>
+        <div class="ds-cell"><span class="ds-cap">em foco</span><label data-slot="label">Nome</label><input data-slot="input" data-force="focus" value="Member User" /></div>
+        <div class="ds-cell"><span class="ds-cap">com erro</span><label data-slot="form-label" data-error="true">Email</label><input data-slot="input" aria-invalid="true" value="member@" /><p data-slot="form-message" style="margin: 0">Email inválido</p></div>
+        <div class="ds-cell"><span class="ds-cap">desabilitado</span><label data-slot="label">Nome</label><input data-slot="input" disabled value="Member User" /></div>
+      </div>
+
+      <h2>Seletor</h2>
+      <div class="ds-plane ds-row">
+        <div class="ds-cell"><span class="ds-cap">fechado, 40 px</span><button type="button" data-slot="select-trigger" data-size="default">Todos<svg><use href="#i-down" /></svg></button></div>
+        <div class="ds-cell"><span class="ds-cap">fechado, sm, 32 px</span><button type="button" data-slot="select-trigger" data-size="sm">10<svg><use href="#i-down" /></svg></button></div>
+        <div class="ds-cell">
+          <span class="ds-cap">aberto: marcada, sob o ponteiro, em foco pelo teclado</span>
+          <div data-slot="select-content">
+            <div data-slot="select-item">Todos<svg><use href="#i-check" /></svg></div>
+            <div data-slot="select-item" data-force="hover">Admin</div>
+            <div data-slot="select-item" data-force="hover focus">Member</div>
+            <div data-slot="select-item">User</div>
+          </div>
+        </div>
+      </div>
+
+      <h2>Diálogo</h2>
+      <div class="ds-row">
+        <div class="ds-veil">
+          <div data-slot="alert-dialog-content" role="presentation">
+            <div data-slot="alert-dialog-header">
+              <p data-slot="alert-dialog-title">Excluir usuário</p>
+              <p data-slot="alert-dialog-description">Tem certeza que deseja excluir Member User?</p>
+            </div>
+            <div data-slot="alert-dialog-footer">
+              <button type="button" data-variant="outline" data-size="default">Cancelar</button>
+              <button type="button" data-variant="destructive" data-size="default">Excluir</button>
+            </div>
+          </div>
+        </div>
+        <div class="ds-veil">
+          <div data-slot="dialog-content" role="presentation">
+            <div data-slot="alert-dialog-header">
+              <p data-slot="alert-dialog-title">Confirmar saída</p>
+              <p data-slot="alert-dialog-description">Tem certeza que deseja sair do painel?</p>
+            </div>
+            <div data-slot="alert-dialog-footer">
+              <button type="button" data-variant="outline" data-size="default">Cancelar</button>
+              <button type="button" data-variant="default" data-size="default">Sair</button>
+            </div>
+            <button type="button" data-slot="dialog-close" aria-label="Fechar"><svg><use href="#i-x" /></svg></button>
+          </div>
+        </div>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">No meio da tela, sobre o véu, sem desfoque e sem sombra. Abre e fecha em 160 ms, só por opacidade. Abaixo de 640 px os botões empilham.</p>
+
+      <h2>Aviso, dica e bloco de espera</h2>
+      <div class="ds-plane ds-row">
+        <div class="ds-cell"><span class="ds-cap">aviso</span><div class="ds-toast"><svg><use href="#i-ok" /></svg>Usuário atualizado com sucesso</div></div>
+        <div class="ds-cell"><span class="ds-cap">dica</span><div data-slot="tooltip-content">Ver detalhes</div></div>
+        <div class="ds-cell"><span class="ds-cap">bloco de espera</span><div data-slot="skeleton" style="width: 240px; height: 30px"></div></div>
+      </div>
+
+      <h2>Item de menu</h2>
+      <div class="ds-row">
+        <div class="app-menu ds-menu ds-box">
+          <p class="app-menu-label" style="margin-top: 0">Usuários</p>
+          <a class="menu-item" href="#"><svg><use href="#i-users" /></svg>Em repouso</a>
+          <a class="menu-item" href="#" aria-current="page"><svg><use href="#i-users" /></svg>Atual</a>
+          <a class="menu-item" href="#" data-force="hover"><svg><use href="#i-users" /></svg>Sob o ponteiro</a>
+          <a class="menu-item" href="#" data-force="focus"><svg><use href="#i-users" /></svg>Em foco</a>
+          <span class="menu-item" data-soon=""><svg><use href="#i-chart" /></svg><span class="menu-item-text"><span>Inerte</span><span class="menu-item-soon">Em breve</span></span></span>
+        </div>
+        <p class="ds-cap" style="max-width: 40ch">Caixa de 32 px e raio 6, recuada 8 px de cada borda do menu. O atual leva o fundo em realce, a barra de 4 px em "aberto" e <code>aria-current="page"</code>. O inerte é texto apagado, sem papel e fora do Tab.</p>
+      </div>
+
+      <h2>Anel de foco</h2>
+      <p>Um só em todo o painel: 2 px em "aberto", afastado 2 px, em <code>:focus-visible</code>. Nas opções do seletor fica por dentro. Com <code>prefers-reduced-motion: reduce</code>, nenhuma transição e nenhuma animação.</p>
+
+      <h2>Decisões</h2>
+      <table>
+        <tr><th>Data</th><th>Decisão</th><th>Motivo</th><th>Alcance</th></tr>
+        <tr><td>2026-12-16</td><td>Tema escuro por padrão, claro opcional, a escolha guardada no navegador.</td><td>É como o painel já se usa.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>Profundidade por três planos de tom, sem textura, degradê nem vidro.</td><td>Rodada 1 de conceito: o tom basta para separar menu, conteúdo e ficha.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>Corpo 16/22 na Alegreya Sans e linha de tabela de 32 px.</td><td>Vistas na tela ao lado da Fira Sans 14/20 e da linha de 28 px, que foram descartadas.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>Os diálogos abrem no meio da tela, com véu, todos com a mesma forma.</td><td>Rodada 2 de conceito; a confirmação dentro da ficha e o painel pela direita foram descartados.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>Rótulos de seção do menu em caixa baixa com inicial maiúscula, sem ícone; "Em breve" como texto apagado, sem selo e fora do Tab.</td><td>Caixa alta espaçada e selo em pílula são sinais de tela gerada.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>Nenhuma animação de entrada; diálogo em até 160 ms, só por opacidade; tudo parado no movimento reduzido.</td><td>É tela de trabalho: nada se move sozinho.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>No escuro, a ficha coberta tem uma linha clara fina na borda esquerda (borda da ficha); no claro, não.</td><td>No escuro a sombra quase não aparece; a linha separa os dois planos com 3,5 ou mais.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>O fundo em perigo é só do botão que confirma uma exclusão ou um descarte; "Sair" é botão principal.</td><td>Sair não apaga nada.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-16</td><td>A pele chega aos componentes de base de fora deles: variáveis do tema e regras fora de camada presas ao <code>data-slot</code>.</td><td><code>src/components/ui/</code> sai da CLI do shadcn e não se edita à mão.</td><td>O painel inteiro</td></tr>
+      </table>
+    </div>
+
+    <script>
+      const tokens = JSON.parse(document.getElementById('design-tokens').textContent)
+      const el = (tag, html) => Object.assign(document.createElement(tag), { innerHTML: html })
+
+      const colours = document.getElementById('ds-colours')
+      colours.append(el('tr', '<th>Token</th><th>Variável</th><th>Escuro</th><th>Claro</th><th>Onde</th>'))
+      for (const [name, t] of Object.entries(tokens.color)) {
+        const cell = (v) => (v ? `<span class="ds-swatch" style="background:${v}"></span> <code>${v}</code>` : 'não se usa')
+        colours.append(el('tr', `<td>${t.name}</td><td><code>${name}</code></td><td>${cell(t.dark)}</td><td>${cell(t.light)}</td><td>${t.use}</td>`))
+      }
+
+      const type = document.getElementById('ds-type')
+      type.append(el('tr', '<th>Estilo</th><th>Peso</th><th>Tamanho e linha</th><th>Cor</th><th>Amostra</th>'))
+      for (const t of tokens.type) {
+        type.append(el('tr', `<td>${t.name}</td><td>${t.weight}</td><td>${t.size}/${t.line}</td><td>${t.colour}</td><td style="font-weight:${t.weight};font-size:${t.size}px;line-height:${t.line}px">Usuários 0123456789</td>`))
+      }
+
+      for (const h of tokens.heights) document.getElementById('ds-heights').append(el('div', `<div class="ds-box" style="width:48px;height:${h}px"></div><span class="ds-cap">${h}</span>`))
+      for (const r of tokens.radii) document.getElementById('ds-radii').append(el('div', `<div class="ds-box" style="width:48px;height:48px;border-radius:${r}px"></div><span class="ds-cap">${r}</span>`))
+      for (const s of tokens.spacing) document.getElementById('ds-spacing').append(el('div', `<div style="display:flex;align-items:center;gap:8px"><div class="ds-bar" style="width:${s}px"></div><span class="ds-cap">${s}</span></div>`))
+
+      const variants = [['default', 'Principal'], ['outline', 'Contorno'], ['ghost', 'Sem fundo'], ['destructive', 'Perigo']]
+      const states = [['', 'em repouso'], ['data-force="hover"', 'sob o ponteiro'], ['data-force="focus"', 'em foco'], ['disabled', 'desabilitado']]
+      const buttons = el('table', '<tr><th></th>' + states.map((s) => `<th>${s[1]}</th>`).join('') + '</tr>')
+      for (const [v, label] of variants) {
+        buttons.append(el('tr', `<td>${label}<br /><code>${v}</code></td>` + states.map((s) => `<td><button type="button" data-variant="${v}" data-size="default" ${s[0]}>${label}</button></td>`).join('')))
+      }
+      document.getElementById('ds-buttons').append(buttons)
+
+      // the theme: dark by default, as in the panel; `#claro` in the address opens the light one
+      const root = document.documentElement
+      if (location.hash === '#claro') root.classList.remove('dark')
+      document.getElementById('ds-theme').addEventListener('click', () => root.classList.toggle('dark'))
+    </script>
+  </body>
+</html>

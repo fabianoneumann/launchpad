@@ -4,21 +4,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
-import {
-  BarChart3,
-  Bell,
-  Eye,
-  EyeOff,
-  LayoutDashboard,
-  Loader2,
-  Settings,
-  Shield,
-  Users,
-} from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { router } from '@/app/router'
 import { Route } from '@/app/routes/login'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { loginAdmin } from '../api/auth.api'
+import { ENTRY_SUBMIT_ERRORS } from '../submit-error-texts'
+import { EntrySheet } from '@/components/layout/EntrySheet'
+import { SubmitError } from '@/components/shared/SubmitError'
+import { useFocusKeptOverSubmit } from '@/lib/submit-focus'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -37,19 +31,25 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
-const decorativeIcons = [
-  { Icon: LayoutDashboard, className: 'top-[8%] left-[12%] w-16 h-16 rotate-12' },
-  { Icon: Users, className: 'top-[22%] left-[55%] w-12 h-12 -rotate-6' },
-  { Icon: BarChart3, className: 'top-[50%] left-[18%] w-20 h-20 rotate-[30deg]' },
-  { Icon: Shield, className: 'top-[65%] left-[60%] w-14 h-14 -rotate-12' },
-  { Icon: Settings, className: 'top-[35%] left-[75%] w-10 h-10 rotate-45' },
-  { Icon: Bell, className: 'top-[80%] left-[30%] w-12 h-12 rotate-6' },
-  { Icon: LayoutDashboard, className: 'top-[12%] left-[80%] w-8 h-8 -rotate-[20deg]' },
-  { Icon: Users, className: 'top-[75%] left-[78%] w-16 h-16 rotate-[15deg]' },
-]
+/**
+ * The sentence of a login that failed and is not a 401. The 403 only comes after the right
+ * password: its sentence is the one the API sends, when it is a text. The limit of attempts
+ * says neither how many are left nor for how long.
+ */
+function submitErrorOf(err: unknown): string {
+  if (isAxiosError(err)) {
+    if (err.response?.status === 403) {
+      const message = (err.response.data as { message?: unknown } | null | undefined)?.message
+      if (typeof message === 'string' && message.trim() !== '') return message
+    }
+    if (err.response?.status === 429) return ENTRY_SUBMIT_ERRORS.loginRateLimit
+  }
+  return ENTRY_SUBMIT_ERRORS.login
+}
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const { redirect: redirectTo } = Route.useSearch()
 
   const form = useForm<FormData>({
@@ -57,7 +57,14 @@ export function LoginForm() {
     defaultValues: { email: '', password: '' },
   })
 
+  const keepFocus = useFocusKeptOverSubmit(form.formState.isSubmitting)
+
+  // A submission the validation stops is still a new submission: the sentence of the last
+  // failure goes, and the fields say what is wrong.
+  const clearSubmitError = () => setSubmitError(null)
+
   const onSubmit = async ({ email, password }: FormData) => {
+    setSubmitError(null)
     try {
       const { token, user } = await loginAdmin(email, password)
       useAuthStore.getState().setSession(user, token)
@@ -69,117 +76,100 @@ export function LoginForm() {
     } catch (err) {
       if (isAxiosError(err) && err.response?.status === 401) {
         toast.error('Credenciais inválidas')
+      } else {
+        setSubmitError(submitErrorOf(err))
       }
     }
   }
 
   return (
-    <div className="min-h-screen flex">
-      {/* Painel esquerdo — decorativo */}
-      <div
-        className="hidden lg:flex lg:w-[60%] relative overflow-hidden items-end p-10"
-        style={{
-          background: `
-            radial-gradient(ellipse at 20% 50%, hsl(239 84% 67% / 0.15), transparent 50%),
-            radial-gradient(ellipse at 80% 20%, hsl(263 70% 58% / 0.12), transparent 50%),
-            radial-gradient(ellipse at 60% 80%, hsl(160 60% 45% / 0.08), transparent 50%),
-            hsl(240 10% 3.9%)
-          `,
-        }}
-      >
-        {decorativeIcons.map(({ Icon, className }, i) => (
-          <Icon key={i} className={`absolute text-white/[0.07] ${className}`} />
-        ))}
-        <div className="relative z-10">
-          <p className="text-2xl font-bold text-white/90">launchpad</p>
-          <p className="text-sm text-white/50 mt-1">Painel de administração</p>
-        </div>
-      </div>
+    <EntrySheet
+      brand
+      title="Entrar no painel"
+      description="Acesse com suas credenciais de administrador"
+    >
+      <Form {...form}>
+        <form
+          {...keepFocus}
+          onSubmit={form.handleSubmit(onSubmit, clearSubmitError)}
+          className="flex flex-col"
+          noValidate
+        >
+          <div className="grid gap-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>E-mail</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="email"
+                      placeholder="admin@exemplo.com"
+                      autoComplete="email"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-      {/* Painel direito — formulário */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-10 bg-background">
-        <div className="w-full max-w-sm space-y-8">
-          <div className="space-y-2">
-            <p className="text-lg font-bold text-foreground">launchpad</p>
-            <h1 className="text-2xl font-bold tracking-tight">Entrar no painel</h1>
-            <p className="text-sm text-muted-foreground">
-              Acesse com suas credenciais de administrador
-            </p>
-          </div>
-
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>E-mail</FormLabel>
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Senha</FormLabel>
+                  <div className="relative">
                     <FormControl>
                       <Input
-                        type="email"
-                        placeholder="admin@exemplo.com"
-                        autoComplete="email"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="••••••"
+                        autoComplete="current-password"
+                        className="pr-9"
                         {...field}
                       />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute top-1.5 right-1"
+                      aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    >
+                      {showPassword ? (
+                        <EyeOff strokeWidth={1.5} aria-hidden="true" />
+                      ) : (
+                        <Eye strokeWidth={1.5} aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Senha</FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          type={showPassword ? 'text' : 'password'}
-                          placeholder="••••••"
-                          autoComplete="current-password"
-                          {...field}
-                        />
-                      </FormControl>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground"
-                        aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      >
-                        {showPassword ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
-                          <Eye className="w-4 h-4" />
-                        )}
-                      </Button>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                Entrar
-              </Button>
-            </form>
-          </Form>
-
-          <div className="text-center">
-            <a
-              href="/forgot-password"
-              className="text-sm text-muted-foreground hover:text-primary transition-colors"
-            >
-              Esqueci minha senha
-            </a>
+            {submitError && <SubmitError>{submitError}</SubmitError>}
           </div>
-        </div>
-      </div>
-    </div>
+
+          <Button
+            type="submit"
+            className={submitError ? 'mt-4 w-full' : 'mt-6 w-full'}
+            disabled={form.formState.isSubmitting}
+          >
+            {form.formState.isSubmitting && (
+              <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden="true" />
+            )}
+            Entrar
+          </Button>
+        </form>
+      </Form>
+
+      <a href="/forgot-password" className="entry-link mt-6">
+        Esqueci minha senha
+      </a>
+    </EntrySheet>
   )
 }

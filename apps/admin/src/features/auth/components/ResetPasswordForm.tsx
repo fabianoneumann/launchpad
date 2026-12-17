@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
+import { isAxiosError } from 'axios'
+import { Loader2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { resetPassword } from '../api/auth.api'
+import { ENTRY_SUBMIT_ERRORS } from '../submit-error-texts'
 import { Route } from '@/app/routes/reset-password'
+import { EntrySheet } from '@/components/layout/EntrySheet'
+import { SubmitError } from '@/components/shared/SubmitError'
+import { useFocusKeptOverSubmit } from '@/lib/submit-focus'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Form,
   FormControl,
@@ -35,93 +39,123 @@ export function ResetPasswordForm() {
   const [status, setStatus] = useState<'form' | 'success' | 'error'>(() =>
     !token ? 'error' : 'form',
   )
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   })
 
+  const keepFocus = useFocusKeptOverSubmit(form.formState.isSubmitting)
+
+  // A submission the validation stops is still a new submission: the sentence of the last
+  // failure goes, and the fields say what is wrong.
+  const clearSubmitError = () => setSubmitError(null)
+
   const onSubmit = async ({ newPassword }: FormData) => {
+    setSubmitError(null)
     try {
       await resetPassword(token, newPassword)
       setStatus('success')
-    } catch {
-      setStatus('error')
+    } catch (err) {
+      // Only the 400 is the answer of a link that is invalid, used or expired. Any other
+      // failure (the server, the network, the limit) keeps the form and what was typed.
+      if (isAxiosError(err) && err.response?.status === 400) {
+        setStatus('error')
+      } else {
+        setSubmitError(ENTRY_SUBMIT_ERRORS.reset)
+      }
     }
   }
 
+  if (status === 'success') {
+    return (
+      <EntrySheet
+        brand
+        title="Redefinir senha"
+        description="Senha redefinida com sucesso"
+        state="confirmed"
+      >
+        <div className="flex flex-col items-start gap-6">
+          <p>Sua senha foi redefinida com sucesso.</p>
+          <Button variant="outline" asChild>
+            <Link to="/login">Ir para o login</Link>
+          </Button>
+        </div>
+      </EntrySheet>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <EntrySheet
+        brand
+        title="Redefinir senha"
+        description="Link inválido ou expirado"
+        state="invalid"
+      >
+        <div className="flex flex-col items-start gap-6">
+          <p>Este link de recuperação é inválido ou já expirou.</p>
+          <Button variant="outline" asChild>
+            <Link to="/forgot-password">Solicitar novo link</Link>
+          </Button>
+        </div>
+      </EntrySheet>
+    )
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-background">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Redefinir senha</CardTitle>
-          <CardDescription>
-            {status === 'success'
-              ? 'Senha redefinida com sucesso'
-              : status === 'error'
-                ? 'Link inválido ou expirado'
-                : 'Crie uma nova senha para sua conta'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {status === 'success' ? (
-            <div className="flex flex-col items-center gap-4 py-4">
-              <CheckCircle2 className="h-12 w-12 text-emerald-500" />
-              <p className="text-sm text-muted-foreground text-center">
-                Sua senha foi redefinida com sucesso.
-              </p>
-              <Button variant="outline" asChild>
-                <Link to="/login">Ir para o login</Link>
-              </Button>
-            </div>
-          ) : status === 'error' ? (
-            <div className="flex flex-col items-center gap-4 py-4">
-              <XCircle className="h-12 w-12 text-destructive" />
-              <p className="text-sm text-muted-foreground text-center">
-                Este link de recuperação é inválido ou já expirou.
-              </p>
-              <Button variant="outline" asChild>
-                <Link to="/forgot-password">Solicitar novo link</Link>
-              </Button>
-            </div>
-          ) : (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-                <FormField
-                  control={form.control}
-                  name="newPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nova senha</FormLabel>
-                      <FormControl>
-                        <Input type="password" autoComplete="new-password" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Confirmar senha</FormLabel>
-                      <FormControl>
-                        <Input type="password" autoComplete="new-password" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                  Redefinir senha
-                </Button>
-              </form>
-            </Form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <EntrySheet brand title="Redefinir senha" description="Crie uma nova senha para sua conta">
+      <Form {...form}>
+        <form
+          {...keepFocus}
+          onSubmit={form.handleSubmit(onSubmit, clearSubmitError)}
+          className="flex flex-col"
+          noValidate
+        >
+          <div className="grid gap-4">
+            <FormField
+              control={form.control}
+              name="newPassword"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nova senha</FormLabel>
+                  <FormControl>
+                    <Input type="password" autoComplete="new-password" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="confirmPassword"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Confirmar senha</FormLabel>
+                  <FormControl>
+                    <Input type="password" autoComplete="new-password" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {submitError && <SubmitError>{submitError}</SubmitError>}
+          </div>
+
+          <Button
+            type="submit"
+            className={submitError ? 'mt-4 w-full' : 'mt-6 w-full'}
+            disabled={form.formState.isSubmitting}
+          >
+            {form.formState.isSubmitting && (
+              <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden="true" />
+            )}
+            Redefinir senha
+          </Button>
+        </form>
+      </Form>
+    </EntrySheet>
   )
 }

@@ -720,6 +720,16 @@ input[data-slot='form-control']:disabled,
   content: attr(data-label) / '';
 }
 
+/* ---------- the sentence of a failed submission ---------- */
+
+/* `components/shared/SubmitError.tsx` in the app: the body, in danger; the 16 px around it
+   are an interval of the form, not a margin of the sentence */
+.ds-submit-error {
+  color: var(--u-danger);
+  font-size: var(--u-body-size);
+  line-height: var(--u-body-lh);
+}
+
 /* ---------- icons of the base components: 16 px, stroke 1.5 ---------- */
 
 [data-slot='select-trigger'] svg,

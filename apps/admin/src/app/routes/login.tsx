@@ -2,6 +2,7 @@ import { createFileRoute, redirect, isRedirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { LoginForm } from '@/features/auth/components/LoginForm'
+import { SessionOpening } from '@/components/layout/SessionOpening'
 import { api } from '@/lib/api/client'
 import type { AuthUser } from '@/features/auth/types'
 
@@ -30,4 +31,9 @@ export const Route = createFileRoute('/login')({
     }
   },
   component: LoginForm,
+  // The same wait of the frame (`_layout`): while the session is being renewed nothing of
+  // the login is drawn, and after 400 ms the component draws its block.
+  pendingComponent: SessionOpening,
+  pendingMs: 0,
+  pendingMinMs: 0,
 })

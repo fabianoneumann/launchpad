@@ -77,6 +77,7 @@ O processo não pede rótulo novo: usa o `bug`, que todo repositório já tem, e
 2. **O seu repositório no lugar do modelo:** troque `fabianoneumann/launchpad` pelo seu `dono/repositório` no `CLAUDE.md`, no `onboarding/index.html` e no `knowledge/metadados.md` (a seção "Recebendo atualizações do template", abaixo, continua apontando para o modelo).
 3. **O Dependabot:** nas configurações do repositório, na parte de segurança, ligue os alertas do Dependabot e as atualizações de segurança. O `.github/dependabot.yml` já limita os PRs aos de segurança.
 4. **A tag que não se move:** em Settings → Rules → Rulesets, crie uma regra de tag para `v*` que restrinja atualizar e apagar. Se o seu plano não oferecer a regra, vale a linha escrita em `knowledge/versao-e-dependencias.md`.
+5. **O reset do banco pelo agente:** a autorização para o agente zerar o banco local de desenvolvimento sem pedir a cada vez vale no modelo, e não desce ao seu projeto. Ela só vale depois que você a confirmar por escrito em `knowledge/migracoes.md`; até lá, o agente pede a cada execução.
 
 Quem chega ao projeto abre o `onboarding/index.html` no navegador. O que dá para construir em cima da base está em [`blueprints/`](./blueprints/README.md).
 

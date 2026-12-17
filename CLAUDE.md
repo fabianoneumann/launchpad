@@ -22,7 +22,7 @@ A stack é Node 22+, TypeScript, pnpm 9 e Turborepo; Fastify 5 e Prisma 7 na api
 - `pnpm test`: os testes.
 - `pnpm build`: o smoke, que roda em todo PR.
 - `pnpm --filter api db:deploy && pnpm --filter api db:check`: as migrações, do zero, num banco descartável do CI, e o schema contra o banco migrado.
-- `pnpm test:e2e`: a bateria da `api`, com o banco no ar (`docker compose up -d` em `apps/api`), antes de cada versão. A do `admin` (`pnpm test:e2e:admin`, Playwright) **zera o banco** do `DATABASE_URL` antes de rodar: só com banco de desenvolvimento. Enquanto nenhum banco do projeto tem dado de cliente, o agente roda o reset sem pedir a cada vez, só contra o Postgres em Docker da própria máquina e nunca contra endereço remoto; a autorização cai, banco por banco, quando ele recebe dado real (as condições em `knowledge/migracoes.md`).
+- `pnpm test:e2e`: a bateria da `api`, com o banco no ar (`docker compose up -d` em `apps/api`), antes de cada versão. A do `admin` (`pnpm test:e2e:admin`, Playwright) **zera o banco** do `DATABASE_URL` antes de rodar: só com banco de desenvolvimento. Num banco sem dado de cliente, o agente roda o reset sem pedir a cada vez, só contra o Postgres em Docker da própria máquina e nunca contra endereço remoto; a autorização cai, banco por banco, quando o banco recebe dado real (as condições em `knowledge/migracoes.md`).
 - `python .githooks/hooks.py instalar`: liga os hooks do git neste clone, uma vez por clone.
 
 ## Comandos por app

@@ -1,0 +1,160 @@
+/*
+ * The shell of the panel: the menu, the top bar, the content area and the page header
+ * (admin redesign, part 1). The menu and the top bar sit on the plane of the drawer and
+ * the content on the plane of the list; the tone parts them, no line does.
+ */
+
+/* ---------- the content area ---------- */
+
+.app-main {
+  background: var(--u-list);
+}
+
+/* ---------- the top bar ---------- */
+
+.app-top {
+  position: sticky;
+  top: 0;
+  z-index: 30; /* over the user sheet (20), under the veil and the dialogs (50) */
+  height: var(--u-top);
+  padding-inline: 16px;
+  background: var(--u-drawer);
+  color: var(--u-text);
+}
+
+.app-top-initials {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--u-rule);
+  color: var(--u-text);
+  font-size: var(--u-small-size);
+  font-weight: var(--u-strong-weight);
+  line-height: var(--u-small-lh);
+}
+
+/* a long name breaks by word on two lines at most, inside the 48 px of the bar */
+.app-top-name {
+  display: -webkit-box;
+  max-width: 320px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: break-word;
+}
+
+/* ---------- the menu ---------- */
+
+.app-menu {
+  background: var(--u-drawer);
+  color: var(--u-text);
+}
+
+.app-menu-brand {
+  display: flex;
+  height: var(--u-top);
+  flex: none;
+  align-items: center;
+  padding-inline: 16px;
+  font-size: var(--u-section-size);
+  font-weight: var(--u-section-weight);
+  line-height: var(--u-section-lh);
+}
+
+.app-menu-section + .app-menu-section {
+  margin-top: 16px;
+}
+
+.app-menu-foot {
+  flex: none;
+  padding-block: 16px;
+}
+
+.app-menu-label {
+  margin-bottom: 4px;
+  padding-inline: 16px;
+  color: var(--u-muted);
+}
+
+.menu-item {
+  display: flex;
+  width: calc(100% - 16px);
+  min-height: 32px;
+  align-items: center;
+  gap: 12px;
+  margin-inline: 8px;
+  padding: 5px 8px 5px 16px;
+  border-radius: var(--u-radius-control);
+  color: var(--u-text);
+  text-align: left;
+}
+
+.menu-item > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  /* stays on the first line when "Em breve" goes under the name */
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+:is(a, button).menu-item:is(:hover, [data-force~='hover']) {
+  background: var(--u-hover);
+}
+
+.menu-item[aria-current='page'] {
+  background: var(--u-hover);
+  box-shadow: inset 4px 0 0 var(--u-open);
+}
+
+/* "Em breve": said by the words, in the muted text; no role, no badge, out of the Tab */
+.menu-item[data-soon] {
+  color: var(--u-muted);
+  cursor: default;
+}
+
+.menu-item-text {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.menu-item-soon {
+  font-size: var(--u-small-size);
+  line-height: var(--u-small-lh);
+}
+
+/* ---------- icons of the shell: 16 px, stroke 1.5 ---------- */
+
+.app-menu svg,
+.app-top svg,
+.page-crumbs svg {
+  stroke-width: 1.5;
+}
+
+/* ---------- the page header ---------- */
+
+.page-title {
+  font-size: var(--u-title-size);
+  font-weight: var(--u-title-weight);
+  line-height: var(--u-title-lh);
+}
+
+/* ---------- opening the session ---------- */
+
+.session-opening {
+  padding: 64px 16px 0;
+}
+
+@media (min-width: 1024px) {
+  .app-top {
+    padding-inline: 24px;
+  }
+
+  .session-opening {
+    padding: 72px 0 0 224px;
+  }
+}

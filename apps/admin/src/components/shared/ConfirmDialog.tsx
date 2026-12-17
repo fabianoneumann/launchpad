@@ -45,11 +45,9 @@ export function ConfirmDialog({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={isPending}
-            className={
-              variant === 'destructive'
-                ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
-                : undefined
-            }
+            // The colour comes from the variant of the button, never from loose classes:
+            // a class passed here would lose to the one of the default variant (issue #78).
+            variant={variant}
           >
             {isPending && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
             {confirmLabel}

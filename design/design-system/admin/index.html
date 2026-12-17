@@ -68,7 +68,7 @@
         },
         "type": [
           { "name": "título de página", "weight": 700, "size": 24, "line": 30, "colour": "texto" },
-          { "name": "\"Admin Panel\" e título de diálogo", "weight": 700, "size": 20, "line": 26, "colour": "texto" },
+          { "name": "\"launchpad\" no alto do menu e título de diálogo", "weight": 700, "size": 20, "line": 26, "colour": "texto" },
           { "name": "corpo, item de menu, valor de campo, seletor, aviso", "weight": 400, "size": 16, "line": 22, "colour": "texto" },
           { "name": "botão", "weight": 500, "size": 16, "line": 22, "colour": "conforme a variante" },
           { "name": "descrição de diálogo, trilha, rótulo de seção do menu", "weight": 400, "size": 16, "line": 22, "colour": "texto apagado" },
@@ -196,7 +196,9 @@
         <li>Três planos de tom dão a profundidade: gaveta, lista e ficha, do mais escuro ao mais claro. Sem textura, degradê, vidro nem sombra sob diálogo, aviso, dica ou lista de seletor.</li>
         <li>O verde-petróleo ("aberto") diz uma coisa só: aberto ou em foco. Nunca em botão nem em texto.</li>
         <li>Nenhum estado se diz só por cor.</li>
-        <li>O desabilitado e a linha apagada usam o token "texto apagado", nunca opacidade.</li>
+        <li>O desabilitado e a linha apagada usam o token "texto apagado", nunca opacidade. O botão desabilitado guarda o contorno: o de contorno, o contorno de campo (4,03 no claro e 3,27 no escuro contra a ficha); a lixeira da própria linha, 1 px em "texto apagado".</li>
+        <li>O nome do campo não fica em "perigo" no erro: só o contorno do campo e a mensagem embaixo vão a "perigo".</li>
+        <li>A lixeira da lista fica na cor do texto; em "perigo" só com o ponteiro em cima ou no foco do teclado.</li>
         <li>"Perigo" como fundo é só do botão que confirma uma exclusão ou um descarte. Sair não é destrutivo.</li>
         <li>Nenhum azul nem violeta na moldura nem nos componentes de base.</li>
         <li>Piso de contraste: 4,5 no texto e 3 no contorno e na marca; a linha da borda da ficha, 3,5.</li>
@@ -271,7 +273,7 @@
           </tbody>
         </table>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">Sem contorno, raio nem fundo próprio: a tabela fica no plano da lista. Cabeçalho e linhas de 32 px, com um fio de 1 px; cabeçalho em texto apagado e peso 400. Só a linha de dado realça sob o ponteiro, sem transição. A linha do excluído vai inteira em texto apagado, nunca por opacidade, e não tem lixeira. A linha aberta (a do registro que a ficha mostra) é propriedade do componente: fundo "linha aberta", barra de 4 px em "aberto" na primeira célula, texto comum e o nome em peso 500; não muda sob o ponteiro.</p>
+      <p class="ds-cap" style="margin-top: 8px">Sem contorno, raio nem fundo próprio: a tabela fica no plano da lista. Cabeçalho e linhas de 32 px, com um fio de 1 px; cabeçalho em texto apagado e peso 400. Só a linha de dado realça sob o ponteiro, sem transição. A linha do excluído vai inteira em texto apagado, nunca por opacidade, e não tem lixeira. A linha aberta (a do registro que a ficha mostra) é propriedade do componente: fundo "linha aberta", barra de 4 px em "aberto" na primeira célula, texto comum e o nome em peso 500; não muda sob o ponteiro. Na lista de usuários as colunas estreitas têm largura em <code>rem</code> (acompanham a letra do navegador) e a tabela cabe na área de conteúdo de 1024 px para cima, sem rolar de lado: o nome e o e-mail estreitam, e o endereço que não cabe quebra.</p>
 
       <h3>A lista em tom de contexto, sob a ficha coberta</h3>
       <div class="ds-plane">
@@ -368,6 +370,11 @@
           </tbody>
         </table>
       </div>
+      <div class="ds-plane" style="margin-top: 16px">
+        <p class="ds-cap">a releitura que falha com o dado na tela: o dado fica, e uma linha avisa acima dele</p>
+        <div class="ds-message"><span><span class="ds-word-danger" role="alert">Não foi possível atualizar os dados.</span></span><button type="button" data-variant="outline" data-size="sm">Tentar de novo</button></div>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">A releitura de fundo que falha não apaga o que está na tela, na lista, na ficha, no dashboard e no perfil: o dado fica e a linha acima dele diz a falha, com "Tentar de novo", que lê de novo sem tirar o dado; na primeira leitura, sem nada na tela, vale a frase de erro de leitura. Uma frase por vez: com a ficha do usuário aberta, só a ficha fala (a lista por baixo fica em branco quando falha ou é negada); no dashboard, a mesma falha nas duas regiões é uma frase só. Depois de "Tentar de novo" pelo teclado, o título da página recebe o foco, sem anel.</p>
       <p class="ds-cap" style="margin-top: 8px">O cabeçalho fica de pé em todos. A mensagem é uma linha da tabela, de 48 px no mínimo, à esquerda, sem ícone, e não realça. A ordem, quando mais de um vale: espera, mensagem (sem permissão, erro, fora do intervalo), vazio, conteúdo. Na lista de usuários, só o erro de leitura tem botão.</p>
 
       <h2>Ficha do usuário</h2>
@@ -428,7 +435,7 @@
         <div class="sheet-surface ds-summary"><p class="ds-cap">erro de leitura (500 ou rede): a frase no lugar dos quatro pares, com a altura deles</p><div class="ds-summary-place"><div class="ds-message"><span><span class="ds-word-danger" role="alert">Não foi possível carregar os dados.</span></span><button type="button" data-variant="outline" data-size="sm">Tentar de novo</button></div></div><hr class="sheet-rule" /></div>
         <div class="sheet-surface ds-summary"><p class="ds-cap">sem permissão (403): a frase, sem botão</p><div class="ds-summary-place"><div class="ds-message"><span><span role="status">Você não tem permissão para acessar esta página</span></span></div></div><hr class="sheet-rule" /></div>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">A superfície da ficha é uma só no painel (<code>SheetSurface</code>, desenhada por <code>styles/sheet.css</code>, que esta página carrega): plano da ficha, 24 px de respiro, sem sombra e sem contorno, sem posição nem largura próprias. Tem quatro bordas com nome: em bloco (raio 10 nos quatro cantos), encostada à direita (raio 10 só nos dois cantos esquerdos), ancorada (sem raio, com linha de 1 px à esquerda) e rente (sem raio e sem linha, quando a ficha é a área de conteúdo inteira). No dashboard a ficha de resumo é um bloco abaixo de 1024 px, fica encostada à direita de 1024 px para cima, com metade da área de conteúdo até 1439 px e 624 px de 1440 em diante, e ancorada, com 720 px, de 1920 px para cima. Os pares são os da seção "Ficha do usuário" (<code>Pairs</code>) e a frase é a da seção "Estados de região", fora de tabela (<code>RegionNotice</code>). A ordem dos estados é a da lista: espera, sem permissão, erro de leitura, números. O "—" é só o número que não veio numa leitura que respondeu. O fio e o gráfico não se movem entre os estados.</p>
+      <p class="ds-cap" style="margin-top: 8px">A superfície da ficha é uma só no painel (<code>SheetSurface</code>, desenhada por <code>styles/sheet.css</code>, que esta página carrega): plano da ficha, 24 px de respiro, sem sombra e sem contorno, sem posição nem largura próprias. Tem quatro bordas com nome: em bloco (raio 10 nos quatro cantos), encostada à direita (raio 10 só nos dois cantos esquerdos), ancorada (sem raio, com linha de 1 px à esquerda) e rente (sem raio e sem linha, quando a ficha é a área de conteúdo inteira). No dashboard, abaixo de 1280 px, o título, a ficha de resumo (em bloco) e os usuários recentes empilham, nessa ordem; de 1280 px para cima a ficha fica encostada à direita, com metade da área de conteúdo, e ancorada, com 720 px, de 1920 px para cima. A largura dela segura a da tabela: a tabela nunca estreita quando a janela cresce (fica em 568 px de 1432 a 1440 px, quando a ficha chega a 624 px, e em 952 px de 1824 a 1920 px, quando chega a 720 px). Os pares são os da seção "Ficha do usuário" (<code>Pairs</code>) e a frase é a da seção "Estados de região", fora de tabela (<code>RegionNotice</code>). A ordem dos estados: espera, números (uma releitura que falha não os tira: a linha de aviso entra acima deles), sem permissão, erro de leitura. Quando o resumo e os recentes falham pelo mesmo motivo, a tela diz uma frase só, com um "Tentar de novo" só, que repete as duas leituras; para o membro, sem permissão, o gráfico também sai. O "—" é só o número que não veio numa leitura que respondeu. O fio e o gráfico não se movem entre os estados.</p>
 
       <h2>Gráfico</h2>
       <div class="ds-row">
@@ -437,14 +444,14 @@
           <svg class="ds-chart" viewBox="0 0 576 220" aria-hidden="true">
             <path d="M65 185H571M65 5V185" />
             <path d="M59 185H65M59 140H65M59 95H65M59 50H65M59 5H65M107 185V191M192 185V191M276 185V191M360 185V191M444 185V191M529 185V191" />
-            <path d="M73 118h68v67h-68zM158 78h68v107h-68zM242 140h68v45h-68zM326 50h68v135h-68zM411 89h68v96h-68zM495 11h68v174h-68z" />
+            <path class="ds-bars" d="M73 118h68v67h-68zM158 78h68v107h-68zM242 140h68v45h-68zM326 50h68v135h-68zM411 89h68v96h-68zM495 11h68v174h-68z" />
             <g text-anchor="end"><text x="57" y="190">0</text><text x="57" y="145">8</text><text x="57" y="100">16</text><text x="57" y="55">24</text><text x="57" y="10">32</text></g>
             <g text-anchor="middle"><text x="107" y="207">Nov</text><text x="192" y="207">Dez</text><text x="276" y="207">Jan</text><text x="360" y="207">Fev</text><text x="444" y="207">Mar</text><text x="529" y="207">Abr</text></g>
           </svg>
         </div>
         <div class="ds-cell"><span class="ds-cap">a dica, sob o ponteiro</span><div class="ds-chart-tip"><span>Fev</span><span>total : 24</span></div></div>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">Barras só em contorno de 1 px em texto apagado, cantos retos, os dois eixos com as marcas em 14 px, sem grade, sem legenda e sem animação (<code>OutlineBarChart</code>); 220 px de altura, a 12 px do título. A linha se desenha em pixel inteiro (<code>crispEdges</code>), para manter o contraste. A dica tem a pele da dica do painel (plano da ficha, contorno de 1 px, raio 6, 14/20) e a faixa sob o ponteiro vai em "realce". O desenho fica fora do Tab e fora da árvore de acessibilidade; quem lê pela árvore recebe os mesmos dados numa lista, cada mês com o seu valor. "Dados de exemplo" vai em texto apagado, 12 px depois do título e na mesma linha de base, e desce para baixo dele quando não cabe. Nenhuma cor de gráfico tem variável própria: tudo é token.</p>
+      <p class="ds-cap" style="margin-top: 8px">Barras só em contorno de 1 px, perto da cor do texto no claro e em texto apagado no escuro, cantos retos, os dois eixos com as marcas em 14 px, sem grade, sem legenda e sem animação (<code>OutlineBarChart</code>); 220 px de altura, a 12 px do título. A linha se desenha em pixel inteiro (<code>crispEdges</code>), para manter o contraste. A dica tem a pele da dica do painel (plano da ficha, contorno de 1 px, raio 6, 14/20) e a faixa sob o ponteiro vai em "realce", com uma linha de 1 px no contorno de campo no escuro (3,27 contra a ficha) e sem linha no claro. O desenho fica fora do Tab e fora da árvore de acessibilidade; quem lê pela árvore recebe os mesmos dados numa lista, cada mês com o seu valor. "Dados de exemplo" vai em texto apagado, 12 px depois do título e na mesma linha de base, e desce para baixo dele quando não cabe. Nenhuma cor de gráfico tem token próprio: as duas variáveis do tema (<code>--bar-line</code> e <code>--bar-cursor-line</code>, em <code>index.css</code>) apontam tokens.</p>
 
       <h2>Perfil</h2>
       <div class="sheet-surface ds-profile">
@@ -468,10 +475,10 @@
           </div>
         </div>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">Uma ficha em bloco, da largura do conteúdo até 1104 px, com duas colunas iguais a 32 px uma da outra de 1024 px para cima; abaixo disso uma coluna só, com um fio entre as duas seções. A descrição vai em texto apagado, 4 px abaixo do título, e o primeiro campo 16 px abaixo dela. Neste retrato a coluna da esquerda está com o dado e a da direita mostra a espera, que no app vale para as duas de uma vez: cada rótulo de pé como texto, um bloco com a caixa do campo (40 px) no lugar de cada campo, o lugar do botão guardado e nenhum botão. A ordem dos estados: os dois formulários com o dado na tela (uma releitura que falha não tira o que a pessoa digita), a espera, o erro de leitura. No erro, os dois títulos e as duas descrições ficam de pé, a frase de "Estados de região" com "Tentar de novo" entra no lugar dos campos da primeira seção e nada fica sob "Alterar senha".</p>
+      <p class="ds-cap" style="margin-top: 8px">Uma ficha em bloco, da largura do conteúdo até 1104 px, com duas colunas iguais a 32 px uma da outra de 1024 px para cima; abaixo disso uma coluna só, com um fio entre as duas seções. A descrição vai em texto apagado, 4 px abaixo do título, e o primeiro campo 16 px abaixo dela. Neste retrato a coluna da esquerda está com o dado e a da direita mostra a espera: cada rótulo de pé como texto, um bloco com a caixa do campo (40 px) no lugar de cada campo, o lugar do botão guardado e nenhum botão. No app, só "Informações pessoais" lê: só ela mostra a espera, a frase de erro de leitura (com "Tentar de novo", no lugar dos campos) e a linha de aviso da releitura que falha; "Alterar senha" não lê nada e fica sempre usável. A ordem dos estados: a espera, os formulários com o dado na tela, o erro de leitura.</p>
 
       <h2>Ficha de entrada</h2>
-      <p class="ds-cap">As cinco telas fora da moldura (login, esqueci a senha, redefinir senha, 403 e 404) usam uma ficha só, sobre o plano da gaveta: 440 px (a janela menos 32 px quando não cabe), raio de 10, 24 px de respiro, sem sombra e sem contorno. De 1024 px de janela para cima, o centro dela fica a 61,8% da largura; abaixo, centrada. O topo é fixo, o que centra a ficha do login em repouso, e a ficha cresce para baixo. Neste retrato o palco é uma faixa da página, e não a janela.</p>
+      <p class="ds-cap">As cinco telas fora da moldura (login, esqueci a senha, redefinir senha, 403 e 404) usam uma ficha só, sobre o plano da gaveta: 440 px (a janela menos 32 px quando não cabe), raio de 10, 24 px de respiro, sem sombra; no escuro, a linha fina da borda da ficha do usuário (1 px em "borda da ficha", 4,94 contra a gaveta), e no claro, só o tom. De 1024 px de janela para cima, o centro dela fica a 61,8% da largura; abaixo, centrada. O topo é fixo, o que centra a ficha do login em repouso, e a ficha cresce para baixo. Neste retrato o palco é uma faixa da página, e não a janela.</p>
       <div class="entry-stage ds-entry" style="margin-top: 8px">
         <div class="entry-sheet">
           <div class="entry-brand">
@@ -491,7 +498,7 @@
           </div>
         </div>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">De cima para baixo: o nome do produto em 20/26 peso 700 e a linha apagada (parágrafos, e não títulos), o fio, o título em 24/30 (o <code>h1</code> da tela; neste retrato, um parágrafo, porque a página já tem o seu), a descrição apagada em 16/22, o corpo a 24 px. Campos a 16 px um do outro; 24 px até o botão (16 quando a frase de erro fica entre os dois, como neste retrato), que ocupa a largura do conteúdo; 24 px até o link de texto. O link de texto: 16/22, na cor do texto, sublinhado, à esquerda, com 24 px de altura de alvo, sem mudar de cor sob o ponteiro. 403 e 404 não têm o cabeçalho do produto, e o botão deles fica na largura do texto.</p>
+      <p class="ds-cap" style="margin-top: 8px">De cima para baixo: o nome do produto em 20/26 peso 700 e a linha apagada (parágrafos, e não títulos), o fio, o título em 24/30 (o <code>h1</code> da tela; neste retrato, um parágrafo, porque a página já tem o seu), a descrição apagada em 16/22, o corpo a 24 px. Campos a 16 px um do outro; 24 px até o botão (16 quando a frase de erro fica entre os dois, como neste retrato), que ocupa a largura do conteúdo; 24 px até o link de texto. O link de texto: 16/22, na cor do texto, sublinhado, à esquerda, com 24 px de altura de alvo, sem mudar de cor sob o ponteiro. As cinco telas têm o cabeçalho do produto, 403 e 404 inclusive, no mesmo lugar; o botão do 403 e do 404 fica na largura do texto.</p>
 
       <h3>O erro de envio de um formulário</h3>
       <p class="ds-cap">Uma frase acima do botão, a 16 px do último campo e a 16 px do botão: 16/22, em "perigo", com <code>role="alert"</code>, sem ícone e sem caixa. Some ao enviar de novo, e o formulário fica com o que foi digitado. É a mesma em todo o painel: nas telas de entrada, no diálogo de criar usuário, na edição da ficha do usuário, dentro do diálogo "Alterar Perfil", dentro da confirmação de exclusão (entre a descrição e os botões; a confirmação fica aberta até a resposta) e nas duas colunas do perfil. O aviso flutuante só diz o que deu certo. A falha que é de um campo (o e-mail em uso, a senha atual errada) fica só sob o campo. No 403 do login a frase é a que a API manda (a do retrato acima).</p>
@@ -574,6 +581,7 @@
         <div class="ds-cell"><span class="ds-cap">dica</span><div data-slot="tooltip-content">Ver detalhes</div></div>
         <div class="ds-cell"><span class="ds-cap">bloco de espera</span><div data-slot="skeleton" style="width: 240px; height: 30px"></div></div>
       </div>
+      <p class="ds-cap" style="margin-top: 8px">A espera só aparece se a resposta demorar: nada se desenha nos primeiros 400 ms; passou disso, os blocos aparecem e ficam no mínimo 500 ms, para não piscar (<code>lib/wait-timing.ts</code>). Vale para toda região que lê (a lista, a ficha, o dashboard, o perfil) e para a abertura da sessão. No claro, o bloco vai no contorno de campo, que se vê contra os três planos; no escuro, no fio. Com movimento reduzido o atraso fica e o pulso sai.</p>
 
       <h2>Item de menu</h2>
       <div class="ds-row">
@@ -585,7 +593,7 @@
           <a class="menu-item" href="#" data-force="focus"><svg><use href="#i-users" /></svg>Em foco</a>
           <span class="menu-item" data-soon=""><svg><use href="#i-chart" /></svg><span class="menu-item-text"><span>Inerte</span><span class="menu-item-soon">Em breve</span></span></span>
         </div>
-        <p class="ds-cap" style="max-width: 40ch">Caixa de 32 px e raio 6, recuada 8 px de cada borda do menu. O atual leva o fundo em realce, a barra de 4 px em "aberto" e <code>aria-current="page"</code>. O inerte é texto apagado, sem papel e fora do Tab.</p>
+        <p class="ds-cap" style="max-width: 40ch">Caixa de 32 px e raio 6, recuada 8 px de cada borda do menu. O atual leva o fundo em realce, a barra de 4 px em "aberto" e <code>aria-current="page"</code>. O inerte é texto apagado, sem papel e fora do Tab, com "Em breve" sempre na linha de baixo do nome. O alto do menu diz "launchpad", o nome do cabeçalho da ficha de entrada.</p>
       </div>
 
       <h2>Anel de foco</h2>
@@ -616,6 +624,15 @@
         <tr><td>2026-12-17</td><td>O dashboard é uma ficha de resumo à direita, com os quatro números em pares e o gráfico, e os usuários recentes sobre o plano da lista; o perfil é uma ficha só, em duas colunas. Nenhuma tela do painel usa cartão.</td><td>Quatro cartões iguais com ícone, e mais um cartão em volta de cada bloco, eram sinal de tela gerada; a ficha e os pares já eram a forma do painel para ler um registro.</td><td>O dashboard e o perfil</td></tr>
         <tr><td>2026-12-17</td><td>O gráfico é só contorno, em texto apagado, sem animação, fora do Tab e da árvore de acessibilidade, com os mesmos dados numa lista para quem lê pela árvore; e diz "Dados de exemplo" enquanto os dados não vêm da API.</td><td>A camada de acessibilidade da biblioteca punha uma parada de Tab sem nome; e números inventados não podem passar por leitura.</td><td>O gráfico</td></tr>
         <tr><td>2026-12-17</td><td>Nenhuma variável de cor de gráfico (<code>--chart-*</code>): o gráfico usa os tokens do painel.</td><td>Eram cinco cores de fora do tema, que nenhum token conferia.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-17</td><td>Um nome só: o alto do menu diz "launchpad", como o cabeçalho da ficha de entrada; "Em breve" sempre na linha de baixo do nome.</td><td>Escolha de quem pediu a tela, na entrega (issue 98).</td><td>O menu e as telas de entrada</td></tr>
+        <tr><td>2026-12-17</td><td>O nome do campo não fica em "perigo" no erro; só o contorno e a mensagem embaixo.</td><td>Escolha de quem pediu a tela, na entrega (issue 98).</td><td>Todo formulário do painel</td></tr>
+        <tr><td>2026-12-17</td><td>O erro de envio é sempre uma frase junto do botão, também dentro dos diálogos; o aviso flutuante fica só para o que deu certo; a falha que é de um campo fica só sob o campo.</td><td>Escolha de quem pediu a tela, na entrega (issue 98): o aviso some sozinho e fica longe de onde a pessoa olha.</td><td>O painel inteiro</td></tr>
+        <tr><td>2026-12-17</td><td>A espera só aparece se a resposta demorar (400 ms), e fica no mínimo 500 ms; no claro, o bloco vai no contorno de campo.</td><td>Escolha de quem pediu a tela, na entrega (issue 98); os dois tempos são da construção. O bloco no fio media 1,31 contra a lista no claro.</td><td>Toda região que lê e a abertura da sessão</td></tr>
+        <tr><td>2026-12-17</td><td>A releitura de fundo que falha não apaga o que está na tela: uma linha avisa acima do dado, com "Tentar de novo". Uma frase por vez: com a ficha aberta, só a ficha fala; no dashboard, a mesma falha nas duas regiões é uma frase só.</td><td>Escolha de quem pediu a tela, na entrega (issue 98): a lista trocava as linhas pela frase, e o dashboard repetia a mesma frase duas vezes.</td><td>A lista, a ficha, o dashboard e o perfil</td></tr>
+        <tr><td>2026-12-17</td><td>A lixeira fica na cor do texto e vai a "perigo" só com o ponteiro em cima ou no foco do teclado; os botões desligados guardam o contorno, 3:1 ou mais contra o fundo.</td><td>Escolha de quem pediu a tela, na entrega (issue 98): uma coluna inteira em vermelho pesava, e o desligado no fio não se via contra a ficha.</td><td>A lista e a ficha do usuário</td></tr>
+        <tr><td>2026-12-17</td><td>No claro, o véu do diálogo vai a 55%, para o diálogo branco se separar da ficha branca (3,76).</td><td>Escolha de quem pediu a tela, na entrega (issue 98).</td><td>Os diálogos</td></tr>
+        <tr><td>2026-12-17</td><td>O dashboard empilha abaixo de 1280 px; de 1280 para cima, lado a lado, e a tabela nunca estreita quando a janela cresce.</td><td>Escolha de quem pediu a tela, na entrega (issue 98); a tabela que não estreita é pela regra (perdia 3,5 px de 1439 para 1440 px).</td><td>O dashboard</td></tr>
+        <tr><td>2026-12-17</td><td>No escuro, a ficha de entrada tem a linha fina da ficha do usuário na borda; 403 e 404 ganham o cabeçalho "launchpad".</td><td>Escolha de quem pediu a tela, na entrega (issue 98).</td><td>As cinco telas fora da moldura</td></tr>
         <tr><td>2026-12-17</td><td>A superfície da ficha, os pares e o título de seção são uma forma só no painel (<code>SheetSurface</code>, <code>Pairs</code> e <code>.section-title</code>), usada pelo resumo, pelo perfil (a superfície e o título) e pela ficha do usuário.</td><td>Dois desenhos da mesma coisa se separam com o tempo.</td><td>O painel inteiro</td></tr>
       </table>
     </div>

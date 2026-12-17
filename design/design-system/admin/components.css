@@ -112,10 +112,8 @@
   background: var(--u-rule);
 }
 
-[data-variant='outline'][data-size]:is(:disabled, [aria-disabled='true']),
-[data-variant='outline-danger'][data-size]:is(:disabled, [aria-disabled='true']) {
-  border-color: var(--u-rule);
-}
+/* the outline and outline-danger keep the field outline when disabled (issue #98): the
+   rule did not read against the sheet */
 
 /* ---------- field and closed select ---------- */
 
@@ -190,10 +188,8 @@ input[data-slot='form-control']:disabled,
   line-height: var(--u-small-lh);
 }
 
-/* the field in error keeps saying it on the label too, as before */
-[data-slot='form-label'][data-error='true'] {
-  color: var(--u-danger);
-}
+/* the field in error says it by its outline and the message under it: the label keeps
+   its colour (issue #98) */
 
 [data-slot='form-message'] {
   color: var(--u-danger);
@@ -389,8 +385,14 @@ input[data-slot='form-control']:disabled,
 
 /* ---------- skeleton ---------- */
 
+/* the wait block: the field outline in the light theme, so it reads against the three
+   planes, and the rule in the dark one (issue #98) */
 [data-slot='skeleton'] {
   border-radius: var(--u-radius-mark);
+  background: var(--u-field);
+}
+
+.dark [data-slot='skeleton'] {
   background: var(--u-rule);
 }
 
@@ -501,8 +503,20 @@ input[data-slot='form-control']:disabled,
   vertical-align: middle;
 }
 
-.users-icon-target[data-danger] {
+/* the trash can: the colour of the text, danger only under the pointer or with the focus
+   of the keyboard; disabled, the muted text and a 1 px outline in it (issue #98) */
+.users-icon-target[data-danger]:is(
+    :hover,
+    [data-force~='hover'],
+    :focus-visible,
+    [data-force~='focus']
+  ):not(:disabled) {
   color: var(--u-danger);
+}
+
+.users-icon-target:disabled {
+  box-shadow: inset 0 0 0 1px var(--u-muted);
+  color: var(--u-muted);
 }
 
 /* ---------- role, validated and status, by word ---------- */
@@ -764,7 +778,8 @@ input[data-slot='form-control']:disabled,
   column-gap: 12px;
 }
 
-/* the chart in outline: 1 px in the muted text, on whole pixels */
+/* the chart in outline: 1 px on whole pixels; the axes in the muted text, the bars near the
+   colour of the text in the light theme and muted in the dark one (issue #98) */
 svg.ds-chart {
   display: block;
   width: 100%;
@@ -777,6 +792,14 @@ svg.ds-chart {
   stroke-linejoin: miter;
   shape-rendering: crispEdges;
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+svg.ds-chart .ds-bars {
+  stroke: var(--u-text);
+}
+
+.dark svg.ds-chart .ds-bars {
+  stroke: var(--u-muted);
 }
 
 svg.ds-chart text {

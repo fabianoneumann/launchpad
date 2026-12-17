@@ -161,6 +161,49 @@ test.describe('a ficha sem registro para mostrar', () => {
   })
 })
 
+test.describe('a espera guarda o lugar do registro', () => {
+  for (const [name, width, height] of [
+    ['a 1440 px', 1440, 900],
+    ['a 390 px', 390, 844],
+  ] as const) {
+    test(`${name}, com a letra de raiz a 200%, o primeiro rótulo não muda de lugar quando o dado chega`, async ({
+      page,
+      request,
+    }) => {
+      const id = await userIdByEmail(request, 'user@test.com')
+      await page.setViewportSize({ width, height })
+      // the root letter of the browser at 200%: what is measured in rem doubles
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          document.documentElement.style.fontSize = '200%'
+        })
+      })
+      let release = () => {}
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      await page.route('**/users/*', async (route) => {
+        if (!isSheetReading(route)) return route.fallback()
+        await held
+        return route.fallback()
+      })
+      await loginAsAdmin(page)
+      await page.goto(`/users/${id}`)
+
+      const firstLabel = sheet(page).locator('dt').first()
+      await expect(sheet(page)).toHaveAttribute('aria-busy', 'true')
+      const waiting = (await firstLabel.boundingBox())!.y
+
+      release()
+      await expect(sheet(page).getByText('user@test.com')).toBeVisible()
+      await expect(sheet(page).getByRole('button', { name: 'Excluir' })).toBeVisible()
+      const withRecord = (await firstLabel.boundingBox())!.y
+
+      expect(Math.abs(withRecord - waiting)).toBeLessThanOrEqual(1)
+    })
+  }
+})
+
 test.describe('a ficha com o registro', () => {
   test('na edição, os dois campos e os dois botões medem 40 px', async ({ page, request }) => {
     const id = await userIdByEmail(request, 'user@test.com')

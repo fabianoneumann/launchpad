@@ -141,6 +141,48 @@ describe('a ficha decide o estado da região', () => {
     expect(region.querySelector('.user-sheet-wait')).toBeNull()
   })
 
+  it.each([
+    ['na espera', hold(OK)],
+    ['no erro de leitura', 500],
+  ] as const)(
+    '%s, o lugar dos três botões fica guardado pelos próprios botões, fora da árvore e do Tab',
+    async (_when, step) => {
+      const reading = sheetAnswers(step, OK)
+      renderPage()
+      const region = await screen.findByRole('region', { name: SHEET })
+      if (step === 500) await screen.findByRole('alert')
+
+      // the room is kept by the three buttons themselves, so it follows their letter and labels
+      const kept = region.querySelector('.user-sheet-actions[aria-hidden="true"]')
+      expect(kept).not.toBeNull()
+      expect(kept).toHaveAttribute('inert')
+      expect([...kept!.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+        'Editar',
+        'Alterar Perfil',
+        'Excluir',
+      ])
+      expect(actions()).toHaveLength(0)
+
+      if (step === 500) await userEvent.click(retryButton())
+      else reading.release()
+      await screen.findByText('alice@test.com')
+      expect(region.querySelector('.user-sheet-actions[aria-hidden="true"]')).toBeNull()
+      expect(actions()).toHaveLength(3)
+    },
+  )
+
+  it('"Excluir" é o contorno com a letra em perigo; "Editar" e "Alterar Perfil", o contorno comum', async () => {
+    sheetAnswers(OK)
+    renderPage()
+    await screen.findByText('alice@test.com')
+
+    const variant = (name: string) =>
+      within(sheet()).getByRole('button', { name }).getAttribute('data-variant')
+    expect(variant('Excluir')).toBe('outline-danger')
+    expect(variant('Editar')).toBe('outline')
+    expect(variant('Alterar Perfil')).toBe('outline')
+  })
+
   it('sem rede, a primeira leitura fica parada: a ficha espera', async () => {
     onlineManager.setOnline(false)
     const reading = sheetAnswers(OK)

@@ -325,15 +325,24 @@ export function UserDetailPage() {
 
       {sectionsStand && (
         <>
-          {/* without the three buttons (waiting, reading error) the head keeps their height,
-              so nothing under it moves when they come */}
-          <div
-            className={cn(
-              'user-sheet-section-head',
-              state !== 'record' && 'user-sheet-section-head-reserved',
-            )}
-          >
+          <div className="user-sheet-section-head">
             <p className="user-sheet-section-title">Informações</p>
+            {/* without a record (waiting, reading error) the three buttons keep their room,
+                drawn by themselves and not seen: nothing under them moves when they come,
+                whatever the letter and the labels are */}
+            {state !== 'record' && (
+              <div className="user-sheet-actions user-sheet-actions-kept" aria-hidden="true" inert>
+                <Button type="button" variant="outline" size="sm" tabIndex={-1}>
+                  Editar
+                </Button>
+                <Button type="button" variant="outline" size="sm" tabIndex={-1}>
+                  Alterar Perfil
+                </Button>
+                <Button type="button" variant="outline-danger" size="sm" tabIndex={-1}>
+                  Excluir
+                </Button>
+              </div>
+            )}
             {!isEditing && user && !user.deleted_at && (
               <div className="user-sheet-actions">
                 <Button

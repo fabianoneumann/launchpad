@@ -351,15 +351,10 @@
   align-items: center;
 }
 
-/* Without its buttons (waiting, a reading error) the head keeps the room they take, so
-   nothing under it moves when they come: a box 32 px high and as wide as "Editar",
-   "Alterar Perfil" and "Excluir" with their two gaps (64 + 106 + 69 + 16 px), which goes
-   under the title where the three would (a narrow page). */
-.user-sheet-section-head-reserved::after {
-  flex: none;
-  width: 255px;
-  height: 32px;
-  content: '';
+/* without a record (waiting, a reading error) the three buttons keep their room and are
+   not seen */
+.user-sheet-actions-kept {
+  visibility: hidden;
 }
 
 .user-sheet-section-title {

@@ -29,7 +29,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/shared/SearchField'
 import {
   Select,
   SelectContent,
@@ -257,73 +257,77 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
           </div>
         }
       >
-        <div className="flex flex-col sm:flex-row gap-3" {...controlsOut}>
-          <Input
-            aria-label="Busca"
-            placeholder="Buscar por nome ou email..."
-            className="sm:max-w-xs"
-            defaultValue={search ?? ''}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                navigate({ search: e.currentTarget.value || undefined, page: 1 })
+        {/* 16 px from the page header to the filters and from the filters to the table:
+            the page layout gives 24 px between its blocks, and this one takes 8 back */}
+        <div className="-mt-2 flex flex-col gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row" {...controlsOut}>
+            <SearchField
+              aria-label="Busca"
+              placeholder="Buscar por nome ou email..."
+              className="sm:min-w-[200px] sm:flex-1"
+              defaultValue={search ?? ''}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  navigate({ search: e.currentTarget.value || undefined, page: 1 })
+                }
+              }}
+            />
+            <Select
+              value={role ?? 'all'}
+              onValueChange={(v) =>
+                navigate({ role: v === 'all' ? undefined : (v as User['role']), page: 1 })
               }
-            }}
-          />
-          <Select
-            value={role ?? 'all'}
-            onValueChange={(v) =>
-              navigate({ role: v === 'all' ? undefined : (v as User['role']), page: 1 })
-            }
-          >
-            <SelectTrigger className="sm:w-40" aria-label="Filtrar por perfil">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
-              <SelectItem value="ADMIN">Admin</SelectItem>
-              <SelectItem value="MEMBER">Member</SelectItem>
-              <SelectItem value="USER">User</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={status}
-            onValueChange={(v) => navigate({ status: v as typeof status, page: 1 })}
-          >
-            <SelectTrigger className="sm:w-40" aria-label="Filtrar por status">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">Ativos</SelectItem>
-              <SelectItem value="deleted">Deletados</SelectItem>
-              <SelectItem value="all">Todos</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+            >
+              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label="Filtrar por perfil">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="ADMIN">Admin</SelectItem>
+                <SelectItem value="MEMBER">Member</SelectItem>
+                <SelectItem value="USER">User</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={status}
+              onValueChange={(v) => navigate({ status: v as typeof status, page: 1 })}
+            >
+              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label="Filtrar por status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">Ativos</SelectItem>
+                <SelectItem value="deleted">Deletados</SelectItem>
+                <SelectItem value="all">Todos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-        {showTable && (
-          <DataTable
-            columns={columns}
-            data={data?.users ?? []}
-            isLoading={isLoading}
-            rowCount={data?.total}
-            pagination={{
-              page,
-              pageSize: perPage,
-              onPageChange: (p) => navigate({ page: p }),
-              onPageSizeChange: (size) => navigate({ perPage: size, page: 1 }),
-            }}
-            rowClassName={(row) => (row.id === sheet?.openUserId ? 'users-row-open' : '')}
-            isRowMuted={(row) => !!row.deleted_at}
-            columnAttrs={(columnId) => ({
-              className: COLUMN_CLASS[columnId],
-              ...(access?.hiddenColumns.includes(columnId) ? OUT_OF_TREE : undefined),
-            })}
-            paginationAttrs={controlsOut}
-            emptyState={
-              <EmptyState title={REGION_TEXTS.noUsers} description={REGION_TEXTS.noUsersHint} />
-            }
-          />
-        )}
+          {showTable && (
+            <DataTable
+              columns={columns}
+              data={data?.users ?? []}
+              isLoading={isLoading}
+              rowCount={data?.total}
+              pagination={{
+                page,
+                pageSize: perPage,
+                onPageChange: (p) => navigate({ page: p }),
+                onPageSizeChange: (size) => navigate({ perPage: size, page: 1 }),
+              }}
+              rowClassName={(row) => (row.id === sheet?.openUserId ? 'users-row-open' : '')}
+              isRowMuted={(row) => !!row.deleted_at}
+              columnAttrs={(columnId) => ({
+                className: COLUMN_CLASS[columnId],
+                ...(access?.hiddenColumns.includes(columnId) ? OUT_OF_TREE : undefined),
+              })}
+              paginationAttrs={controlsOut}
+              emptyState={
+                <EmptyState title={REGION_TEXTS.noUsers} description={REGION_TEXTS.noUsersHint} />
+              }
+            />
+          )}
+        </div>
 
         <ConfirmDialog
           open={!!deleteTarget}

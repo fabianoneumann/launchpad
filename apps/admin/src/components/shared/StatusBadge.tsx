@@ -1,19 +1,8 @@
-import { Badge } from '@/components/ui/badge'
-
+// The status is said by the word: "Ativo" takes the colour of the row, "Deletado" is danger.
 export function StatusBadge({ deletedAt }: { deletedAt: string | null }) {
   return deletedAt ? (
-    <Badge
-      variant="outline"
-      className="text-xs font-medium bg-red-500/15 text-red-400 border-red-500/20"
-    >
-      Deletado
-    </Badge>
+    <span className="text-sm font-normal text-destructive">Deletado</span>
   ) : (
-    <Badge
-      variant="outline"
-      className="text-xs font-medium bg-emerald-500/15 text-emerald-500 border-emerald-500/20"
-    >
-      Ativo
-    </Badge>
+    <span className="text-sm font-normal">Ativo</span>
   )
 }

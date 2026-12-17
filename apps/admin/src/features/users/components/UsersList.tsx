@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Eye, Plus, Trash2, XCircle } from 'lucide-react'
+import { Eye, Plus, Trash2 } from 'lucide-react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from '@tanstack/react-router'
 import { router } from '@/app/router'
@@ -23,6 +23,8 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { DataTable } from '@/components/shared/DataTable/DataTable'
 import { RoleBadge } from '@/components/shared/RoleBadge'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { ValidatedWord } from '@/components/shared/ValidatedWord'
+import { REGION_TEXTS } from '@/lib/region-texts'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Button } from '@/components/ui/button'
@@ -171,12 +173,9 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     {
       id: 'validated',
       header: 'Validado',
-      cell: ({ row }) =>
-        row.original.validated_at ? (
-          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-        ) : (
-          <XCircle className="h-4 w-4 text-muted-foreground/40" />
-        ),
+      cell: ({ row }) => (
+        <ValidatedWord validated={!!row.original.validated_at} muted={!!row.original.deleted_at} />
+      ),
     },
     {
       id: 'status',
@@ -260,6 +259,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
       >
         <div className="flex flex-col sm:flex-row gap-3" {...controlsOut}>
           <Input
+            aria-label="Busca"
             placeholder="Buscar por nome ou email..."
             className="sm:max-w-xs"
             defaultValue={search ?? ''}
@@ -275,7 +275,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
               navigate({ role: v === 'all' ? undefined : (v as User['role']), page: 1 })
             }
           >
-            <SelectTrigger className="sm:w-40">
+            <SelectTrigger className="sm:w-40" aria-label="Filtrar por perfil">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -289,7 +289,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
             value={status}
             onValueChange={(v) => navigate({ status: v as typeof status, page: 1 })}
           >
-            <SelectTrigger className="sm:w-40">
+            <SelectTrigger className="sm:w-40" aria-label="Filtrar por status">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -326,10 +326,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
             })}
             paginationAttrs={controlsOut}
             emptyState={
-              <EmptyState
-                title="Nenhum usuário encontrado"
-                description="Tente ajustar os filtros."
-              />
+              <EmptyState title={REGION_TEXTS.noUsers} description={REGION_TEXTS.noUsersHint} />
             }
           />
         )}

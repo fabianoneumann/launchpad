@@ -137,5 +137,5 @@ Componente reutilizável em `src/components/shared/FileDropzone.tsx`:
 />
 ```
 
-Mutation hook padrão: `useMutation` + `onSuccess` invalida a query da entidade + `onError` com toast.
+Mutation hook padrão: `useMutation` + `onSuccess` invalida a query da entidade; a falha fica com a tela, que a diz sob o campo ou numa frase junto do botão, nunca em aviso flutuante (`knowledge/patterns/error-handling.md`).
 Ver o hook de upload da entidade correspondente em `src/features/{dominio}/hooks/` como referência.

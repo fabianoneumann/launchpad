@@ -18,6 +18,8 @@ interface SheetSurfaceProps extends HTMLAttributes<HTMLElement> {
   edge?: SheetEdge
   /** The edge from 1024 px of window up. */
   edgeFrom1024?: SheetEdgeFrom
+  /** The edge from 1280 px of window up (the dashboard, issue #98). */
+  edgeFrom1280?: SheetEdgeFrom
   /** The edge from 1920 px of window up. */
   edgeFrom1920?: SheetEdgeFrom
 }
@@ -32,6 +34,7 @@ export function SheetSurface({
   as: Tag = 'div',
   edge = 'block',
   edgeFrom1024,
+  edgeFrom1280,
   edgeFrom1920,
   className,
   ...props
@@ -40,6 +43,7 @@ export function SheetSurface({
     <Tag
       data-edge={edge}
       data-edge-1024={edgeFrom1024}
+      data-edge-1280={edgeFrom1280}
       data-edge-1920={edgeFrom1920}
       className={cn('sheet-surface', className)}
       {...props}

@@ -7,12 +7,18 @@ test.describe('Login page', () => {
     await expect(page).toHaveURL('/dashboard')
   })
 
-  test('credenciais inválidas exibem toast de erro', async ({ page }) => {
+  // issue #98, decision 4: the 401 is the sentence above the button, not a toast
+  test('credenciais inválidas: a frase acima do botão, sem aviso flutuante', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('E-mail').fill(ADMIN_EMAIL)
     await page.locator('input[name="password"]').fill('senha-errada')
     await page.getByRole('button', { name: /entrar/i }).click()
-    await expect(page.getByText('Credenciais inválidas')).toBeVisible()
+    const alert = page.getByRole('alert')
+    await expect(alert).toHaveText('Credenciais inválidas')
+    const sentence = await alert.boundingBox()
+    const button = await page.getByRole('button', { name: /entrar/i }).boundingBox()
+    expect(sentence!.y + sentence!.height).toBeLessThanOrEqual(button!.y)
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0)
   })
 
   test('usuário autenticado é redirecionado para /dashboard ao acessar /login', async ({

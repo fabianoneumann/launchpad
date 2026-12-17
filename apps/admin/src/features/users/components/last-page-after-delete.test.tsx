@@ -334,12 +334,15 @@ describe('excluir a única pessoa da última página (issue 76)', () => {
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }),
     )
 
-    // while the delete runs nobody starts an edit on the person being deleted
+    // while the delete runs nobody starts an edit on the person being deleted; the
+    // confirmation stays open over the sheet until the answer (issue #98), so the sheet is
+    // out of the accessibility tree meanwhile
+    const hidden = { hidden: true }
     await waitFor(() =>
-      expect(within(sheet).getByRole('button', { name: 'Editar' })).toBeDisabled(),
+      expect(within(sheet).getByRole('button', { name: 'Editar', ...hidden })).toBeDisabled(),
     )
-    expect(within(sheet).getByRole('button', { name: 'Alterar Perfil' })).toBeDisabled()
-    expect(within(sheet).getByRole('button', { name: 'Excluir' })).toBeDisabled()
+    expect(within(sheet).getByRole('button', { name: 'Alterar Perfil', ...hidden })).toBeDisabled()
+    expect(within(sheet).getByRole('button', { name: 'Excluir', ...hidden })).toBeDisabled()
 
     answer()
     await waitFor(() =>

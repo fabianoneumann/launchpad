@@ -5,7 +5,7 @@ import { createRoute } from '@tanstack/react-router'
 import { server } from '@/mocks/node'
 import { renderWithRouter, rootRoute } from '@/tests/router-test-utils'
 import { useAuthStore } from '@/features/auth/store/auth-store'
-import { SESSION_OPENING_DELAY_MS } from '@/components/layout/SessionOpening'
+import { WAIT_DELAY_MS, WAIT_MIN_MS } from '@/lib/wait-timing'
 // The router first, as in the app: the route file reaches it through the API client, and
 // loading the route alone would close that circle in the wrong order.
 import '@/app/router'
@@ -50,22 +50,26 @@ beforeEach(() => {
 })
 
 describe('a rota da moldura enquanto a sessão se renova', () => {
-  it('a rota espera pelo bloco sem atraso próprio e sem tempo mínimo', () => {
-    expect(Route.options.pendingMs).toBe(0)
-    expect(Route.options.pendingMinMs).toBe(0)
+  // issue #98, decision 5: the wait shows only when the answer is late, and stays the minimum time
+  it('a rota desenha o bloco só depois do atraso, e o segura o tempo mínimo', () => {
+    expect(Route.options.pendingMs).toBe(WAIT_DELAY_MS)
+    expect(Route.options.pendingMinMs).toBe(WAIT_MIN_MS)
   })
 
-  it('com a sessão lenta: o bloco de espera aparece sozinho e sai assim que a resposta chega', async () => {
+  it('com a sessão lenta: o bloco de espera aparece sozinho e sai com a resposta, passado o tempo mínimo', async () => {
     // with the router's default wait (1000 ms) the block would not show in this time
-    sessionAnswersAfter(SESSION_OPENING_DELAY_MS + 400)
+    sessionAnswersAfter(WAIT_DELAY_MS + 200)
     renderLayout()
 
     await waitFor(() => expect(block()).not.toBeNull(), { timeout: 2000 })
+    const drawnAt = performance.now()
     // never together with the frame
     expect(screen.queryByText('moldura')).toBeNull()
 
     await screen.findByText('moldura', undefined, { timeout: 2000 })
     expect(block()).toBeNull()
+    // the answer came 200 ms after the block; the block stayed its minimum time
+    expect(performance.now() - drawnAt).toBeGreaterThanOrEqual(WAIT_MIN_MS - 50)
   })
 
   it('com a sessão rápida: a moldura entra sem o bloco ter aparecido', async () => {

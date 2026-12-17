@@ -197,5 +197,118 @@ describe('a página do design system e a ficha de entrada', () => {
     for (const sentence of Object.values(ENTRY_SUBMIT_ERRORS)) {
       expect(page, sentence).toContain(`>${sentence}<`)
     }
+    // issue #98: the panel's forms say their failure the same way
+    const { REGION_TEXTS } = await import('@/lib/region-texts')
+    for (const key of [
+      'updateUserError',
+      'changeRoleError',
+      'deleteUserError',
+      'updateProfileError',
+      'changePasswordError',
+    ] as const) {
+      expect(page, key).toContain(`>${REGION_TEXTS[key]}<`)
+    }
+  })
+})
+
+// What issue #98 put on the page, and the rules of it that are measured from the tokens.
+describe('a página do design system e as respostas da entrega (issue #98)', () => {
+  const indexCss = readFileSync(path.resolve(here, '../index.css'), 'utf-8')
+  const portrait = readFileSync(
+    path.resolve(here, '../../../../design/design-system/admin/components.css'),
+    'utf-8',
+  )
+
+  /** [r, g, b, alpha] of a token value: `#rrggbb` or `rgb(r g b / a%)`. */
+  function rgba(value: string): [number, number, number, number] {
+    const hex = value.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/)
+    if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1]
+    const fn = value.match(/^rgb\((\d+) (\d+) (\d+)(?: \/ (\d+)%)?\)$/)
+    if (!fn) throw new Error(`not a colour: ${value}`)
+    return [+fn[1], +fn[2], +fn[3], fn[4] === undefined ? 1 : +fn[4] / 100]
+  }
+  const luminance = ([r, g, b]: number[]) => {
+    const [R, G, B] = [r, g, b].map((c) => {
+      const s = c / 255
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * R + 0.7152 * G + 0.0722 * B
+  }
+  const contrast = (a: number[], b: number[]) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
+    return (x + 0.05) / (y + 0.05)
+  }
+  /** a colour with alpha laid over an opaque ground */
+  const over = (top: number[], ground: number[]) =>
+    [0, 1, 2].map((i) => top[i] * top[3] + ground[i] * (1 - top[3]))
+  const themes = { light, dark }
+
+  it('a página diz a linha da releitura que falha com a frase do app, e a espera com os tempos do app', async () => {
+    const { REGION_TEXTS } = await import('@/lib/region-texts')
+    expect(page).toContain(`>${REGION_TEXTS.refreshError}<`)
+    const { WAIT_DELAY_MS, WAIT_MIN_MS } = await import('@/lib/wait-timing')
+    expect(page).toContain(`nos primeiros ${WAIT_DELAY_MS} ms`)
+    expect(page).toContain(`no mínimo ${WAIT_MIN_MS} ms`)
+  })
+
+  it('o bloco de espera: no claro, o contorno de campo, que se vê contra os três planos; no escuro, o fio', () => {
+    expect(indexCss).toMatch(/:root\s*\{[^}]*--wait:\s*var\(--u-field\)/)
+    expect(indexCss).toMatch(/\.dark\s*\{[^}]*--wait:\s*var\(--u-rule\)/)
+    expect(portrait).toMatch(/\[data-slot='skeleton'\] \{[^}]*background: var\(--u-field\)/)
+    expect(portrait).toMatch(/\.dark \[data-slot='skeleton'\] \{[^}]*background: var\(--u-rule\)/)
+    for (const plane of ['--u-drawer', '--u-list', '--u-sheet']) {
+      expect(contrast(rgba(light['--u-field']), rgba(light[plane])), plane).toBeGreaterThanOrEqual(
+        3,
+      )
+    }
+  })
+
+  it('o véu do claro separa o diálogo da ficha velada: o plano e o fio da borda, 3:1 ou mais', () => {
+    const sheet = rgba(light['--u-sheet'])
+    const veiled = over(rgba(light['--u-veil']), sheet)
+    expect(contrast(sheet, veiled)).toBeGreaterThanOrEqual(3)
+    // the 1 px line of the edge of the dialog, a variable of the theme
+    expect(indexCss).toMatch(/:root\s*\{[^}]*--dialog-edge:\s*var\(--u-text\)/)
+    expect(contrast(rgba(light['--u-text']), veiled)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('os desligados: o contorno de campo contra a ficha e a lixeira em texto apagado contra a lista, 3:1 ou mais nos dois temas', () => {
+    for (const [name, t] of Object.entries(themes)) {
+      expect(contrast(rgba(t['--u-field']), rgba(t['--u-sheet'])), name).toBeGreaterThanOrEqual(3)
+      expect(contrast(rgba(t['--u-muted']), rgba(t['--u-list'])), name).toBeGreaterThanOrEqual(3)
+    }
+    // the portrait does not put the rule back on the disabled outline, nor the danger on the label
+    expect(portrait).not.toMatch(/outline[^{}]*:disabled[^{}]*\{[^}]*border-color: var\(--u-rule\)/)
+    expect(portrait).not.toMatch(/\[data-slot='form-label'\]\[data-error='true'\]/)
+  })
+
+  it('o gráfico: as barras perto do texto no claro; no escuro, a faixa sob o ponteiro com linha que se vê contra a ficha', () => {
+    expect(indexCss).toMatch(/:root\s*\{[^}]*--bar-line:\s*var\(--u-text\)/)
+    expect(indexCss).toMatch(/\.dark\s*\{[^}]*--bar-line:\s*var\(--u-muted\)/)
+    expect(indexCss).toMatch(/\.dark\s*\{[^}]*--bar-cursor-line:\s*var\(--u-field\)/)
+    expect(contrast(rgba(dark['--u-field']), rgba(dark['--u-sheet']))).toBeGreaterThanOrEqual(3)
+  })
+
+  it('a ficha de entrada no escuro: a linha da borda se vê contra a gaveta e contra a própria ficha', () => {
+    const edge = rgba(dark['--u-sheet-edge'])
+    expect(contrast(edge, rgba(dark['--u-drawer']))).toBeGreaterThanOrEqual(3)
+    expect(contrast(edge, rgba(dark['--u-sheet']))).toBeGreaterThanOrEqual(3)
+  })
+
+  // Decision 16 in the portrait (review of issue #98): only "Informações pessoais" reads, so
+  // only it shows the wait; "Alterar senha" stands, usable, in the wait and in the error.
+  it('o retrato do perfil: a espera só em "Informações pessoais", e "Alterar senha" usável', () => {
+    const profile = page.match(
+      /<div class="sheet-surface ds-profile">([\s\S]*?)\n {6}<\/div>\n/,
+    )![1]
+    const sections = profile.split(/(?=<div[^>]*>\s*<p class="section-title">)/).slice(1)
+    const of = (title: string) => sections.find((html) => html.includes(`>${title}</p>`))!
+    const personal = of('Informações pessoais')
+    const password = of('Alterar senha')
+    expect(personal).toMatch(/aria-busy="true"/)
+    expect(personal).toMatch(/data-slot="skeleton"/)
+    expect(password).not.toMatch(/aria-busy|data-slot="skeleton"/)
+    expect(password.match(/<input[^>]*type="password"/g) ?? []).toHaveLength(3)
+    expect(password).toMatch(/<button[^>]*>Alterar senha<\/button>/)
   })
 })

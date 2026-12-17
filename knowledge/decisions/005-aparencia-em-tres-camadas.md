@@ -31,7 +31,7 @@ O que a trava não pega: o arquivo de `ui/` alterado sem a linha em `ALTERADOS.m
 
 ## Exceções e notas
 
-O rótulo de campo com erro segue em perigo, como já era. Dos nove arquivos de `ui/` que a parte 1 não tocou (avatar, badge, card, dropdown-menu, form, popover, separator, sidebar, table), a parte 2 alterou `table` e deixou `badge` sem uso (perfil, validado e status se dizem por palavra); a parte 4 tirou o cartão do dashboard e do perfil sem alterar nenhum arquivo de `ui/`: `card` ficou sem uso em tela, como `badge`, e segue no repositório; `form` segue usado e entra na lista quando uma parte do redesenho o alterar.
+O rótulo de campo com erro ficava em perigo até a issue 98, quando quem pediu a tela decidiu que ele fica na cor de sempre: `form` entrou na lista de alterados. Dos nove arquivos de `ui/` que a parte 1 não tocou (avatar, badge, card, dropdown-menu, form, popover, separator, sidebar, table), a parte 2 alterou `table` e deixou `badge` sem uso (perfil, validado e status se dizem por palavra); a parte 4 tirou o cartão do dashboard e do perfil sem alterar nenhum arquivo de `ui/`: `card` ficou sem uso em tela, como `badge`, e segue no repositório. A issue 98 alterou ainda `button` (o desabilitado de contorno guarda o contorno de campo) e `skeleton` (o bloco de espera em `--wait`, que muda de cor com o tema).
 
 **O que ficou sem prova:** a mescla de uma atualização real da CLI sobre um arquivo alterado (nenhuma foi feita ainda); mediria: a primeira atualização de um componente da lista.
 

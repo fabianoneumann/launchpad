@@ -34,6 +34,12 @@
 
 /* ---------- the sheet ---------- */
 
+/* in the dark theme a thin line on the edge, the one of the user sheet (issue #98); in the
+   light one, the tone alone */
+.dark .entry-sheet {
+  box-shadow: inset 0 0 0 1px var(--u-sheet-edge);
+}
+
 .entry-sheet {
   /* centred: 16 px of the stage on each side when the window is narrower than 472 px */
   width: min(440px, calc(var(--entry-window, 100%) - 32px));

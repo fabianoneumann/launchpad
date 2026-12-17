@@ -34,21 +34,23 @@
 /* ---------- the list ---------- */
 
 /*
- * Fixed columns, so a long name or e-mail wraps instead of widening the table. The six
- * narrow columns add up to 472 px; the name takes 22% and the e-mail the rest. The
- * minimum width keeps 199 px for the name and 233 px for the e-mail, room for an
- * ordinary address on one line; under it the table scrolls sideways in its container.
- * The skin of the table (row height, rule, hover, header, the colour and the letter) is
- * the one of the base component, `components/ui/table.tsx`: nothing of it is repeated here.
+ * Fixed columns, so a long name or e-mail wraps instead of widening the table. The widths
+ * are in rem, so they follow the letter of the browser (issue #98, and item 7 of issue
+ * 95). The six narrow columns add up to 29.5 rem (472 px at the letter of 16 px); the name
+ * takes 22% and the e-mail the rest, and both narrow with the window: the table fits the
+ * content area from 1024 px up (776 px there, at the minimum of 48.5 rem), and an address
+ * that does not fit wraps. The skin of the table (row height, rule, hover, header, the
+ * colour and the letter) is the one of the base component, `components/ui/table.tsx`:
+ * nothing of it is repeated here.
  */
 .users-stage [data-slot='table'] {
   table-layout: fixed;
-  min-width: 904px;
+  min-width: 48.5rem;
 }
 
 .users-stage .users-col-eye,
 .users-stage .users-col-actions {
-  width: 40px;
+  width: 2.5rem;
 }
 
 .users-stage .users-col-name {
@@ -65,19 +67,19 @@
 }
 
 .users-stage .users-col-role {
-  width: 96px;
+  width: 6rem;
 }
 
 .users-stage .users-col-validated {
-  width: 88px;
+  width: 5.5rem;
 }
 
 .users-stage .users-col-status {
-  width: 96px;
+  width: 6rem;
 }
 
 .users-stage .users-col-created {
-  width: 112px;
+  width: 7rem;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
@@ -98,27 +100,33 @@
   stroke-width: 1.5;
 }
 
-.users-stage .users-icon-target[data-danger] {
+/* the trash can is in the colour of the text, in danger only under the pointer or with
+   the focus of the keyboard (issue #98) */
+.users-stage .users-icon-target[data-danger]:hover:not(:disabled),
+.users-stage .users-icon-target[data-danger]:focus-visible {
   color: var(--u-danger);
 }
 
+/* disabled (the trash can of one's own row): the muted letter, and a 1 px outline in the
+   muted colour, which reads against the planes of the list (issue #98) */
 .users-stage .users-icon-target:disabled {
   color: var(--u-muted);
+  box-shadow: inset 0 0 0 1px var(--u-muted);
   cursor: not-allowed;
 }
 
 /*
  * Under a covered sheet the eye, the name, the e-mail and the role stand in the strip the
- * sheet leaves at 1440 px (552 px): 40 + 196 + 236 px, then the role. The slack goes to
- * "Status", a column the sheet covers; what passes the content area is under the sheet,
- * so the container does not scroll there.
+ * sheet leaves at 1440 px (552 px): 2.5 + 12.25 + 14.75 rem (40 + 196 + 236 px), then the
+ * role. The slack goes to "Status", a column the sheet covers; what passes the content
+ * area is under the sheet, so the container does not scroll there.
  */
 .users-stage[data-layout='covered'] .users-col-name {
-  width: 196px;
+  width: 12.25rem;
 }
 
 .users-stage[data-layout='covered'] .users-col-email {
-  width: 236px;
+  width: 14.75rem;
 }
 
 .users-stage[data-layout='covered'] .users-col-status {
@@ -397,14 +405,9 @@
 /* ---------- focus ---------- */
 
 .users-stage .users-icon-target:focus-visible,
-.users-stage .users-page-title:focus-visible,
 .user-sheet-crumbs a:focus-visible {
   outline: 2px solid var(--u-open);
   outline-offset: 2px;
-}
-
-.users-stage .users-page-title:focus:not(:focus-visible) {
-  outline: none;
 }
 
 /* The title of the sheet takes the focus when the sheet opens, and shows no ring: it is

@@ -79,11 +79,12 @@ function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
 function FormLabel({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
   const { error, formItemId } = useFormField()
 
+  // The label keeps its colour in an error: the outline and the message say it.
   return (
     <Label
       data-slot="form-label"
       data-error={!!error}
-      className={cn(error && 'text-destructive', className)}
+      className={className}
       htmlFor={formItemId}
       {...props}
     />

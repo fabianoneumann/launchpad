@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PRODUCT_NAME } from '@/lib/product'
 
 /** The state a description says, repeated by the icon at its left. */
 export type EntryState = 'confirmed' | 'invalid'
@@ -10,7 +11,7 @@ interface EntrySheetProps {
   title: string
   /** The line under the title; it changes with the state of the screen. */
   description: string
-  /** The name of the product, the line under it and the rule. 403 and 404 go without. */
+  /** The name of the product, the line under it and the rule: every entry screen, 403 and 404 too. */
   brand?: boolean
   state?: EntryState
   children: ReactNode
@@ -39,7 +40,7 @@ export function EntrySheet({
       <div className="entry-sheet">
         {brand && (
           <div className="entry-brand">
-            <p className="entry-brand-name">launchpad</p>
+            <p className="entry-brand-name">{PRODUCT_NAME}</p>
             <p className="entry-brand-line">Painel de administração</p>
           </div>
         )}

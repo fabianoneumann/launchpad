@@ -249,17 +249,19 @@ test.describe('Dashboard: a leitura que espera, falha ou é negada', () => {
     await expect(table.getByRole('row').filter({ hasText: 'api-admin@test.com' })).toHaveCount(1)
   })
 
-  test('MEMBER: a frase de quem não tem permissão nas duas regiões, sem botão, e o gráfico de pé', async ({
+  // issue #98, decision 15: the same sentence does not show twice
+  test('MEMBER: a frase de quem não tem permissão uma vez só, sem botão, sem os recentes e sem o gráfico', async ({
     page,
   }) => {
     await loginAs(page, 'member@test.com', '123456')
 
     await expect(summary(page).getByRole('status')).toHaveText(FORBIDDEN)
-    await expect(recent(page).getByRole('table').getByText(FORBIDDEN)).toBeVisible()
+    await expect(page.getByText(FORBIDDEN)).toHaveCount(1)
+    await expect(recent(page)).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0)
     await expect(summary(page).getByText('—')).toHaveCount(0)
-    await expect(recent(page).getByText(EMPTY)).toHaveCount(0)
-    await expect(chart(page).getByRole('listitem')).toHaveCount(6)
+    await expect(page.getByText(EMPTY)).toHaveCount(0)
+    await expect(chart(page)).toHaveCount(0)
   })
 })
 
@@ -285,21 +287,25 @@ test.describe('Perfil: a ficha, a espera e o erro de leitura', () => {
     for (const field of [name, current]) expect(field!.height).toBe(40)
   })
 
-  test('com a resposta atrasada, a ficha espera sem campo nem botão; depois o formulário vem', async ({
+  // issue #98, decision 16: only "Informações pessoais" waits; the change of password stands
+  test('com a resposta atrasada, só "Informações pessoais" espera; a troca de senha fica usável; depois o formulário vem', async ({
     page,
   }) => {
     await loginAsAdmin(page)
     const release = await holdReading(page, 'profile')
     await page.goto('/profile')
 
-    await expect(sheet(page)).toHaveAttribute('aria-busy', 'true')
-    await expect(sheet(page).locator('input')).toHaveCount(0)
-    await expect(sheet(page).getByRole('button')).toHaveCount(0)
+    const busy = sheet(page).locator('[aria-busy="true"]')
+    await expect(busy).toHaveCount(1)
+    await expect(busy.getByRole('heading', { level: 2 })).toHaveText('Informações pessoais')
+    await expect(busy.locator('input')).toHaveCount(0)
+    await expect(page.getByLabel('Senha atual')).toBeEditable()
+    await expect(page.getByRole('button', { name: 'Alterar senha' })).toBeEnabled()
     await expect(sheet(page).getByRole('heading', { level: 2 })).toHaveCount(2)
 
     release()
     await expect(page.getByLabel('Nome')).toHaveValue('Admin E2E')
-    await expect(sheet(page)).not.toHaveAttribute('aria-busy', 'true')
+    await expect(sheet(page).locator('[aria-busy="true"]')).toHaveCount(0)
   })
 
   test('o 500 da leitura: a frase com "Tentar de novo", que traz o formulário', async ({
@@ -310,7 +316,9 @@ test.describe('Perfil: a ficha, a espera e o erro de leitura', () => {
     await page.goto('/profile')
 
     await expect(sheet(page).getByRole('alert')).toHaveText(READ_ERROR)
-    await expect(sheet(page).locator('input')).toHaveCount(0)
+    await expect(page.getByLabel('Nome')).toHaveCount(0)
+    // issue #98, decision 16: the change of password stands
+    await expect(page.getByLabel('Senha atual')).toBeEditable()
     await expect(sheet(page).getByRole('heading', { level: 2 })).toHaveCount(2)
     const address = page.url()
 

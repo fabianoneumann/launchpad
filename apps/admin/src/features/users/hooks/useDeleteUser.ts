@@ -15,8 +15,5 @@ export function useDeleteUser() {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       toast.success('Usuário excluído com sucesso')
     },
-    onError: () => {
-      toast.error('Erro ao excluir usuário')
-    },
   })
 }

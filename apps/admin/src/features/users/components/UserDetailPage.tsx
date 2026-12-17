@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type BaseSyntheticEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -24,11 +31,16 @@ import { useSheetLayout, type SheetLayout } from '../lib/sheet-layout'
 import { SheetSurface, type SheetEdge } from '@/components/layout/SheetSurface'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Pair, Pairs } from '@/components/shared/Pairs'
+import { RefreshNotice } from '@/components/shared/RefreshNotice'
 import { RegionNotice } from '@/components/shared/RegionNotice'
+import { SubmitError } from '@/components/shared/SubmitError'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { WaitBlock } from '@/components/shared/WaitBlock'
+import { useHeldWait } from '@/lib/wait-timing'
+import { useFocusKeptOverSubmit } from '@/lib/submit-focus'
+import { useReturnFocus } from '@/lib/return-focus'
 import { Input } from '@/components/ui/input'
 import {
   Form,
@@ -139,7 +151,7 @@ function sheetStateOf(hasRecord: boolean, waiting: boolean, error: unknown): She
 function WaitBar({ as: Tag = 'div', className }: { as?: 'div' | 'span'; className?: string }) {
   return (
     <Tag aria-hidden="true" className={cn('user-sheet-wait', className)}>
-      <Skeleton className="h-3 w-[60%]" />
+      <WaitBlock className="h-3 w-[60%]" />
     </Tag>
   )
 }
@@ -151,6 +163,11 @@ export function UserDetailPage() {
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedRole, setSelectedRole] = useState<User['role'] | ''>('')
+  // The sentences of a submission that failed, next to its button (issue #98): the edit,
+  // "Alterar Perfil" and the delete.
+  const [editError, setEditError] = useState<string | null>(null)
+  const [roleError, setRoleError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const retryRef = useRef<HTMLButtonElement>(null)
   // The reading "Tentar de novo" asked for: while it does not answer, the region waits.
@@ -171,8 +188,9 @@ export function UserDetailPage() {
   const failure = error ?? lastError
   // The first reading (held with no network too) and the one "Tentar de novo" asked for
   // wait; a reading made again with a sentence on screen does not.
+  // The wait shows only when the answer is late, and then stays the minimum time.
   const retrying = retryAsked && fetchStatus !== 'idle'
-  const waiting = retrying || (isPending && !failure)
+  const waiting = useHeldWait(retrying || (isPending && !failure))
   const state = sheetStateOf(!!user, waiting, failure)
   const currentUser = useAuthStore((s) => s.user)
   const isSelf = currentUser?.id === user?.id
@@ -238,21 +256,74 @@ export function UserDetailPage() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [id, isEditing, backTo])
 
-  const onSubmit = form.handleSubmit((data) => {
-    updateUser.mutate(data, {
-      onSuccess: () => setIsEditing(false),
-      onError: (error) => {
-        if (isAxiosError(error) && error.response?.status === 409) {
-          form.setError('email', { message: 'Este email já está em uso' })
-        }
+  // The focus of the keyboard is not lost (issue #98): "Editar" takes it to the first field,
+  // and "Cancelar" and the save that works give it back to "Editar". The button that had it
+  // leaves the tree, so the focus is owed until the other side is drawn; it is given only
+  // if nobody took it meanwhile.
+  const editRef = useRef<HTMLButtonElement>(null)
+  const editFocusOwed = useRef<'field' | 'edit' | null>(null)
+  const { setFocus } = form
+  useEffect(() => {
+    const owed = editFocusOwed.current
+    if (!owed) return
+    editFocusOwed.current = null
+    const active = document.activeElement
+    if (active && active !== document.body) return
+    if (owed === 'field' && isEditing) setFocus('name')
+    if (owed === 'edit' && !isEditing) editRef.current?.focus()
+  }, [isEditing, setFocus])
+
+  function openEdit() {
+    setEditError(null)
+    editFocusOwed.current = 'field'
+    setIsEditing(true)
+  }
+
+  // The submit button is disabled while the edit is sent, and the browser drops the focus
+  // on the page: when the sending fails, the focus goes back to it.
+  const keepFocus = useFocusKeptOverSubmit(updateUser.isPending)
+
+  // a handler, and not the result of `handleSubmit` built during the render: the success
+  // writes the focus owed (a ref)
+  const onSubmit = (event?: BaseSyntheticEvent) =>
+    form.handleSubmit(
+      (data) => {
+        // sending again takes the sentence of the last failure away, before the answer
+        setEditError(null)
+        updateUser.mutate(data, {
+          onSuccess: () => {
+            editFocusOwed.current = 'edit'
+            setIsEditing(false)
+          },
+          onError: (error) => {
+            // the 409 is of the e-mail field, and is said only under it
+            if (isAxiosError(error) && error.response?.status === 409) {
+              form.setError('email', { message: 'Este email já está em uso' })
+            } else {
+              setEditError(REGION_TEXTS.updateUserError)
+            }
+          },
+        })
       },
-    })
-  })
+      // a submission the validation stops is a new one too: the fields say what is wrong
+      () => setEditError(null),
+    )(event)
+
+  function closeEdit() {
+    setEditError(null)
+    editFocusOwed.current = 'edit'
+    setIsEditing(false)
+  }
+
+  // "Alterar Perfil" opens its dialog by state, with no trigger of the dialog: on closing,
+  // whatever the way (confirm, cancel, Esc), the focus goes back to it (issue #98).
+  const roleReturnFocus = useReturnFocus()
 
   function retry() {
-    retryHadFocus.current = document.activeElement === retryRef.current
     // The button leaves the tree while the region waits: the focus goes to the title of
-    // the sheet, so it does not fall on the body.
+    // the sheet, so it does not fall on the body. With the record on screen the region does
+    // not wait, and the button of the line keeps the focus.
+    retryHadFocus.current = !user && document.activeElement === retryRef.current
     if (retryHadFocus.current) titleRef.current?.focus()
     setRetryAsked(true)
     void refetch().finally(() => setRetryAsked(false))
@@ -260,7 +331,10 @@ export function UserDetailPage() {
 
   // The retry failed again: the button is back, and takes the focus it had, unless the
   // focus has gone elsewhere meanwhile. When the retry works, the focus stays on the title.
-  const showRetry = state === 'readError'
+  // The record stays when a reading made again fails (issue #98), and a line says so under
+  // the head; not while the record is being deleted, when the sheet is on its way out.
+  const refreshFailed = state === 'record' && !!error && !deleting
+  const showRetry = state === 'readError' || refreshFailed
   useEffect(() => {
     if (waiting || !retryHadFocus.current) return
     retryHadFocus.current = false
@@ -331,6 +405,18 @@ export function UserDetailPage() {
         </Button>
       </div>
 
+      {refreshFailed && (
+        <RefreshNotice
+          className="user-sheet-state"
+          retryProps={{
+            ref: retryRef,
+            onClick: retry,
+            onFocus: () => (retryFocused.current = true),
+            onBlur: () => (retryFocused.current = false),
+          }}
+        />
+      )}
+
       {(state === 'forbidden' || state === 'unavailable') && (
         <div className="user-sheet-state">
           <RegionNotice
@@ -362,11 +448,12 @@ export function UserDetailPage() {
             {!isEditing && user && !user.deleted_at && (
               <div className="user-sheet-actions">
                 <Button
+                  ref={editRef}
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={deleting}
-                  onClick={() => setIsEditing(true)}
+                  onClick={openEdit}
                 >
                   Editar
                 </Button>
@@ -380,6 +467,7 @@ export function UserDetailPage() {
                         disabled={isSelf || deleting}
                         onClick={() => {
                           setSelectedRole(user.role)
+                          setRoleError(null)
                           setRoleDialogOpen(true)
                         }}
                       >
@@ -401,7 +489,10 @@ export function UserDetailPage() {
                         variant="outline-danger"
                         size="sm"
                         disabled={isSelf || deleting}
-                        onClick={() => setDeleteDialogOpen(true)}
+                        onClick={() => {
+                          setDeleteError(null)
+                          setDeleteDialogOpen(true)
+                        }}
                       >
                         Excluir
                       </Button>
@@ -438,7 +529,12 @@ export function UserDetailPage() {
             </div>
           ) : isEditing ? (
             <Form {...form}>
-              <form onSubmit={onSubmit} className="space-y-4" noValidate>
+              <form
+                onSubmit={onSubmit}
+                onSubmitCapture={keepFocus.onSubmitCapture}
+                className="space-y-4"
+                noValidate
+              >
                 <FormField
                   control={form.control}
                   name="name"
@@ -465,6 +561,7 @@ export function UserDetailPage() {
                     </FormItem>
                   )}
                 />
+                {editError && <SubmitError>{editError}</SubmitError>}
                 <div className="flex gap-2">
                   <Button type="submit" disabled={updateUser.isPending}>
                     {updateUser.isPending && (
@@ -472,7 +569,7 @@ export function UserDetailPage() {
                     )}
                     Salvar
                   </Button>
-                  <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>
+                  <Button type="button" variant="outline" onClick={closeEdit}>
                     Cancelar
                   </Button>
                 </div>
@@ -519,8 +616,20 @@ export function UserDetailPage() {
         </>
       )}
 
-      <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
-        <DialogContent>
+      <Dialog
+        open={roleDialogOpen}
+        onOpenChange={(open) => {
+          // with the change running the dialog stays: its answer is said in it (issue #98)
+          // the sentence stays while the dialog fades out: "Alterar Perfil" clears it on opening
+          if (!open && changeRole.isPending) return
+          setRoleDialogOpen(open)
+        }}
+      >
+        <DialogContent
+          closeDisabled={changeRole.isPending}
+          onOpenAutoFocus={roleReturnFocus.onOpenAutoFocus}
+          onCloseAutoFocus={roleReturnFocus.onCloseAutoFocus}
+        >
           <DialogHeader>
             <DialogTitle>Alterar Perfil</DialogTitle>
             <DialogDescription>
@@ -537,16 +646,23 @@ export function UserDetailPage() {
               <SelectItem value="USER">User</SelectItem>
             </SelectContent>
           </Select>
+          {roleError && <SubmitError>{roleError}</SubmitError>}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRoleDialogOpen(false)}>
+            <Button
+              variant="outline"
+              disabled={changeRole.isPending}
+              onClick={() => setRoleDialogOpen(false)}
+            >
               Cancelar
             </Button>
             <Button
               disabled={!selectedRole || changeRole.isPending}
               onClick={() => {
                 if (selectedRole) {
+                  setRoleError(null)
                   changeRole.mutate(selectedRole as User['role'], {
                     onSuccess: () => setRoleDialogOpen(false),
+                    onError: () => setRoleError(REGION_TEXTS.changeRoleError),
                   })
                 }
               }}
@@ -562,21 +678,26 @@ export function UserDetailPage() {
 
       <ConfirmDialog
         open={deleteDialogOpen}
+        // the sentence stays while the dialog fades out: "Excluir" clears it on opening
         onOpenChange={setDeleteDialogOpen}
         title="Excluir usuário"
         description={`Tem certeza que deseja excluir ${user?.name ?? 'este usuário'}?`}
         confirmLabel="Excluir"
         variant="destructive"
         isPending={deleteUser.isPending}
-        onConfirm={() =>
+        error={deleteError}
+        onConfirm={() => {
+          setDeleteError(null)
           deleteUser.mutate(id, {
             onSuccess: () => {
+              setDeleteDialogOpen(false)
               setReturnFocus({ kind: 'title' })
               // Nothing to ask about an edit left open on a person who no longer exists.
               router.navigate({ to: '/users', search: backTo, ignoreBlocker: true })
             },
+            onError: () => setDeleteError(REGION_TEXTS.deleteUserError),
           })
-        }
+        }}
       />
 
       <ConfirmDialog

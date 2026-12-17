@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { configure, render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse, delay } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -18,6 +18,11 @@ import { router } from '@/app/router'
 import { Route } from '@/app/routes/_layout/users/'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 const { UsersPage } = await import('./UsersPage')
+
+// A wait that shows is held its minimum time (`lib/wait-timing.ts`): an answer that comes
+// just after the delay puts the rows on screen only after 900 ms, too close to the 1 s of
+// `waitFor` on a busy machine (issue #98). The other tests of the list wait up to 5 s too.
+configure({ asyncUtilTimeout: 5000 })
 
 const API_BASE = 'http://localhost:3333'
 

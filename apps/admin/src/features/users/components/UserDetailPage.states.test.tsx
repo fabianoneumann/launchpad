@@ -277,6 +277,34 @@ describe('a ficha decide o estado da região', () => {
     },
   )
 
+  // issue #98, decision 6
+  it('com o registro na tela, a releitura que falha deixa a ficha, e uma linha avisa sob o cabeçalho', async () => {
+    const reading = sheetAnswers(OK, 500, OK)
+    const user = userEvent.setup()
+    const { queryClient } = renderPage()
+    await screen.findByText('alice@test.com')
+
+    await queryClient.invalidateQueries({ queryKey: ['users'] }).catch(() => {})
+    await waitFor(() => expect(reading.calls).toBe(2))
+
+    const line = await within(sheet()).findByRole('alert')
+    expect(line).toHaveTextContent('Não foi possível atualizar os dados.')
+    const back = within(sheet()).getByRole('link', { name: 'Voltar' })
+    const informations = within(sheet()).getByText('Informações')
+    expect(back.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(
+      line.compareDocumentPosition(informations) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.getByText('alice@test.com')).toBeInTheDocument()
+
+    // "Tentar de novo" reads again with the record on screen, and the line goes
+    await user.click(within(sheet()).getByRole('button', { name: 'Tentar de novo' }))
+    expect(sheet()).not.toHaveAttribute('aria-busy')
+    await waitFor(() => expect(within(sheet()).queryByRole('alert')).toBeNull())
+    expect(reading.calls).toBe(3)
+    expect(screen.getByText('alice@test.com')).toBeInTheDocument()
+  })
+
   it('com a frase do 404 na tela, uma releitura de fundo não a troca pela espera', async () => {
     const reading = sheetAnswers(404, hold(404))
     const { queryClient } = renderPage()

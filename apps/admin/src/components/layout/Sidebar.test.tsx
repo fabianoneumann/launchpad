@@ -86,6 +86,13 @@ describe('Sidebar — a pele do menu', () => {
     )
   })
 
+  it('o alto do menu diz "launchpad", o nome das telas de entrada, e não "Admin Panel"', () => {
+    const { container } = render(<Sidebar {...defaultProps} />)
+
+    expect(container.querySelector('.app-menu-brand')).toHaveTextContent(/^launchpad$/)
+    expect(screen.queryByText('Admin Panel')).toBeNull()
+  })
+
   it('"Em breve" é texto: sem papel, sem selo e fora do Tab', () => {
     render(<Sidebar {...defaultProps} />)
 

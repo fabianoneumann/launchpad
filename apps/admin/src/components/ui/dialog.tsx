@@ -43,9 +43,12 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeDisabled = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** The "X" stays, switched off, while the dialog cannot be left (issue #98). */
+  closeDisabled?: boolean
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -53,7 +56,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[min(440px,calc(100%-2rem))] translate-x-[-50%] translate-y-[-50%] gap-6 rounded-surface border border-input bg-popover p-6 text-popover-foreground focus-visible:outline-none! data-[state=open]:animate-u-in data-[state=closed]:animate-u-out',
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[min(440px,calc(100%-2rem))] translate-x-[-50%] translate-y-[-50%] gap-6 rounded-surface border border-dialog-edge bg-popover p-6 text-popover-foreground focus-visible:outline-none! data-[state=open]:animate-u-in data-[state=closed]:animate-u-out',
           className,
         )}
         {...props}
@@ -62,6 +65,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
+            disabled={closeDisabled}
             className="absolute top-3 right-3 rounded-mark p-1 text-muted-foreground disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon strokeWidth={1.5} />

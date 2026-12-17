@@ -1,6 +1,9 @@
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 const LINE = 'var(--u-muted)'
+// the bars and the band under the pointer: variables of the theme (`index.css`)
+const BAR_LINE = 'var(--bar-line)'
+const CURSOR_LINE = 'var(--bar-cursor-line)'
 const CRISP = 'crispEdges'
 
 interface OutlineBarChartProps {
@@ -13,8 +16,10 @@ interface OutlineBarChartProps {
 }
 
 /**
- * The chart of the panel: bars in outline only, 1 px in the muted text, square corners,
- * the two axes, no grid, no legend and no motion. Every colour is a token.
+ * The chart of the panel: bars in outline only, 1 px (near the colour of the text in the
+ * light theme, the muted one in the dark), square corners, the two axes in the muted
+ * text, no grid, no legend and no motion. Under the pointer, the band of the column, with
+ * a line in the dark theme. Every colour is a token.
  *
  * The drawing is for the eye and for the pointer: it is out of the accessibility tree and
  * out of the Tab (the accessibility layer of the library is off). Who reads with a screen
@@ -55,7 +60,13 @@ export function OutlineBarChart({
             />
             <Tooltip
               isAnimationActive={false}
-              cursor={{ fill: 'var(--u-hover)', stroke: 'none' }}
+              cursor={{
+                fill: 'var(--u-hover)',
+                stroke: CURSOR_LINE,
+                strokeWidth: 1,
+                // the sides on whole pixels too, as the bars (review of issue #98)
+                shapeRendering: CRISP,
+              }}
               contentStyle={{
                 padding: '6px 12px',
                 border: '1px solid var(--u-field)',
@@ -71,7 +82,7 @@ export function OutlineBarChart({
             <Bar
               dataKey={valueKey}
               fill="none"
-              stroke={LINE}
+              stroke={BAR_LINE}
               strokeWidth={1}
               shapeRendering={CRISP}
               isAnimationActive={false}

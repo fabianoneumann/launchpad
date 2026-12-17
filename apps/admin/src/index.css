@@ -11,6 +11,7 @@
 @import './styles/shell.css';
 @import './styles/sheet.css';
 @import './styles/entry.css';
+@import './styles/wait.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -22,7 +23,7 @@
   --text-sm--line-height: 1.375rem;
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.25rem;
-  /* the title of a dialog and "Admin Panel": 20/26 */
+  /* the title of a dialog and the name at the top of the menu: 20/26 */
   --text-section: 1.25rem;
   --text-section--line-height: 1.625rem;
   /* tokens with no theme variable of their own, as classes for the base components */
@@ -30,6 +31,8 @@
   --color-veil: var(--u-veil);
   --color-warning: var(--u-warning);
   --color-row-open: var(--u-row-open);
+  --color-wait: var(--wait);
+  --color-dialog-edge: var(--dialog-edge);
   --radius-surface: var(--u-radius-surface);
   --radius-control: var(--u-radius-control);
   --radius-mark: var(--u-radius-mark);
@@ -113,12 +116,31 @@
   --sidebar-border: var(--u-rule);
   --sidebar-ring: var(--u-open);
 
+  /* The block of a wait: in the light theme the field outline, which reads against the
+     three planes (issue #98); in the dark one, the rule, as before. */
+  --wait: var(--u-field);
+
+  /* The chart (issue #98): the outline of the bars near the colour of the text in the
+     light theme, as in the approved image, and the muted one in the dark; the band under
+     the pointer gets a line that reads against the sheet in the dark theme only. */
+  --bar-line: var(--u-text);
+  --bar-cursor-line: transparent;
+
+  /* The 1 px line of the edge of a dialog (review of issue #98): over the veiled sheet of
+     the light theme the field outline measured 1.08; the colour of the text measures 3 or
+     more. The dark theme keeps the field outline, as it was. */
+  --dialog-edge: var(--u-text);
+
   /* No screen uses these two today: they are of the shell, and stay as they were. */
   --sidebar-primary: oklch(0.452 0.245 264);
   --sidebar-primary-foreground: oklch(1 0 0);
 }
 
 .dark {
+  --wait: var(--u-rule);
+  --bar-line: var(--u-muted);
+  --bar-cursor-line: var(--u-field);
+  --dialog-edge: var(--u-field);
   --sidebar-primary: oklch(0.537 0.245 264);
   --sidebar-primary-foreground: oklch(1 0 0);
 }

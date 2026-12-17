@@ -94,7 +94,7 @@
   width: 16px;
   height: 16px;
   flex: none;
-  /* stays on the first line when "Em breve" goes under the name */
+  /* stays on the first line: "Em breve" goes under the name */
   align-self: flex-start;
   margin-top: 3px;
 }
@@ -117,9 +117,7 @@
 .menu-item-text {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
+  flex-direction: column;
 }
 
 .menu-item-soon {
@@ -141,6 +139,13 @@
   font-size: var(--u-title-size);
   font-weight: var(--u-title-weight);
   line-height: var(--u-title-lh);
+}
+
+/* The title takes the focus when a region reads again ("Tentar de novo") or a control it
+   was on leaves, and shows no ring, as the title of the user sheet: it is where reading
+   starts, not a control (issue #98). */
+.page-title:focus {
+  outline: none;
 }
 
 /* ---------- opening the session ---------- */

@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ConfirmDialog } from './ConfirmDialog'
 
@@ -64,14 +64,33 @@ describe('ConfirmDialog', () => {
   })
 
   // The dialog is opened by state, with no trigger of its own: it remembers who opened it.
-  function Opened({ onConfirm = () => {} }: { onConfirm?: () => void }) {
+  // It never closes by itself on a confirmation: the screen closes it when the action is
+  // done (issue #98), as `confirmCloses` does here.
+  function Opened({
+    confirmCloses = true,
+    error = null,
+    isPending = false,
+  }: {
+    confirmCloses?: boolean
+    error?: string | null
+    isPending?: boolean
+  }) {
     const [open, setOpen] = useState(false)
     return (
       <>
         <button type="button" onClick={() => setOpen(true)}>
           Abrir
         </button>
-        <ConfirmDialog {...defaultProps} open={open} onOpenChange={setOpen} onConfirm={onConfirm} />
+        <ConfirmDialog
+          {...defaultProps}
+          open={open}
+          onOpenChange={setOpen}
+          onConfirm={() => {
+            if (confirmCloses) setOpen(false)
+          }}
+          error={error}
+          isPending={isPending}
+        />
       </>
     )
   }
@@ -104,35 +123,36 @@ describe('ConfirmDialog', () => {
     expect(opener).not.toHaveFocus()
   })
 
-  it('a confirmação que falha deixa o diálogo aberto: o "Cancelar" de depois devolve o foco', async () => {
-    // the screen keeps the dialog open when what was confirmed fails
-    function FailsOnce() {
-      const [open, setOpen] = useState(false)
-      const failed = useRef(false)
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Abrir
-          </button>
-          <ConfirmDialog
-            {...defaultProps}
-            open={open}
-            onOpenChange={(next) => {
-              if (!next && failed.current) {
-                failed.current = false
-                return
-              }
-              setOpen(next)
-            }}
-            onConfirm={() => {
-              failed.current = true
-            }}
-          />
-        </>
-      )
-    }
+  it('confirmar não fecha o diálogo sozinho: quem fecha é a tela', async () => {
     const user = userEvent.setup()
-    render(<FailsOnce />)
+    render(<Opened confirmCloses={false} />)
+
+    await user.click(screen.getByRole('button', { name: 'Abrir' }))
+    await user.click(await screen.findByRole('button', { name: /confirmar/i }))
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+  })
+
+  it('a frase de uma confirmação que falhou fica dentro do diálogo, entre a descrição e os botões', async () => {
+    const user = userEvent.setup()
+    render(<Opened confirmCloses={false} error="Erro ao excluir usuário" />)
+
+    await user.click(screen.getByRole('button', { name: 'Abrir' }))
+    const dialog = await screen.findByRole('alertdialog')
+    const sentence = within(dialog).getByRole('alert')
+    expect(sentence).toHaveTextContent('Erro ao excluir usuário')
+    const description = within(dialog).getByText('Tem certeza que deseja continuar?')
+    const confirm = within(dialog).getByRole('button', { name: /confirmar/i })
+    expect(
+      description.compareDocumentPosition(sentence) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(
+      sentence.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('a confirmação que falha deixa o diálogo aberto: o "Cancelar" de depois devolve o foco', async () => {
+    const user = userEvent.setup()
+    render(<Opened confirmCloses={false} />)
     const opener = screen.getByRole('button', { name: 'Abrir' })
 
     await user.click(opener)
@@ -142,5 +162,17 @@ describe('ConfirmDialog', () => {
     await user.click(screen.getByRole('button', { name: /cancelar/i }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(opener).toHaveFocus()
+  })
+
+  // Review of issue #98 (C1): with the action running, the dialog cannot be left, or the
+  // failure would be said to a dialog already closed.
+  it('com a ação em curso, o Esc e o "Cancelar" não fecham o diálogo', async () => {
+    const user = userEvent.setup()
+    render(<Opened isPending />)
+    await user.click(screen.getByRole('button', { name: 'Abrir' }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
 })

@@ -25,6 +25,9 @@ import { DataTable } from '@/components/shared/DataTable/DataTable'
 import { RoleBadge } from '@/components/shared/RoleBadge'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { ValidatedWord } from '@/components/shared/ValidatedWord'
+import { useHeldWait } from '@/lib/wait-timing'
+import { RefreshNotice } from '@/components/shared/RefreshNotice'
+import { RegionRetry } from '@/components/shared/RegionRetry'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import type { RegionMessage } from '@/components/shared/RegionMessageRow'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
@@ -85,6 +88,8 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   // The name outlives the target, so the sentence does not change while the dialog closes.
   const [deleteName, setDeleteName] = useState('')
+  // The sentence of a delete that failed, said inside the confirmation (issue #98).
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const currentUser = useAuthStore((s) => s.user)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -154,23 +159,33 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     onStateChange,
   ])
 
-  // What the region shows, in this order: waiting; no permission; reading error (even
-  // with older rows kept); out of range; empty; content.
+  // What the region shows, in this order: waiting; no permission; reading error; out of
+  // range; empty; content. Rows on screen stay when a reading made again fails, and a line
+  // says so (issue #98).
   // A reading held with no network is neither fetching nor answered: it still waits, and
   // never reads as an empty list.
+  const hasRows = data !== undefined
   const retrying = retryOf === listKey && fetchStatus !== 'idle'
-  const waiting = isPending || retrying
-  const forbidden = isError && isAxiosError(error) && error.response?.status === 403
-  const readError = isError && !forbidden
+  // The wait shows only when the answer is late, and then stays the minimum time. With rows
+  // on screen "Tentar de novo" reads again under them, with no wait.
+  const waiting = useHeldWait(isPending || (retrying && !hasRows))
+  const firstFailed = isError && !hasRows
+  const forbidden = firstFailed && isAxiosError(error) && error.response?.status === 403
+  const readError = firstFailed && !forbidden
+  // With the sheet open only the sheet speaks: the list says nothing, under it, of its own
+  // failure (issue #98); closed, it says its own.
+  const refreshFailed = isError && hasRows && !waiting && !underSheet
+  const blank = underSheet && firstFailed && !waiting
   const emptyPage = !isError && !!data && data.users.length === 0 && data.total > 0
   // After a delete, the page that emptied is on its way to the last one that exists (the
   // effect above): until it gets there the region waits, and never says "out of range".
   const settlingDelete = emptyPage && peekDeletion() !== null
   const outOfRange = emptyPage && !settlingDelete
-  const showRetry = readError && !waiting
+  const showRetry = (readError && !waiting && !underSheet) || refreshFailed
 
   function retry() {
-    retryHadFocus.current = document.activeElement === retryRef.current
+    // with rows on screen the region does not wait: the button of the line keeps the focus
+    retryHadFocus.current = !hasRows && document.activeElement === retryRef.current
     // The button leaves the tree while the region waits: the focus goes to the title of
     // the list, so it does not fall on the body.
     if (retryHadFocus.current) titleRef.current?.focus()
@@ -186,31 +201,95 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     if (showRetry && document.activeElement === titleRef.current) retryRef.current?.focus()
   }, [waiting, showRetry])
 
+  // The button also leaves when the reading under it works (the line over the rows goes
+  // away) or brings another state: if the focus was on it, it goes to the title, not to
+  // the body, as in the regions of `useReadRegion` (review of issue #98).
+  const retryFocused = useRef(false)
+  useEffect(() => {
+    if (showRetry || !retryFocused.current) return
+    retryFocused.current = false
+    if (!document.activeElement || document.activeElement === document.body) {
+      titleRef.current?.focus()
+    }
+  }, [showRetry])
+  const retryProps = {
+    ref: retryRef,
+    onClick: retry,
+    onFocus: () => {
+      retryFocused.current = true
+    },
+    onBlur: () => {
+      retryFocused.current = false
+    },
+  }
+
+  // A page or a size asked from the footer whose reading fails: the footer leaves with the
+  // focus on the control used, and the focus goes to the title, not to the body (review of
+  // issue #98). The working answer is the footer's to take care of (`DataTable`).
+  const footerAsked = useRef(false)
+  useEffect(() => {
+    if (!footerAsked.current || waiting) return
+    if (!firstFailed && isFetching) return
+    footerAsked.current = false
+    if (!firstFailed) return
+    const active = document.activeElement
+    const free =
+      !active ||
+      active === document.body ||
+      (active instanceof HTMLButtonElement && active.disabled)
+    if (free) titleRef.current?.focus()
+  }, [waiting, firstFailed, isFetching])
+
   let message: RegionMessage | undefined
-  if (forbidden) {
+  if (blank) {
+    message = undefined
+  } else if (forbidden) {
     message = { text: REGION_TEXTS.forbidden }
   } else if (readError) {
     message = {
       text: REGION_TEXTS.readError,
-      // under a covered sheet the list is context: muted text, no control in the tree, and
-      // a failure that is not announced as an alert
-      role: access?.controlsHidden ? 'status' : 'alert',
-      tone: access?.controlsHidden ? 'muted' : 'danger',
-      action: (
-        <span {...controlsOut}>
-          <Button ref={retryRef} type="button" variant="outline" size="sm" onClick={retry}>
-            {REGION_TEXTS.retry}
-          </Button>
-        </span>
-      ),
+      role: 'alert',
+      tone: 'danger',
+      action: <RegionRetry {...retryProps} />,
     }
   } else if (outOfRange) {
     message = { text: REGION_TEXTS.outOfRange }
   }
   // The footer needs the total: it shows only over content and over a page out of range.
-  const footerTotal = waiting || settlingDelete || isError ? undefined : data?.total
+  // While another page of the same list is read it stays, with the last total of these
+  // filters, so the control of the footer that was used keeps the focus (issue #98).
+  const filtersKey = JSON.stringify([role, search, status])
+  const [lastTotal, setLastTotal] = useState<{ key: string; total: number } | null>(null)
+  if (data && !isError && (lastTotal?.key !== filtersKey || lastTotal.total !== data.total)) {
+    setLastTotal({ key: filtersKey, total: data.total })
+  }
+  const keptTotal = lastTotal?.key === filtersKey ? lastTotal.total : undefined
+  const footerTotal = settlingDelete || firstFailed ? undefined : waiting ? keptTotal : data?.total
+
+  // After a delete by the trash, the focus goes to the eye of the row that took the place
+  // of the person (the last row, when it was the last), or to the title when the list is
+  // left empty (issue #98): once the reading made after the delete has answered and the
+  // page has settled. It is given only if nobody took it meanwhile.
+  const focusAfterDelete = useRef<{ index: number; at: number } | null>(null)
+  useEffect(() => {
+    const owed = focusAfterDelete.current
+    // the confirmation is still on its way out: its button still has the focus
+    const dialogOpen = deleteTarget !== null
+    if (!owed || dialogOpen || waiting || settlingDelete || isFetching || dataUpdatedAt < owed.at)
+      return
+    focusAfterDelete.current = null
+    // free: on the page, or still in the confirmation that is closing
+    const active = document.activeElement
+    const free = !active || active === document.body || active.closest('[role="alertdialog"]')
+    if (!free) return
+    const eyes = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-user-eye]') ?? [])]
+    ;(eyes[Math.min(owed.index, eyes.length - 1)] ?? titleRef.current)?.focus()
+  }, [deleteTarget, waiting, settlingDelete, isFetching, dataUpdatedAt])
 
   function navigate(patch: Partial<UsersListState>) {
+    if (patch.page !== undefined || patch.perPage !== undefined) {
+      footerAsked.current = true
+    }
     if (patch.perPage !== undefined) {
       useUIPreferencesStore.getState().setUsersPerPage(patch.perPage)
     }
@@ -293,6 +372,8 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
                     onClick={() => {
                       setDeleteTarget({ id: user.id, name: user.name })
                       setDeleteName(user.name)
+                      // the confirmation of one person never says the failure of another
+                      setDeleteError(null)
                     }}
                   >
                     <Trash2 aria-hidden="true" />
@@ -313,8 +394,12 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   function confirmDelete() {
     if (!deleteTarget) return
     const { id } = deleteTarget
+    const index = data?.users.findIndex((user) => user.id === id) ?? -1
+    setDeleteError(null)
     deleteUser.mutate(id, {
       onSuccess: () => {
+        setDeleteTarget(null)
+        focusAfterDelete.current = { index: Math.max(0, index), at: Date.now() }
         // The person open in the sheet was deleted by the trash can of the list:
         // the same destination as deleting from the sheet.
         if (sheet?.openUserId === id) {
@@ -323,7 +408,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
           router.navigate({ to: '/users', search: returnDestination(), ignoreBlocker: true })
         }
       },
-      onSettled: () => setDeleteTarget(null),
+      onError: () => setDeleteError(REGION_TEXTS.deleteUserError),
     })
   }
 
@@ -385,10 +470,16 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
             </Select>
           </div>
 
+          {refreshFailed && (
+            // 16 px under the filters and over the table, by the gap of the column
+            <RefreshNotice retryProps={retryProps} />
+          )}
+
           <DataTable
             columns={columns}
             data={data?.users ?? []}
             isLoading={waiting || settlingDelete}
+            blank={blank}
             rowCount={footerTotal}
             message={message}
             pagination={{
@@ -415,12 +506,16 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
 
         <ConfirmDialog
           open={!!deleteTarget}
-          onOpenChange={(open) => !open && setDeleteTarget(null)}
+          onOpenChange={(open) => {
+            // the sentence stays while the dialog fades out: the trash clears it on opening
+            if (!open) setDeleteTarget(null)
+          }}
           title="Excluir usuário"
           description={`Tem certeza que deseja excluir ${deleteName}?`}
           confirmLabel="Excluir"
           variant="destructive"
           isPending={deleteUser.isPending}
+          error={deleteError}
           onConfirm={confirmDelete}
         />
 

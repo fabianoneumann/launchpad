@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -63,37 +63,69 @@ beforeEach(() => {
 })
 
 describe('ProfilePage: os estados da leitura', () => {
-  it('com a leitura pendente, a ficha espera: nenhum campo e nenhum dos dois botões', async () => {
+  // issue #98, decision 16: the change of password reads nothing, and stays usable
+  it('com a leitura pendente, só "Informações pessoais" espera; a troca de senha fica na tela', async () => {
     inTurn([never])
     const { container } = renderPage()
 
-    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
-    expect(container.querySelectorAll('input')).toHaveLength(0)
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    // the titles, the descriptions and the five labels stand, as text
+    const busy = container.querySelectorAll('[aria-busy="true"]')
+    expect(busy).toHaveLength(1)
+    expect(busy[0]).toHaveTextContent('Informações pessoais')
+    expect(busy[0]).not.toHaveTextContent('Alterar senha')
+    expect(busy[0].querySelectorAll('input')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Salvar alterações' })).not.toBeInTheDocument()
+    // the titles and the descriptions stand; the two labels of the first column as text
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Informações pessoais',
       'Alterar senha',
     ])
-    for (const text of ['Nome', 'Email', 'Senha atual', 'Nova senha', 'Confirmar nova senha']) {
-      expect(screen.getByText(text)).toBeInTheDocument()
+    expect(within(busy[0] as HTMLElement).getByText('Nome')).toBeInTheDocument()
+    expect(within(busy[0] as HTMLElement).getByText('Email')).toBeInTheDocument()
+    for (const label of ['Senha atual', 'Nova senha', 'Confirmar nova senha']) {
+      expect(screen.getByLabelText(label)).toBeEnabled()
     }
-    expect(container.querySelectorAll('label')).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Alterar senha' })).toBeEnabled()
   })
 
   it.each([
     ['500', failed],
     ['falha de rede', network],
-  ])('com %s, a frase do erro, "Tentar de novo" e nenhum campo', async (_name, answer) => {
-    inTurn([answer])
-    const { container } = renderPage()
+  ])(
+    'com %s, a frase do erro e "Tentar de novo" em "Informações pessoais"; a troca de senha fica',
+    async (_name, answer) => {
+      inTurn([answer])
+      const { container } = renderPage()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
-    expect(retryButton()).toBeInTheDocument()
-    expect(container.querySelectorAll('input')).toHaveLength(0)
-    expect(screen.getAllByRole('button')).toHaveLength(1)
-    expect(container.querySelector('[aria-busy="true"]')).toBeNull()
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2)
+      expect(await screen.findByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
+      expect(retryButton()).toBeInTheDocument()
+      expect(screen.queryByLabelText('Nome')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Salvar alterações' })).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Senha atual')).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Alterar senha' })).toBeEnabled()
+      expect(container.querySelector('[aria-busy="true"]')).toBeNull()
+      expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(2)
+    },
+  )
+
+  it('com o erro de leitura, a troca de senha envia', async () => {
+    inTurn([failed])
+    let sent: unknown
+    server.use(
+      http.patch(`${ME_URL}/password`, async ({ request }) => {
+        sent = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('alert')
+
+    await user.type(screen.getByLabelText('Senha atual'), '123456')
+    await user.type(screen.getByLabelText('Nova senha'), 'abcdef')
+    await user.type(screen.getByLabelText('Confirmar nova senha'), 'abcdef')
+    await user.click(screen.getByRole('button', { name: 'Alterar senha' }))
+
+    await waitFor(() => expect(sent).toEqual({ currentPassword: '123456', newPassword: 'abcdef' }))
   })
 
   it('com 403 (a leitura só pede sessão), a frase do erro com "Tentar de novo", e o foco volta ao botão', async () => {
@@ -118,7 +150,8 @@ describe('ProfilePage: os estados da leitura', () => {
     await waitFor(() => expect(retryButton()).toHaveFocus())
   })
 
-  it('com o dado na tela, uma releitura que falha deixa os dois formulários, com o que foi digitado', async () => {
+  // issue #98, decision 6
+  it('com o dado na tela, uma releitura que falha deixa os dois formulários, com o que foi digitado, e uma linha avisa', async () => {
     inTurn([ok, failed])
     const user = userEvent.setup()
     const { queryClient } = renderPage()
@@ -132,7 +165,8 @@ describe('ProfilePage: os estados da leitura', () => {
     await waitFor(() => expect(queryClient.getQueryState(['profile'])?.status).toBe('error'))
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(REGION_TEXTS.refreshError)
+    expect(retryButton()).toBeInTheDocument()
     expect(screen.getByLabelText('Nome')).toHaveValue('Outro Nome')
     expect(screen.getByLabelText('Senha atual')).toHaveValue('abc')
     expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeInTheDocument()

@@ -213,6 +213,11 @@ input[data-slot='form-control']:disabled,
   color: var(--u-text);
 }
 
+/* disabled: the muted text, never opacity */
+[data-slot='select-item'][data-disabled] {
+  color: var(--u-muted);
+}
+
 /* the ring goes inside, so the list does not cut it */
 [data-slot='select-item']:is(:focus-visible, [data-force~='focus']) {
   outline-offset: -2px;
@@ -397,4 +402,11 @@ input[data-slot='form-control']:disabled,
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ---------- the menu item under the pointer, shown without a pointer ---------- */
+
+/* The app's `shell.css` answers only to the real `:hover`: the hook of the page lives here. */
+:is(a, button).menu-item[data-force~='hover'] {
+  background: var(--u-hover);
 }

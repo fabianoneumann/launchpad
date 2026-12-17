@@ -39,6 +39,11 @@ export function ConfirmDialog({
   // After the confirmation the screen decides where the focus goes (the row may be gone,
   // the sheet may close): the focus goes back to who opened only when nothing was confirmed.
   const confirmed = useRef(false)
+  // What was confirmed may fail and leave the dialog open: leaving by "Cancelar" or by
+  // Esc after that is a cancel like any other, and returns the focus to who opened.
+  const cancelled = () => {
+    confirmed.current = false
+  }
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -47,6 +52,7 @@ export function ConfirmDialog({
           confirmed.current = false
           returnFocus.onOpenAutoFocus()
         }}
+        onEscapeKeyDown={cancelled}
         onCloseAutoFocus={(event) => {
           if (!confirmed.current) returnFocus.onCloseAutoFocus(event)
         }}
@@ -56,7 +62,7 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel onClick={cancelled}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               confirmed.current = true

@@ -92,11 +92,16 @@ export function takeReturnFocus(): ReturnFocus | null {
  * delete to the first reading of the list made after it that answers: that reading goes
  * to the last page when the page shown no longer exists. Runtime memory, like the focus
  * target: it crosses the navigation from the sheet to `/users` and a reload empties it.
+ * It also ends by itself after `DELETION_MARK_MS`: when no list was there to read it (the
+ * person left the screen before the answer), it must not settle the page of a later visit.
  */
 export interface PendingDeletion {
   userId: string
   at: number
 }
+
+/** How long a deletion waits for the reading that answers it. */
+export const DELETION_MARK_MS = 30_000
 
 let pendingDeletion: PendingDeletion | null = null
 
@@ -105,11 +110,12 @@ export function markDeletion(userId: string) {
 }
 
 export function peekDeletion(): PendingDeletion | null {
+  if (pendingDeletion && Date.now() - pendingDeletion.at > DELETION_MARK_MS) pendingDeletion = null
   return pendingDeletion
 }
 
 export function takeDeletion(): PendingDeletion | null {
-  const pending = pendingDeletion
+  const pending = peekDeletion()
   pendingDeletion = null
   return pending
 }

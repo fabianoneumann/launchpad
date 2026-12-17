@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -102,5 +102,45 @@ describe('ConfirmDialog', () => {
     await user.click(await screen.findByRole('button', { name: /confirmar/i }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(opener).not.toHaveFocus()
+  })
+
+  it('a confirmação que falha deixa o diálogo aberto: o "Cancelar" de depois devolve o foco', async () => {
+    // the screen keeps the dialog open when what was confirmed fails
+    function FailsOnce() {
+      const [open, setOpen] = useState(false)
+      const failed = useRef(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Abrir
+          </button>
+          <ConfirmDialog
+            {...defaultProps}
+            open={open}
+            onOpenChange={(next) => {
+              if (!next && failed.current) {
+                failed.current = false
+                return
+              }
+              setOpen(next)
+            }}
+            onConfirm={() => {
+              failed.current = true
+            }}
+          />
+        </>
+      )
+    }
+    const user = userEvent.setup()
+    render(<FailsOnce />)
+    const opener = screen.getByRole('button', { name: 'Abrir' })
+
+    await user.click(opener)
+    await user.click(await screen.findByRole('button', { name: /confirmar/i }))
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /cancelar/i }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(opener).toHaveFocus()
   })
 })

@@ -176,6 +176,7 @@ describe('excluir a única pessoa da última página (issue 76)', () => {
       expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({
         to: '/users',
         search: { page: 3, perPage: 10, search: 'a', status: 'active' },
+        ignoreBlocker: true,
       }),
     )
     // the list under the sheet reads again, and leaves the mark for the list of /users
@@ -289,5 +290,42 @@ describe('excluir a única pessoa da última página (issue 76)', () => {
 
     await waitFor(() => expect(peekDeletion()).toBeNull())
     expect(vi.mocked(router.navigate)).not.toHaveBeenCalled()
+  })
+
+  it('pelo "Excluir" da ficha, com a resposta lenta: as ações ficam desabilitadas e a saída não pergunta nada', async () => {
+    let answer: () => void = () => {}
+    server.use(
+      listOf21(alice),
+      http.delete(`${API_BASE}/users/:id`, async () => {
+        await new Promise<void>((resolve) => {
+          answer = resolve
+        })
+        deleted = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    setWidth(1280)
+    renderSheet()
+    const sheet = await screen.findByRole('region', { name: 'Ficha do usuário' })
+    await within(sheet).findByText('alice@test.com')
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Excluir' }))
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }),
+    )
+
+    // while the delete runs nobody starts an edit on the person being deleted
+    await waitFor(() =>
+      expect(within(sheet).getByRole('button', { name: 'Editar' })).toBeDisabled(),
+    )
+    expect(within(sheet).getByRole('button', { name: 'Alterar Perfil' })).toBeDisabled()
+    expect(within(sheet).getByRole('button', { name: 'Excluir' })).toBeDisabled()
+
+    answer()
+    await waitFor(() =>
+      expect(vi.mocked(router.navigate)).toHaveBeenCalledWith(
+        expect.objectContaining({ to: '/users', ignoreBlocker: true }),
+      ),
+    )
   })
 })

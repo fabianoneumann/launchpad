@@ -123,6 +123,8 @@ export function UserDetailPage() {
   const updateUser = useUpdateUser(id)
   const changeRole = useChangeUserRole(id)
   const deleteUser = useDeleteUser()
+  // While the delete runs, and after it until the sheet leaves, nothing starts on this person.
+  const deleting = deleteUser.isPending || deleteUser.isSuccess
 
   // Where "Voltar", Esc and the return after a delete go: the list as the person left it.
   const backTo = returnDestination(useListMemory())
@@ -221,7 +223,12 @@ export function UserDetailPage() {
         <p className="user-sheet-section-title">Informações</p>
         {!isEditing && !user?.deleted_at && user && (
           <div className="user-sheet-actions">
-            <button type="button" className="user-sheet-btn" onClick={() => setIsEditing(true)}>
+            <button
+              type="button"
+              className="user-sheet-btn"
+              disabled={deleting}
+              onClick={() => setIsEditing(true)}
+            >
               Editar
             </button>
             <Tooltip>
@@ -230,7 +237,7 @@ export function UserDetailPage() {
                   <button
                     type="button"
                     className="user-sheet-btn"
-                    disabled={isSelf}
+                    disabled={isSelf || deleting}
                     onClick={() => {
                       setSelectedRole(user.role)
                       setRoleDialogOpen(true)
@@ -251,7 +258,7 @@ export function UserDetailPage() {
                     type="button"
                     className="user-sheet-btn"
                     data-danger=""
-                    disabled={isSelf}
+                    disabled={isSelf || deleting}
                     onClick={() => setDeleteDialogOpen(true)}
                   >
                     Excluir
@@ -390,7 +397,8 @@ export function UserDetailPage() {
           deleteUser.mutate(id, {
             onSuccess: () => {
               setReturnFocus({ kind: 'title' })
-              router.navigate({ to: '/users', search: backTo })
+              // Nothing to ask about an edit left open on a person who no longer exists.
+              router.navigate({ to: '/users', search: backTo, ignoreBlocker: true })
             },
           })
         }

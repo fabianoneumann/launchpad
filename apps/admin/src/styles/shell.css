@@ -99,7 +99,7 @@
   margin-top: 3px;
 }
 
-:is(a, button).menu-item:is(:hover, [data-force~='hover']) {
+:is(a, button).menu-item:hover {
   background: var(--u-hover);
 }
 

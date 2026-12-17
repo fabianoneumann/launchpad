@@ -17,7 +17,7 @@ import { useReadRegion } from '@/lib/use-read-region'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { WaitBlock } from '@/components/shared/WaitBlock'
 import {
   Form,
   FormControl,
@@ -58,7 +58,7 @@ function FieldsWait({ labels }: { labels: string[] }) {
           <Label asChild>
             <span>{label}</span>
           </Label>
-          <Skeleton aria-hidden="true" className="h-10 w-full" />
+          <WaitBlock aria-hidden="true" className="h-10 w-full" />
         </div>
       ))}
       <div className="h-10" />

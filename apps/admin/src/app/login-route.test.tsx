@@ -5,7 +5,7 @@ import { createRoute } from '@tanstack/react-router'
 import { server } from '@/mocks/node'
 import { renderWithRouter, rootRoute } from '@/tests/router-test-utils'
 import { useAuthStore } from '@/features/auth/store/auth-store'
-import { SESSION_OPENING_DELAY_MS } from '@/components/layout/SessionOpening'
+import { WAIT_DELAY_MS, WAIT_MIN_MS } from '@/lib/wait-timing'
 // The router first, as in the app: the route file reaches it through the API client, and
 // loading the route alone would close that circle in the wrong order.
 import '@/app/router'
@@ -71,15 +71,16 @@ beforeEach(() => {
 })
 
 describe('a rota do login enquanto a sessão se renova', () => {
-  it('a rota espera pelo bloco da moldura, sem atraso próprio e sem tempo mínimo', () => {
+  // issue #98, decision 5
+  it('a rota espera pelo bloco da moldura, com o atraso e o tempo mínimo da espera', () => {
     expect(Route.options.pendingComponent).toBeDefined()
-    expect(Route.options.pendingMs).toBe(0)
-    expect(Route.options.pendingMinMs).toBe(0)
+    expect(Route.options.pendingMs).toBe(WAIT_DELAY_MS)
+    expect(Route.options.pendingMinMs).toBe(WAIT_MIN_MS)
   })
 
   it('com a renovação lenta e recusada: o bloco de espera aparece, e depois o formulário do login', async () => {
-    // a wide margin on both sides of the 400 ms of the block, for a loaded machine
-    renewalAnswersAfter(SESSION_OPENING_DELAY_MS + 1500, refused)
+    // a wide margin after the delay of the block, for a loaded machine
+    renewalAnswersAfter(WAIT_DELAY_MS + 1500, refused)
     renderLogin()
 
     await waitFor(() => expect(block()).not.toBeNull(), { timeout: 1700 })

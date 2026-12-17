@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { LoginForm } from '@/features/auth/components/LoginForm'
 import { SessionOpening } from '@/components/layout/SessionOpening'
+import { WAIT_DELAY_MS, WAIT_MIN_MS } from '@/lib/wait-timing'
 import { api } from '@/lib/api/client'
 import type { AuthUser } from '@/features/auth/types'
 
@@ -32,8 +33,8 @@ export const Route = createFileRoute('/login')({
   },
   component: LoginForm,
   // The same wait of the frame (`_layout`): while the session is being renewed nothing of
-  // the login is drawn, and after 400 ms the component draws its block.
+  // the login is drawn; when the renewal is late, the block, held the minimum time.
   pendingComponent: SessionOpening,
-  pendingMs: 0,
-  pendingMinMs: 0,
+  pendingMs: WAIT_DELAY_MS,
+  pendingMinMs: WAIT_MIN_MS,
 })

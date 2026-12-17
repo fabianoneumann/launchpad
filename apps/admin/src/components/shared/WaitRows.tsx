@@ -1,5 +1,5 @@
 import type { TdHTMLAttributes } from 'react'
-import { Skeleton } from '@/components/ui/skeleton'
+import { WaitBlock } from '@/components/shared/WaitBlock'
 import { TableCell, TableRow } from '@/components/ui/table'
 
 export interface WaitColumn {
@@ -20,7 +20,7 @@ export function WaitRows({ rows, columns }: { rows: number; columns: WaitColumn[
     <TableRow key={index} data-kind="wait" aria-hidden="true" inert>
       {columns.map((column) => (
         <TableCell key={column.id} {...column.attrs}>
-          {column.bar && <Skeleton className="h-3 w-[60%]" />}
+          {column.bar && <WaitBlock className="h-3 w-[60%]" />}
         </TableCell>
       ))}
     </TableRow>

@@ -25,6 +25,7 @@ import { DataTable } from '@/components/shared/DataTable/DataTable'
 import { RoleBadge } from '@/components/shared/RoleBadge'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { ValidatedWord } from '@/components/shared/ValidatedWord'
+import { useHeldWait } from '@/lib/wait-timing'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import type { RegionMessage } from '@/components/shared/RegionMessageRow'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
@@ -161,7 +162,8 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   // A reading held with no network is neither fetching nor answered: it still waits, and
   // never reads as an empty list.
   const retrying = retryOf === listKey && fetchStatus !== 'idle'
-  const waiting = isPending || retrying
+  // The wait shows only when the answer is late, and then stays the minimum time.
+  const waiting = useHeldWait(isPending || retrying)
   const forbidden = isError && isAxiosError(error) && error.response?.status === 403
   const readError = isError && !forbidden
   const emptyPage = !isError && !!data && data.users.length === 0 && data.total > 0

@@ -12,7 +12,7 @@ import type { RegionMessage } from '@/components/shared/RegionMessageRow'
 import { RegionNotice } from '@/components/shared/RegionNotice'
 import { RegionRetry } from '@/components/shared/RegionRetry'
 import { RoleBadge } from '@/components/shared/RoleBadge'
-import { Skeleton } from '@/components/ui/skeleton'
+import { WaitBlock } from '@/components/shared/WaitBlock'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import { useReadRegion } from '@/lib/use-read-region'
 import { useDashboardStats } from '../hooks/useDashboardStats'
@@ -60,7 +60,7 @@ const recentColumnAttrs = (columnId: string) => RECENT_COLUMN_ATTRS[columnId]
 function NumberWait() {
   return (
     <span aria-hidden="true" className="flex h-[1lh] items-center">
-      <Skeleton className="h-3 w-8" />
+      <WaitBlock className="h-3 w-8" />
     </span>
   )
 }

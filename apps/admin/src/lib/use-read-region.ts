@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { isAxiosError } from 'axios'
 import type { UseQueryResult } from '@tanstack/react-query'
+import { useHeldWait } from './wait-timing'
 
 /** What a region that reads shows, one thing at a time. */
 export type ReadRegionState = 'waiting' | 'forbidden' | 'readError' | 'data'
@@ -59,7 +60,8 @@ export function useReadRegion<T>(
 
   const hasData = data !== undefined
   const retrying = retryAsked && fetchStatus !== 'idle'
-  const waiting = retrying || (isPending && !failure)
+  // The wait shows only when the answer is late, and then stays the minimum time.
+  const waiting = useHeldWait(retrying || (isPending && !failure))
 
   let state: ReadRegionState
   if (dataFirst && hasData) state = 'data'

@@ -29,7 +29,8 @@ import { SubmitError } from '@/components/shared/SubmitError'
 import { REGION_TEXTS } from '@/lib/region-texts'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { WaitBlock } from '@/components/shared/WaitBlock'
+import { useHeldWait } from '@/lib/wait-timing'
 import { Input } from '@/components/ui/input'
 import {
   Form,
@@ -140,7 +141,7 @@ function sheetStateOf(hasRecord: boolean, waiting: boolean, error: unknown): She
 function WaitBar({ as: Tag = 'div', className }: { as?: 'div' | 'span'; className?: string }) {
   return (
     <Tag aria-hidden="true" className={cn('user-sheet-wait', className)}>
-      <Skeleton className="h-3 w-[60%]" />
+      <WaitBlock className="h-3 w-[60%]" />
     </Tag>
   )
 }
@@ -177,8 +178,9 @@ export function UserDetailPage() {
   const failure = error ?? lastError
   // The first reading (held with no network too) and the one "Tentar de novo" asked for
   // wait; a reading made again with a sentence on screen does not.
+  // The wait shows only when the answer is late, and then stays the minimum time.
   const retrying = retryAsked && fetchStatus !== 'idle'
-  const waiting = retrying || (isPending && !failure)
+  const waiting = useHeldWait(retrying || (isPending && !failure))
   const state = sheetStateOf(!!user, waiting, failure)
   const currentUser = useAuthStore((s) => s.user)
   const isSelf = currentUser?.id === user?.id

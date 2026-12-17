@@ -1,0 +1,29 @@
+/*
+ * The wait shows only when the answer is late (issue #98). A block of a wait
+ * (`components/shared/WaitBlock.tsx`) is hidden for the delay of `lib/wait-timing.ts`,
+ * which sets --wait-delay on it, and appears when the answer has not come; the region then
+ * holds it the minimum time. The pulse is the one of `animate-pulse`, starting with the
+ * block. Outside any cascade layer, as base.css, so the delay wins over the utilities.
+ */
+
+@keyframes wait-in {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+.wait-block {
+  animation:
+    wait-in 0s linear var(--wait-delay) both,
+    pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--wait-delay) infinite;
+}
+
+/* reduced motion: no pulse, and the delay stays (appearing is not a movement) */
+@media (prefers-reduced-motion: reduce) {
+  .wait-block {
+    animation: wait-in 0s linear var(--wait-delay) both !important;
+  }
+}

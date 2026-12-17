@@ -11,6 +11,7 @@
 @import './styles/shell.css';
 @import './styles/sheet.css';
 @import './styles/entry.css';
+@import './styles/wait.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,6 +31,7 @@
   --color-veil: var(--u-veil);
   --color-warning: var(--u-warning);
   --color-row-open: var(--u-row-open);
+  --color-wait: var(--wait);
   --radius-surface: var(--u-radius-surface);
   --radius-control: var(--u-radius-control);
   --radius-mark: var(--u-radius-mark);
@@ -113,12 +115,17 @@
   --sidebar-border: var(--u-rule);
   --sidebar-ring: var(--u-open);
 
+  /* The block of a wait: in the light theme the field outline, which reads against the
+     three planes (issue #98); in the dark one, the rule, as before. */
+  --wait: var(--u-field);
+
   /* No screen uses these two today: they are of the shell, and stay as they were. */
   --sidebar-primary: oklch(0.452 0.245 264);
   --sidebar-primary-foreground: oklch(1 0 0);
 }
 
 .dark {
+  --wait: var(--u-rule);
   --sidebar-primary: oklch(0.537 0.245 264);
   --sidebar-primary-foreground: oklch(1 0 0);
 }

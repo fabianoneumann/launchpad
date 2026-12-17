@@ -24,6 +24,63 @@ async function tokenColour(page: Page, token: string) {
   }, token)
 }
 
+/** The contrast ratio of two colours as the browser computes them (`rgb(...)`), WCAG 2. */
+function contrast(a: string, b: string) {
+  const luminance = (colour: string) => {
+    const [r, g, b] = colour
+      .match(/[\d.]+/g)!
+      .slice(0, 3)
+      .map((value) => {
+        const c = Number(value) / 255
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** The reading of the users list answers late, by `ms`. */
+async function slowList(page: Page, ms: number) {
+  await page.route(
+    (url) => url.port === '3333' && url.pathname === '/users',
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      await route.continue()
+    },
+  )
+}
+
+/**
+ * Opens the list from the menu and samples every frame for 2.5 s: when a wait block was
+ * first and last visible, and when the first row of data came, in ms from the click.
+ */
+async function openListWatchingTheWait(page: Page) {
+  await page.evaluate(() => {
+    const w = { t0: performance.now(), first: -1, last: -1, data: -1 }
+    ;(window as unknown as { __wait: typeof w }).__wait = w
+    const tick = () => {
+      const now = performance.now() - w.t0
+      const shown = [...document.querySelectorAll('[data-slot="skeleton"]')].some(
+        (el) =>
+          getComputedStyle(el).visibility === 'visible' && el.getBoundingClientRect().width > 0,
+      )
+      if (shown) {
+        if (w.first < 0) w.first = now
+        w.last = now
+      }
+      if (w.data < 0 && document.querySelector('[data-user-eye]')) w.data = now
+      if (now < 2500) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+  await page.waitForTimeout(2600)
+  return page.evaluate(
+    () => (window as unknown as { __wait: { first: number; last: number; data: number } }).__wait,
+  )
+}
+
 for (const theme of THEMES) {
   test.describe(`os formulários, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -43,6 +100,46 @@ for (const theme of THEMES) {
       await expect(label).toHaveCSS('color', muted)
       await expect(page.getByLabel('E-mail')).toHaveCSS('border-top-color', danger)
       await expect(message).toHaveCSS('color', danger)
+    })
+  })
+
+  test.describe(`a espera, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await useTheme(page, theme)
+      await loginAsAdmin(page)
+      await page.setViewportSize({ width: 1440, height: 900 })
+    })
+
+    test('a resposta que chega em 200 ms não desenha espera nenhuma', async ({ page }) => {
+      await slowList(page, 200)
+      const wait = await openListWatchingTheWait(page)
+      expect(wait.data).toBeGreaterThan(0)
+      expect(wait.first, 'a espera apareceu').toBe(-1)
+    })
+
+    test('a resposta que chega em 650 ms: a espera aparece depois do atraso e fica o tempo mínimo', async ({
+      page,
+    }) => {
+      await slowList(page, 650)
+      const wait = await openListWatchingTheWait(page)
+      expect(wait.first, 'a espera não apareceu').toBeGreaterThan(0)
+      expect(wait.first).toBeGreaterThanOrEqual(350)
+      // on screen at least the minimum time (500 ms), with a frame of margin
+      expect(wait.last - wait.first).toBeGreaterThanOrEqual(470)
+      expect(wait.data).toBeGreaterThan(wait.last)
+    })
+
+    test('o bloco de espera se vê contra o fundo da lista: 3:1 ou mais', async ({ page }) => {
+      // the decision is of the light theme; the dark one stays as it is
+      test.skip(theme === 'dark', 'só no claro')
+      await slowList(page, 3000)
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      const block = page.locator('[data-slot="skeleton"]').first()
+      await expect(block).toBeVisible()
+      // the pulse changes the opacity: the colour is read without it
+      const colour = await block.evaluate((el) => getComputedStyle(el).backgroundColor)
+      const list = await tokenColour(page, '--u-list')
+      expect(contrast(colour, list)).toBeGreaterThanOrEqual(3)
     })
   })
 

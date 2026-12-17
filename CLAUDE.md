@@ -51,7 +51,7 @@ pnpm --filter api db:migrate               # Aplica as pendentes no banco de des
 ## Regras do projeto
 
 - **Não inventar.** O que se afirma sobre o sistema vem do código ou da base. Sem fonte, vira item do campo "A decidir" da issue.
-- **A base validada antes do commit.** O agente só commita o que muda em `knowledge/` ou em `onboarding/` depois de a pessoa ler o texto e dizer ok na conversa. Não há trava no hook: a regra é esta linha.
+- **A base validada antes do commit.** O agente só commita o que muda em `knowledge/` ou em `onboarding/` depois de a pessoa ler o texto e dizer ok na conversa. A pessoa pode delegar essa leitura, por escrito, na base (em `knowledge/plano.md`, ou na página de direção do projeto, quando ele tem uma): então o texto entra conferido por um agente que não o escreveu, e o PR diz que foi assim. Não há trava no hook: a regra é esta linha.
 - **Knowledge-in-the-loop.** A entrega que contraria a base corrige a base na mesma entrega, e isso entra no "Pronto quando".
 - **Decisão de arquitetura ou de ferramental** vira ADR em `knowledge/decisions/NNN-slug.md`, pelo `000-modelo.md`.
 - **Pastas em inglês,** conteúdo em português.

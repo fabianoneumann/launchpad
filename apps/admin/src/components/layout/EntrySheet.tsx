@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PRODUCT_NAME } from '@/lib/product'
 
 /** The state a description says, repeated by the icon at its left. */
 export type EntryState = 'confirmed' | 'invalid'
@@ -39,7 +40,7 @@ export function EntrySheet({
       <div className="entry-sheet">
         {brand && (
           <div className="entry-brand">
-            <p className="entry-brand-name">launchpad</p>
+            <p className="entry-brand-name">{PRODUCT_NAME}</p>
             <p className="entry-brand-line">Painel de administração</p>
           </div>
         )}

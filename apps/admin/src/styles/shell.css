@@ -94,7 +94,7 @@
   width: 16px;
   height: 16px;
   flex: none;
-  /* stays on the first line when "Em breve" goes under the name */
+  /* stays on the first line: "Em breve" goes under the name */
   align-self: flex-start;
   margin-top: 3px;
 }
@@ -117,9 +117,7 @@
 .menu-item-text {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 8px;
+  flex-direction: column;
 }
 
 .menu-item-soon {

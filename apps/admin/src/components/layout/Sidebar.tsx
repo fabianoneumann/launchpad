@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { logoutAdmin } from '@/features/auth/api/auth.api'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { router } from '@/app/router'
+import { PRODUCT_NAME } from '@/lib/product'
 
 interface NavItem {
   label: string
@@ -50,7 +51,7 @@ function SidebarContent() {
 
   return (
     <div className="app-menu flex h-full flex-col">
-      <p className="app-menu-brand">Admin Panel</p>
+      <p className="app-menu-brand">{PRODUCT_NAME}</p>
 
       <nav className="min-h-0 flex-1 overflow-y-auto">
         {navSections.map((section) => (

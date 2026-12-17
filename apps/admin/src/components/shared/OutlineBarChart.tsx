@@ -60,7 +60,13 @@ export function OutlineBarChart({
             />
             <Tooltip
               isAnimationActive={false}
-              cursor={{ fill: 'var(--u-hover)', stroke: CURSOR_LINE, strokeWidth: 1 }}
+              cursor={{
+                fill: 'var(--u-hover)',
+                stroke: CURSOR_LINE,
+                strokeWidth: 1,
+                // the sides on whole pixels too, as the bars (review of issue #98)
+                shapeRendering: CRISP,
+              }}
               contentStyle={{
                 padding: '6px 12px',
                 border: '1px solid var(--u-field)',

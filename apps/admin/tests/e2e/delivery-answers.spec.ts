@@ -523,6 +523,9 @@ for (const theme of THEMES) {
       const cursor = page.locator('.recharts-tooltip-cursor')
       await expect(cursor).toBeVisible()
       const line = await cursor.evaluate((el) => getComputedStyle(el).stroke)
+      // review of issue #98 (C5): the band is drawn on whole pixels, so its sides hold the
+      // contrast of its line and are not smeared over two pixels
+      await expect(cursor).toHaveAttribute('shape-rendering', 'crispEdges')
       if (theme === 'dark') {
         const sheet = await tokenColour(page, '--u-sheet')
         expect(line).not.toBe('none')

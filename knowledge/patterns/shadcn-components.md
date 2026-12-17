@@ -40,7 +40,7 @@ pnpm dlx shadcn@latest add <componente> --cwd apps/web
 
 O CLI lê o `components.json` de cada app e gera o componente com o primitivo correto automaticamente.
 
-No admin, o arquivo listado em `apps/admin/src/components/ui/ALTERADOS.md` foi alterado à mão (ADR 005) e não se sobrescreve: `pnpm dlx shadcn@latest add <componente> --diff <arquivo> --cwd apps/admin`, e mescla à mão.
+No admin, o arquivo listado em `apps/admin/src/components/ui/ALTERADOS.md` foi alterado à mão (ADR 005) e não se sobrescreve: `pnpm dlx shadcn@latest add <componente> --diff <arquivo> --cwd apps/admin`, e mescla à mão. Entre os alterados estão `table.tsx` (a pele da tabela, as variantes da linha e os papéis escritos nos elementos) e `input.tsx` (a variante `inputSize`, com o campo de 32 px); em `dialog.tsx` e `sheet.tsx` o "X" se chama "Fechar". `badge.tsx` segue na pasta, sem uso: perfil, validado e status se dizem por palavra (`knowledge/patterns/data-table-admin.md`).
 
 ## API do `@base-ui/react` Menu (web) — diferenças do Radix
 

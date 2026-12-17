@@ -22,7 +22,7 @@ A stack é Node 22+, TypeScript, pnpm 9 e Turborepo; Fastify 5 e Prisma 7 na api
 - `pnpm test`: os testes.
 - `pnpm build`: o smoke, que roda em todo PR.
 - `pnpm --filter api db:deploy && pnpm --filter api db:check`: as migrações, do zero, num banco descartável do CI, e o schema contra o banco migrado.
-- `pnpm test:e2e`: a bateria da `api`, com o banco no ar (`docker compose up -d` em `apps/api`), antes de cada versão. A do `admin` (`pnpm test:e2e:admin`, Playwright) **zera o banco** do `DATABASE_URL` antes de rodar: só com banco de desenvolvimento. Rodada por agente, o Prisma recusa o reset e pede o consentimento da pessoa para aquela execução; o agente para e pede, e nunca reaproveita um consentimento antigo.
+- `pnpm test:e2e`: a bateria da `api`, com o banco no ar (`docker compose up -d` em `apps/api`), antes de cada versão. A do `admin` (`pnpm test:e2e:admin`, Playwright) **zera o banco** do `DATABASE_URL` antes de rodar: só com banco de desenvolvimento. Enquanto nenhum banco do projeto tem dado de cliente, o agente roda o reset sem pedir a cada vez, só contra o Postgres em Docker da própria máquina e nunca contra endereço remoto; a autorização cai, banco por banco, quando ele recebe dado real (as condições em `knowledge/migracoes.md`).
 - `python .githooks/hooks.py instalar`: liga os hooks do git neste clone, uma vez por clone.
 
 ## Comandos por app
@@ -140,7 +140,7 @@ O porquê de cada passo está em `knowledge/processo.md`. Aqui fica a sequência
 5. **`/code-review`** sobre a branch.
 6. **Validação da entrega** contra o "Pronto quando", com a exploratória, antes do PR.
 7. **Sincronizar com `main`** (`git fetch` e `git merge origin/main`), fazer o push e abrir o PR com `Closes #N` (ou `Refs #N`, numa etapa) e o modelo preenchido.
-8. **Marcar as divergências** no PR e ajustar as issues relacionadas. Se `main` andou, sincronizar de novo. O **merge é por squash**, assim que o CI passa e a entrega está validada.
+8. **Marcar as divergências** no PR e ajustar as issues relacionadas. Se `main` andou, sincronizar de novo. O **merge é por squash, e quem o faz é o agente**, sem a pessoa autorizar cada um, quando duas portas estão cumpridas: a conferência independente (um agente que não construiu confere a entrega contra a issue, na tela quando há tela) e o CI verde.
 
 **Como o agente abre e fecha o PR.** O `gh pr create --body-file <arquivo>` leva o `.github/PULL_REQUEST_TEMPLATE.md` preenchido, gravado fora do repositório. O `gh pr create` e o `gh pr merge` rodam cada um numa chamada própria, sozinhos na linha; o push e o corpo vão em chamadas antes. O hook recusa o que falta e diz o quê (`knowledge/travas.md`).
 

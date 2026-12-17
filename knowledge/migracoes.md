@@ -1,6 +1,6 @@
 # As migrações do banco
 
-Como o schema do banco muda sem perder dado. **Ler quando:** for mudar o `apps/api/prisma/schema.prisma`, criar ou revisar uma migração, instalar uma versão que traz migração, ou quando o CI recusar uma.
+Como o schema do banco muda sem perder dado. **Ler quando:** for mudar o `apps/api/prisma/schema.prisma`, criar ou revisar uma migração, instalar uma versão que traz migração, zerar um banco, ou quando o CI recusar uma.
 
 ## Por que há regra
 
@@ -58,6 +58,10 @@ Numa instalação pequena, uma janela de manutenção combinada, com o backup co
 - **O CI** (`knowledge/travas.md`): a migração que já entrou no `main` não muda, não some e não troca de nome; a nova é uma pasta nova, que ordena depois das publicadas (no PR; se outra migração entrou no `main` depois do último push do PR, atualize a branch antes do merge, porque depois de entrar o CI só avisa); a que remove dado traz a declaração; as migrações sobem do zero num banco descartável; e o schema não muda sem migração. Na máquina, antes do PR: `python .github/scripts/conferir_migracoes.py --base origin/main`.
 - **Nunca editar, apagar ou renomear** uma migração que já entrou no `main` ou foi aplicada num banco de outra pessoa. O erro se corrige numa migração nova.
 - **O `db:push`** sincroniza o banco sem gerar migração. Serve a um protótipo, num banco separado e descartável; no banco de sempre, ele cria a divergência que depois pede um reset.
-- **O `prisma migrate reset` apaga o banco inteiro.** Rodado por agente, o Prisma recusa e pede o consentimento explícito da pessoa para aquela execução. O agente para, diz o que seria apagado e em qual banco, e espera; não escreve consentimento em arquivo nem reaproveita um antigo.
+- **O `prisma migrate reset` apaga o banco inteiro.** Rodado por agente, o Prisma recusa e pede o consentimento da pessoa. Enquanto nenhum banco do projeto tem dado de cliente, a pessoa autorizou (2026-12-17) o agente a zerar o banco de desenvolvimento e de teste sem pedir a cada vez, a bateria `pnpm test:e2e:admin` inclusive, com duas condições:
+  - **Só o banco local:** um Postgres em Docker na própria máquina (`localhost`, `127.0.0.1`), nunca um endereço remoto. O agente não usa o `E2E_ALLOW_DB_RESET=1`, que libera a bateria para qualquer endereço, nem um túnel local para outro banco.
+  - **A autorização cai, banco por banco,** no dia em que ele receber dado real de cliente ou de comprador (uma cópia de produção conta). Nesse banco volta a regra de antes: o agente para, diz o que seria apagado e em qual banco, e espera o ok daquela execução.
+
+  O agente passa o `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION` só no comando daquela execução, com o valor `reset autorizado: banco local de desenvolvimento, sem dado de cliente`, e nunca em arquivo: gravado no `.env` ou no `global-setup.ts`, ele desceria a todo projeto feito deste modelo, inclusive ao banco que já tem dado real.
 
 **Revê se** o projeto ganhar tráfego contínuo, muitas migrações por semana ou mais de uma instalação: aí vale medir um analisador de SQL de terceiros, o tempo de bloqueio de cada migração (`lock_timeout`), o índice criado com `CONCURRENTLY` e o teste automático de atualização a partir de cada versão em uso.

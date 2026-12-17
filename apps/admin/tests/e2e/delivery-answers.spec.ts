@@ -210,10 +210,26 @@ for (const theme of THEMES) {
       await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
       const block = page.locator('[data-slot="skeleton"]').first()
       await expect(block).toBeVisible()
-      // the pulse changes the opacity: the colour is read without it
       const colour = await block.evaluate((el) => getComputedStyle(el).backgroundColor)
       const list = await tokenColour(page, '--u-list')
       expect(contrast(colour, list)).toBeGreaterThanOrEqual(3)
+      // review of issue #98 (C4): through the whole pulse, not only at its peak. The block
+      // over the list, at the opacity it has at each sample, for 2 s (a pulse is 2 s long)
+      const opacities = await block.evaluate(async (el) => {
+        const seen: number[] = []
+        const end = performance.now() + 2000
+        while (performance.now() < end) {
+          seen.push(Number(getComputedStyle(el).opacity))
+          await new Promise((resolve) => setTimeout(resolve, 50))
+        }
+        return seen
+      })
+      const [r, g, b] = colour.match(/[\d.]+/g)!.map(Number)
+      const [lr, lg, lb] = list.match(/[\d.]+/g)!.map(Number)
+      const lowest = Math.min(...opacities)
+      const mix = (c: number, l: number) => Math.round(c * lowest + l * (1 - lowest))
+      const valley = `rgb(${mix(r, lr)}, ${mix(g, lg)}, ${mix(b, lb)})`
+      expect(contrast(valley, list), `opacidade mínima ${lowest}`).toBeGreaterThanOrEqual(3)
     })
   })
 

@@ -10,7 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 export function SessionOpening() {
   return (
     <div className="session-opening" aria-busy="true">
-      <Skeleton className="h-[30px] w-60" />
+      {/* the pulse of a wait, with no delay of its own (`styles/wait.css`) */}
+      <Skeleton className="wait-block h-[30px] w-60" />
     </div>
   )
 }

@@ -160,6 +160,136 @@
   background: var(--u-row-open);
 }
 
+/* ---------- under 1024 px: each record regrouped inside its own row ---------- */
+
+/*
+ * The same cut as the shell and the sheet. The tree does not change: the row is still a
+ * `tr` with its `td`s (the base table writes the roles out, so they hold with another
+ * `display`), laid out as lines that wrap: the eye, the name and the trash can; the
+ * e-mail; then role, validated, status and date as pairs of label and value. The left
+ * padding of the row is the column of the eye (8 + 24 + 8 px), so every line starts where
+ * the name starts. Nothing scrolls sideways.
+ */
+@media (width < 1024px) {
+  .users-stage .users-list table {
+    display: block;
+    table-layout: auto;
+    min-width: 0;
+  }
+
+  /* out of view, still in the accessibility tree: the column headers name the cells */
+  .users-stage .users-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .users-stage .users-list tbody {
+    display: block;
+  }
+
+  .users-stage .users-list tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 8px 8px 8px 40px;
+  }
+
+  .users-stage .users-list tbody > tr > td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+  }
+
+  /* first line: the eye (in the left padding of the row), the name, the trash can */
+  .users-stage .users-list tbody > tr > .users-col-eye,
+  .users-stage .users-list tbody > tr > .users-col-actions {
+    display: flex;
+    flex: none;
+    width: 24px;
+    height: var(--u-row-h);
+    align-items: center;
+  }
+
+  .users-stage .users-list tbody > tr > .users-col-eye {
+    margin-right: 8px;
+    margin-left: -32px;
+  }
+
+  .users-stage .users-list tbody > tr > .users-col-actions {
+    margin-left: 8px;
+  }
+
+  .users-stage .users-list tbody > tr > .users-col-name {
+    flex: 1 1 0;
+    overflow-wrap: break-word;
+  }
+
+  /* second line: the e-mail. The trash can is the last cell of the row and is drawn on the
+     first line: the lines after it are ordered behind. The Tab keeps the order of the
+     tree, the eye and then the trash can, the two controls of a record. */
+  .users-stage .users-list tbody > tr > .users-col-email {
+    flex: 0 0 100%;
+    order: 1;
+  }
+
+  /* third line on: the four pairs, 16 px apart, wrapping with nothing between the lines */
+  .users-stage .users-list tbody > tr > td[data-label] {
+    flex: none;
+    order: 1;
+    margin-right: 16px;
+  }
+
+  .users-stage .users-list tbody > tr > .users-col-created {
+    margin-right: 0;
+  }
+
+  /* the label of a pair: decoration for the eye, with an empty text alternative, since
+     the column header already names the cell */
+  .users-stage .users-list tbody > tr > td[data-label]::before {
+    margin-right: 6px;
+    color: var(--u-muted);
+    content: attr(data-label) / '';
+  }
+
+  /* a waiting row: the height of a record with one line per field (8 + 32 + 22 + 22 + 8),
+     with the bars of the name, the e-mail and the role */
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-email,
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-role {
+    display: flex;
+    flex: 0 0 100%;
+    height: var(--u-body-lh);
+    align-items: center;
+    margin-right: 0;
+  }
+
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-validated,
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-status,
+  .users-stage .users-list tbody > tr[data-kind='wait'] > .users-col-created {
+    display: none;
+  }
+
+  .users-stage .users-list tbody > tr[data-kind='wait'] > td[data-label]::before {
+    content: none;
+  }
+
+  /* a message takes the whole width; its action goes under the sentence when it must */
+  .users-stage .users-list tbody > tr[data-kind='message'] {
+    display: block;
+    padding: 0;
+  }
+
+  .users-stage .users-list tbody > tr[data-kind='message'] > td {
+    min-height: calc(48px - 1px);
+    padding: 7.5px 8px;
+  }
+}
+
 /* ---------- the sheet ---------- */
 
 .user-sheet {

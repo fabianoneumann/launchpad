@@ -50,6 +50,15 @@ const COLUMN_CLASS: Record<string, string> = {
   actions: 'users-col-actions',
 }
 
+// Under 1024 px the row regroups its cells, and these four show as a pair: the name of
+// the column, drawn by CSS from this attribute, and the value.
+const COLUMN_LABEL: Record<string, string> = {
+  role: 'Perfil',
+  validated: 'Validado',
+  status: 'Status',
+  created_at: 'Criado em',
+}
+
 interface UsersListProps {
   state: UsersListState
   /** `replace` asks `/users` to swap the history entry instead of adding one. */
@@ -375,6 +384,7 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
             isRowMuted={(row) => !!row.deleted_at}
             columnAttrs={(columnId) => ({
               className: COLUMN_CLASS[columnId],
+              'data-label': COLUMN_LABEL[columnId],
               ...(access?.hiddenColumns.includes(columnId) ? OUT_OF_TREE : undefined),
             })}
             paginationAttrs={controlsOut}

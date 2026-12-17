@@ -75,3 +75,49 @@ test.describe('Users page', () => {
     }
   })
 })
+
+// The states of the region, which only the screen shows: a reading that fails keeps the
+// table up, with the sentence and the action in a row of their own.
+test.describe('Users list — a leitura que falha', () => {
+  test('a 1280 px, o erro de leitura é uma linha da tabela, com "Tentar de novo"', async ({
+    page,
+  }) => {
+    await loginAsAdmin(page)
+    let failing = true
+    let reads = 0
+    await page.route(
+      (url) => url.origin === API_BASE && url.pathname === '/users',
+      async (route) => {
+        if (route.request().method() !== 'GET' || !failing) return route.fallback()
+        reads += 1
+        await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+      },
+    )
+    await page.goto('/users')
+
+    const alert = page.getByRole('alert')
+    await expect(alert).toHaveText('Não foi possível carregar os dados.')
+    // the header stays, the footer and the empty sentence do not show
+    await expect(page.getByRole('columnheader')).toHaveCount(8)
+    await expect(page.getByRole('row').filter({ has: alert })).toHaveCount(1)
+    await expect(page.getByText('Nenhum usuário encontrado')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Próxima página' })).toHaveCount(0)
+
+    // by the keyboard: the wait takes the focus to the title, and a new failure gives it back
+    const retry = page.getByRole('button', { name: 'Tentar de novo' })
+    const address = page.url()
+    const before = reads
+    await retry.focus()
+    await page.keyboard.press('Enter')
+    await expect(retry).toBeFocused()
+    expect(reads).toBeGreaterThan(before)
+    expect(page.url()).toBe(address)
+
+    // the reading answers: the list, with the focus on the title
+    failing = false
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('row', { name: /member@test\.com/ })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Usuários' })).toBeFocused()
+    await expect(alert).toHaveCount(0)
+  })
+})

@@ -75,7 +75,7 @@ test.describe('Columns of the users list', () => {
     return seedRows(page).evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height))
   }
 
-  for (const width of [390, 1024, 1920]) {
+  for (const width of [1024, 1920]) {
     test(`a ${width} px, em /users, o e-mail comum não quebra a linha`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await loginAsAdmin(page)
@@ -91,6 +91,47 @@ test.describe('Columns of the users list', () => {
       )
     })
   }
+
+  test('a 390 px, o registro se reagrupa na própria linha, sem rolagem lateral', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await loginAsAdmin(page)
+    await page.goto('/users')
+    await expect(seedRows(page).first()).toBeVisible()
+
+    // nothing scrolls sideways: neither the page nor the container of the table
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(
+      await page
+        .locator('table')
+        .evaluate((table) => table.parentElement!.scrollWidth <= table.parentElement!.clientWidth),
+    ).toBe(true)
+
+    // the tree is the same: one row per record, found by its e-mail, with its two controls
+    const row = page.getByRole('row', { name: /member@test\.com/ })
+    await expect(row).toHaveCount(1)
+    await expect(row.getByRole('link', { name: 'Ver detalhes' })).toBeVisible()
+    await expect(row.getByRole('button', { name: 'Excluir' })).toBeVisible()
+    await expect(page.getByRole('columnheader')).toHaveCount(8)
+    // the label drawn before a value is not part of the name of the cell
+    await expect(row.getByRole('cell', { name: 'Member', exact: true })).toHaveCount(1)
+    await expect(row.getByRole('cell', { name: 'member@test.com', exact: true })).toHaveCount(1)
+
+    // an ordinary e-mail stays on one line, under the name and over the role
+    const boxes = await seedRows(page).evaluateAll((rows) =>
+      rows.map((tr) => {
+        const top = (i: number) => tr.children[i].getBoundingClientRect()
+        return { email: top(2).height, name: top(1).bottom, emailTop: top(2).top, role: top(3).top }
+      }),
+    )
+    expect(boxes.length).toBeGreaterThan(3)
+    for (const box of boxes) {
+      expect(box.email).toBeLessThanOrEqual(23)
+      expect(box.emailTop).toBeGreaterThanOrEqual(box.name - 6)
+      expect(box.role).toBeGreaterThanOrEqual(box.emailTop + box.email - 0.5)
+    }
+  })
 
   test('a 1440 px, sob a ficha coberta, "Perfil" e os e-mails ficam à vista', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })

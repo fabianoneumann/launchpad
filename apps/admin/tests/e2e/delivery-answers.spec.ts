@@ -542,3 +542,40 @@ test.describe('o dashboard, por largura de janela', () => {
     }
   })
 })
+
+// "Pronto quando" of issue #98: from 320 to 2560 px nothing scrolls sideways, on every screen
+// of the panel and of the entry.
+test('de 320 a 2560 px nada rola de lado, em nenhuma tela', async ({ page }) => {
+  test.setTimeout(120_000)
+  const widths = [320, 390, 768, 1023, 1024, 1100, 1151, 1152, 1279, 1280, 1439, 1440, 1920, 2560]
+  const sideways = async (where: string) => {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 })
+      // the chart measures its box by a resize observer: the poll gives it its frame
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), {
+          message: `${where} a ${width} px`,
+          timeout: 2000,
+        })
+        .toBeLessThanOrEqual(0)
+    }
+  }
+  for (const path of ['/login', '/forgot-password', '/403', '/nao-existe']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await sideways(path)
+  }
+  await loginAsAdmin(page)
+  for (const path of ['/dashboard', '/users', '/profile']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await sideways(path)
+  }
+  await page.goto('/users')
+  await page
+    .getByRole('row', { name: /member@test\.com/ })
+    .getByRole('link', { name: 'Ver detalhes' })
+    .click()
+  await expect(page.getByRole('region', { name: 'Ficha do usuário' })).toBeVisible()
+  await sideways('a ficha')
+})

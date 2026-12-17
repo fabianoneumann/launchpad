@@ -81,12 +81,6 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* the footer of the list keeps today's skin; its text takes the muted token, which holds
-   4.5 on the plane of the list in both themes */
-.users-stage [data-slot='data-table-pagination'] .text-muted-foreground {
-  color: var(--u-muted);
-}
-
 .users-stage .users-icon-target {
   display: inline-flex;
   width: 24px;

@@ -129,3 +129,12 @@ describe('response interceptor — SKIP_REFRESH_URLS', () => {
     expect(refreshCalled).toBe(false)
   })
 })
+
+// Review of issue #98: a dialog stays open while its request runs, so every request has to
+// end. One that the server never answers ends in an error after 30 s (the browser, in the
+// end-to-end test of the sheet; the mocks of these tests do not time requests out).
+describe('o tempo de um pedido', () => {
+  it('todo pedido termina em 30 s', () => {
+    expect(api.defaults.timeout).toBe(30_000)
+  })
+})

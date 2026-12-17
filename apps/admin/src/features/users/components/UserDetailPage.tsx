@@ -620,12 +620,13 @@ export function UserDetailPage() {
         open={roleDialogOpen}
         onOpenChange={(open) => {
           // with the change running the dialog stays: its answer is said in it (issue #98)
+          // the sentence stays while the dialog fades out: "Alterar Perfil" clears it on opening
           if (!open && changeRole.isPending) return
           setRoleDialogOpen(open)
-          if (!open) setRoleError(null)
         }}
       >
         <DialogContent
+          closeDisabled={changeRole.isPending}
           onOpenAutoFocus={roleReturnFocus.onOpenAutoFocus}
           onCloseAutoFocus={roleReturnFocus.onCloseAutoFocus}
         >
@@ -650,10 +651,7 @@ export function UserDetailPage() {
             <Button
               variant="outline"
               disabled={changeRole.isPending}
-              onClick={() => {
-                setRoleDialogOpen(false)
-                setRoleError(null)
-              }}
+              onClick={() => setRoleDialogOpen(false)}
             >
               Cancelar
             </Button>
@@ -680,10 +678,8 @@ export function UserDetailPage() {
 
       <ConfirmDialog
         open={deleteDialogOpen}
-        onOpenChange={(open) => {
-          setDeleteDialogOpen(open)
-          if (!open) setDeleteError(null)
-        }}
+        // the sentence stays while the dialog fades out: "Excluir" clears it on opening
+        onOpenChange={setDeleteDialogOpen}
         title="Excluir usuário"
         description={`Tem certeza que deseja excluir ${user?.name ?? 'este usuário'}?`}
         confirmLabel="Excluir"

@@ -329,6 +329,38 @@ for (const theme of THEMES) {
       await expect(page.getByRole('button', { name: 'Página anterior' })).toBeFocused()
     })
 
+    // review of issue #98: the dialog cannot be left while its request runs, so a request
+    // the server never answers has to end: after 30 s it fails, and the sentence is said in
+    // the dialog, which can then be closed
+    test('o pedido que não responde termina em erro dentro de "Alterar Perfil"', async ({
+      page,
+    }) => {
+      test.skip(theme === 'dark', 'o tempo do pedido não depende do tema')
+      test.setTimeout(90_000)
+      await page.route(
+        (url) => url.port === '3333' && /^\/users\/[^/]+\/role$/.test(url.pathname),
+        () => new Promise<void>(() => {}),
+      )
+      // this block runs with the session of the admin already open
+      await page.goto('/users')
+      await page
+        .getByRole('row', { name: /member@test\.com/ })
+        .getByRole('link', { name: 'Ver detalhes' })
+        .click()
+      const sheet = page.getByRole('region', { name: 'Ficha do usuário' })
+      await sheet.getByRole('button', { name: 'Alterar Perfil' }).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('combobox').click()
+      await page.getByRole('option', { name: 'Admin' }).click()
+      await dialog.getByRole('button', { name: 'Confirmar' }).click()
+      await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+      await expect(dialog.getByRole('alert')).toHaveText('Erro ao alterar perfil', {
+        timeout: 40_000,
+      })
+      await dialog.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(dialog).toHaveCount(0)
+    })
+
     // review of issue #98 (C3): the page asked for fails, and the footer leaves with the
     // focus on its arrow: the focus goes to the title, not to the page
     test('trocar de página e a leitura falhar: o foco vai ao título, e não cai na página', async ({

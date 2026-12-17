@@ -137,33 +137,20 @@ describe('A lista: a confirmação com a exclusão em curso', () => {
     )
   })
 
+  // The sentence is cleared when a confirmation opens, and only then: it stays while the
+  // dialog fades out, and the failure of one person is never said in the confirmation of
+  // another.
   it('a confirmação de outra pessoa abre sem a frase de uma falha anterior', async () => {
     people(1, 2)
-    let answer: () => void = () => {}
-    server.use(
-      http.delete(
-        `${API_BASE}/users/:id`,
-        () =>
-          new Promise<Response>((resolve) => {
-            answer = () => resolve(HttpResponse.json(null, { status: 500 }))
-          }),
-      ),
-    )
+    server.use(http.delete(`${API_BASE}/users/:id`, () => HttpResponse.json(null, { status: 500 })))
     renderPage()
     await userEvent.click(await waitFor(() => trashOf('Pessoa 1')))
-    await userEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }),
-    )
-    // leaving while it runs, then the failure comes
-    await userEvent.keyboard('{Escape}')
-    answer()
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    const still = screen.queryByRole('alertdialog')
-    if (still) {
-      await within(still).findByRole('alert')
-      await userEvent.click(within(still).getByRole('button', { name: 'Cancelar' }))
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-    }
+    const first = screen.getByRole('alertdialog')
+    await userEvent.click(within(first).getByRole('button', { name: 'Excluir' }))
+    await within(first).findByRole('alert')
+    await userEvent.click(within(first).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+
     await userEvent.click(trashOf('Pessoa 2'))
     const second = screen.getByRole('alertdialog')
     expect(second).toHaveTextContent('Pessoa 2')

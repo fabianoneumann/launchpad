@@ -2,9 +2,15 @@ import axios from 'axios'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { router } from '@/app/router'
 
+// Every request ends: a dialog stays open while its request runs (issue #98), and a server
+// that holds the connection would keep the person in it. After this, the request fails, and
+// the screen says so.
+export const REQUEST_TIMEOUT_MS = 30_000
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   withCredentials: true,
+  timeout: REQUEST_TIMEOUT_MS,
 })
 
 const SKIP_REFRESH_URLS = [

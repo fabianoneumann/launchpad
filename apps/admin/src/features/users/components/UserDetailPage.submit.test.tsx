@@ -198,4 +198,68 @@ describe('A ficha do usuário: o erro de envio é uma frase junto do botão', ()
       'Erro ao excluir usuário',
     )
   })
+
+  it('com o pedido em curso, o "X" de "Alterar Perfil" fica desligado, como o "Cancelar"', async () => {
+    let answer: () => void = () => {}
+    server.use(
+      http.patch(
+        `${API_BASE}/users/user-1/role`,
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () => resolve(HttpResponse.json(null, { status: 500 }))
+          }),
+      ),
+    )
+    await opened()
+    await userEvent.click(screen.getByRole('button', { name: 'Alterar Perfil' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('button', { name: 'Fechar' })).not.toBeDisabled()
+    fireEvent.click(within(dialog).getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('option', { name: 'Admin' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() =>
+      expect(within(dialog).getByRole('button', { name: 'Fechar' })).toBeDisabled(),
+    )
+    answer()
+    await within(dialog).findByRole('alert')
+    expect(within(dialog).getByRole('button', { name: 'Fechar' })).not.toBeDisabled()
+  })
+
+  // The sentence of a failure is cleared when the dialog opens, and only then: it stays
+  // while the dialog fades out, and never comes back in the next opening.
+  it('"Alterar Perfil" que falhou abre de novo sem a frase', async () => {
+    server.use(
+      http.patch(`${API_BASE}/users/user-1/role`, () => HttpResponse.json(null, { status: 500 })),
+    )
+    await opened()
+    await userEvent.click(screen.getByRole('button', { name: 'Alterar Perfil' }))
+    let dialog = screen.getByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('option', { name: 'Admin' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar' }))
+    await within(dialog).findByRole('alert')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Alterar Perfil' }))
+    dialog = screen.getByRole('dialog')
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+  })
+
+  it('a exclusão que falhou abre de novo sem a frase', async () => {
+    server.use(
+      http.delete(`${API_BASE}/users/user-1`, () => HttpResponse.json(null, { status: 500 })),
+    )
+    await opened()
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    let dialog = screen.getByRole('alertdialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Excluir' }))
+    await within(dialog).findByRole('alert')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).queryByRole('alert')).toBeNull()
+  })
 })

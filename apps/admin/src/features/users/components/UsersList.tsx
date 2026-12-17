@@ -507,9 +507,8 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
         <ConfirmDialog
           open={!!deleteTarget}
           onOpenChange={(open) => {
-            if (open) return
-            setDeleteTarget(null)
-            setDeleteError(null)
+            // the sentence stays while the dialog fades out: the trash clears it on opening
+            if (!open) setDeleteTarget(null)
           }}
           title="Excluir usuário"
           description={`Tem certeza que deseja excluir ${deleteName}?`}

@@ -147,12 +147,13 @@
       .ds-menu a { text-decoration: none; }
       .ds-menu button { border: 0; background: none; }
       /* the entry sheet is drawn by the app's own `entry.css`; here only what the page changes: the stage is not the whole window, and the paragraphs of the page have a margin the app's do not */
-      .ds-entry.entry-stage { min-height: 0; padding-block: 24px; border-radius: var(--u-radius-surface); }
+      .ds-entry.entry-stage { --entry-window: 100%; min-height: 0; padding-block: 24px; border-radius: var(--u-radius-surface); }
       .ds-entry p { margin-bottom: 0; max-width: none; }
       .ds-entry .entry-state-icon { width: 20px; height: 20px; }
       .ds-entry [data-slot='input'], .ds-entry .ds-wide { width: 100%; }
       .ds-entry .ds-field { display: grid; gap: 8px; }
       .ds-entry .ds-eye { position: relative; }
+      .ds-entry .ds-eye > input { padding-right: 36px; }
       .ds-entry .ds-eye > button { position: absolute; top: 6px; right: 4px; width: 28px; height: 28px; padding: 0; }
       .ds-entry-states .entry-sheet { flex: 0 1 440px; margin: 0; }
       .ds-entry-states .ds-state-body { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }

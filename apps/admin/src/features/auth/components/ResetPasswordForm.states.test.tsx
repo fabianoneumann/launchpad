@@ -150,6 +150,7 @@ describe('ResetPasswordForm — o token e as senhas', () => {
     let icons = document.querySelectorAll('main svg')
     expect(icons).toHaveLength(1)
     expect(icons[0]).toHaveAttribute('aria-hidden', 'true')
+    expect(icons[0]).toHaveClass('entry-state-icon-invalid')
     invalid.unmount()
 
     server.use(http.patch(RESET, () => new HttpResponse(null, { status: 204 })))
@@ -159,5 +160,6 @@ describe('ResetPasswordForm — o token e as senhas', () => {
     icons = document.querySelectorAll('main svg')
     expect(icons).toHaveLength(1)
     expect(icons[0]).toHaveAttribute('aria-hidden', 'true')
+    expect(icons[0]).not.toHaveClass('entry-state-icon-invalid')
   })
 })

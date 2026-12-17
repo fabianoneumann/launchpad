@@ -21,13 +21,13 @@
 ```
 apps/admin/src/
 ├── app/
-│   ├── routes/             ← rotas file-based (17 rotas)
+│   ├── routes/             ← rotas file-based
 │   ├── routeTree.gen.ts    ← NUNCA EDITAR — gerado pelo TanStack Router
 │   ├── providers.tsx
 │   └── router.ts
 ├── components/
 │   └── ui/                 ← 19 componentes shadcn/ui; os alterados à mão estão em ALTERADOS.md (ADR 005)
-├── features/               ← domínios (auth, dashboard, extras, tours, users)
+├── features/               ← domínios (auth, dashboard, users)
 │   └── {domínio}/
 │       ├── api/            ← chamadas HTTP (React Query hooks)
 │       ├── components/     ← componentes do domínio
@@ -69,7 +69,7 @@ File-based routing gerado pelo plugin TanStack Router no Vite:
 - `_layout.tsx` — wrapper para todas as rotas autenticadas
 - `__root.tsx` — root layout com providers
 
-Rotas existentes: login, forgot-password, reset-password, dashboard, tours (list/new/$id), extras (list/new/$id), users (list/$id), profile, 403, 404 ($).
+Rotas existentes: login, forgot-password, reset-password, dashboard, users (list/$id, a ficha sobre a lista: `knowledge/patterns/routing-admin.md`), profile, 403, 404 ($).
 
 ## Regras críticas
 

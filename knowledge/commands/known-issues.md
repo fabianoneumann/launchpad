@@ -71,6 +71,13 @@ node -e "const b=require('fs').readFileSync('public/logo.png'); console.log(b.re
 
 ---
 
+## Bateria de tela do admin sem zerar o banco — dois testes dependem do banco novo
+**Sintoma:** rodada sem o `globalSetup` (que zera o banco), a bateria falha no teste de trocar a senha a partir da segunda vez, e no do filtro "Deletados" quando as contas excluídas pelos próprios testes passam de vinte  
+**Causa:** O primeiro deixa a conta com a senha nova; o segundo conta com poucas excluídas na primeira página  
+**Solução:** Com o banco zerado, como a bateria oficial faz, nenhuma aparece. Sem zerar, usar um banco descartável novo a cada rodada
+
+---
+
 ## `shadcn add <componente>` — trava quando dependências do componente já existem
 **Sintoma:** CLI aguarda resposta ao prompt "The file X already exists. Would you like to overwrite?" e não avança mesmo com stdin redirecionado  
 **Causa:** O componente solicitado depende de outros (ex: `form` depende de `button` e `label`) que já estão instalados — o CLI pergunta se deve sobrescrevê-los. Para componentes novos sem dependências preexistentes, o comando funciona sem prompts.  

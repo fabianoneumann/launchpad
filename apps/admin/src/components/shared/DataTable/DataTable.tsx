@@ -53,6 +53,15 @@ interface DataTableProps<T> {
     onPageSizeChange?: (size: number) => void
   }
   rowClassName?: (row: T) => string
+  /** The row of the record a sheet is showing: the table gives it the ground and the bar. */
+  isRowOpen?: (row: T) => boolean
+  /** The column that names the record: its cell goes in medium weight in the open row. */
+  rowTitleColumn?: string
+  /**
+   * The table is only context (the list under a covered sheet): every row and every
+   * message in muted text, no row lit under the pointer. The open row keeps its own.
+   */
+  context?: boolean
   /** A row the caller says is muted (a deleted record): the table gives it the tone. */
   isRowMuted?: (row: T) => boolean
   /**
@@ -85,6 +94,9 @@ export function DataTable<T>({
   rowCount,
   pagination,
   rowClassName,
+  isRowOpen,
+  rowTitleColumn,
+  context = false,
   isRowMuted,
   message,
   emptyState,
@@ -148,6 +160,10 @@ export function DataTable<T>({
   }, [showPagination, isLoading, page, pageSize])
   const rows = table.getRowModel().rows
 
+  // As context, a message takes the muted tone whatever its own.
+  const inContext = (shown: RegionMessage): RegionMessage =>
+    context ? { ...shown, tone: 'muted' } : shown
+
   function region() {
     if (isLoading) {
       return (
@@ -161,30 +177,40 @@ export function DataTable<T>({
         />
       )
     }
-    if (message) return <RegionMessageRow colSpan={columns.length} {...message} />
+    if (message) return <RegionMessageRow colSpan={columns.length} {...inContext(message)} />
     if (rows.length === 0) {
       if (isRegionMessage(emptyState)) {
-        return <RegionMessageRow colSpan={columns.length} {...emptyState} />
+        return <RegionMessageRow colSpan={columns.length} {...inContext(emptyState)} />
       }
       if (emptyState)
         return <RegionMessageRow colSpan={columns.length}>{emptyState}</RegionMessageRow>
-      return <RegionMessageRow colSpan={columns.length} text={DEFAULT_EMPTY_TEXT} />
+      return (
+        <RegionMessageRow colSpan={columns.length} {...inContext({ text: DEFAULT_EMPTY_TEXT })} />
+      )
     }
-    return rows.map((row) => (
-      <TableRow
-        key={row.id}
-        data-kind="data"
-        interactive
-        tone={isRowMuted?.(row.original) ? 'muted' : 'default'}
-        className={rowClassName?.(row.original)}
-      >
-        {row.getVisibleCells().map((cell) => (
-          <TableCell key={cell.id} {...columnAttrs?.(cell.column.id)}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </TableCell>
-        ))}
-      </TableRow>
-    ))
+    return rows.map((row) => {
+      const open = isRowOpen?.(row.original) ?? false
+      return (
+        <TableRow
+          key={row.id}
+          data-kind="data"
+          interactive={!context}
+          tone={context || isRowMuted?.(row.original) ? 'muted' : 'default'}
+          open={open}
+          className={rowClassName?.(row.original)}
+        >
+          {row.getVisibleCells().map((cell) => (
+            <TableCell
+              key={cell.id}
+              strong={open && cell.column.id === rowTitleColumn}
+              {...columnAttrs?.(cell.column.id)}
+            >
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </TableCell>
+          ))}
+        </TableRow>
+      )
+    })
   }
 
   return (

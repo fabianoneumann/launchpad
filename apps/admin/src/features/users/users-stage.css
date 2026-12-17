@@ -107,21 +107,6 @@
   cursor: not-allowed;
 }
 
-/* the open person: background, a 4 px bar on the left edge, the name in medium */
-.users-stage [data-slot='table-body'] [data-slot='table-row'].users-row-open,
-.users-stage [data-slot='table-body'] [data-slot='table-row'].users-row-open:hover {
-  background: var(--u-row-open);
-  color: var(--u-text);
-}
-
-.users-stage .users-row-open > :first-child {
-  box-shadow: inset 4px 0 0 var(--u-open);
-}
-
-.users-stage .users-row-open .users-col-name {
-  font-weight: var(--u-strong-weight);
-}
-
 /*
  * Under a covered sheet the eye, the name, the e-mail and the role stand in the strip the
  * sheet leaves at 1440 px (552 px): 40 + 196 + 236 px, then the role. The slack goes to
@@ -144,20 +129,11 @@
   overflow-x: hidden;
 }
 
-/* context: the list under a covered sheet, all text in the muted colour, never by opacity */
-.users-stage[data-list='context'] .users-list,
-.users-stage[data-list='context'] [data-slot='table'] {
+/* context: under a covered sheet the title of the list takes the muted colour of the
+   plane, inherited. The rows, the messages and the open row get theirs from the table
+   (`context` and `isRowOpen` of the data table). */
+.users-stage[data-list='context'] .users-list {
   color: var(--u-muted);
-}
-
-.users-stage[data-list='context'] [data-slot='table-body'] [data-slot='table-row']:hover {
-  background: transparent;
-}
-
-.users-stage[data-list='context']
-  [data-slot='table-body']
-  [data-slot='table-row'].users-row-open:hover {
-  background: var(--u-row-open);
 }
 
 /* ---------- under 1024 px: each record regrouped inside its own row ---------- */
@@ -375,6 +351,12 @@
   align-items: center;
 }
 
+/* without a record (waiting, a reading error) the three buttons keep their room and are
+   not seen */
+.user-sheet-actions-kept {
+  visibility: hidden;
+}
+
 .user-sheet-section-title {
   font-size: var(--u-section-size);
   font-weight: var(--u-section-weight);
@@ -387,31 +369,27 @@
   gap: 8px;
 }
 
-.user-sheet-btn {
-  display: inline-flex;
-  flex: none;
-  height: 32px;
+/* the sentence of a state with no sections under it: 24 px under the head of the sheet */
+.user-sheet-state {
+  margin-top: 24px;
+}
+
+/* waiting: a bar in the place of a text, in a box as high as the line of that text, so
+   nothing moves when the text comes; in the trail and in the title it takes the room of
+   the name */
+.user-sheet-wait {
+  display: flex;
+  height: 1lh;
   align-items: center;
-  padding: 0 12px;
-  border: 1px solid var(--u-field);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--u-text);
-  font-weight: var(--u-strong-weight);
-  white-space: nowrap;
 }
 
-.user-sheet-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--u-text) 8%, transparent);
+.user-sheet-crumbs > .user-sheet-wait {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.user-sheet-btn[data-danger] {
-  color: var(--u-danger);
-}
-
-.user-sheet-btn:disabled {
-  color: var(--u-muted);
-  cursor: not-allowed;
+.user-sheet-title-wait {
+  flex: 1 1 auto;
 }
 
 .user-sheet-pairs {
@@ -455,6 +433,17 @@
   margin-top: 0;
 }
 
+/* The sentence of a reading error stands in the place of the five pairs of "Informações"
+   and keeps the height they have with one line each (five lines 28 px apart), so what
+   comes under it does not move between the sentence, the wait and the record. */
+.user-sheet-pairs-place {
+  min-height: calc(5 * var(--u-body-lh) + 4 * (28px - var(--u-body-lh)));
+}
+
+.users-stage[data-layout='page'] .user-sheet-pairs-place {
+  min-height: calc(5 * (2 * var(--u-body-lh) + 8px));
+}
+
 /* under 1024 px the label goes above its value */
 .users-stage[data-layout='page'] .user-sheet-pairs {
   grid-template-columns: minmax(0, 1fr);
@@ -469,7 +458,6 @@
 
 .users-stage .users-icon-target:focus-visible,
 .users-stage .users-page-title:focus-visible,
-.user-sheet-btn:focus-visible,
 .user-sheet-crumbs a:focus-visible {
   outline: 2px solid var(--u-open);
   outline-offset: 2px;

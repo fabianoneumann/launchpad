@@ -397,7 +397,11 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
               onPageChange: (p) => navigate({ page: p }),
               onPageSizeChange: (size) => navigate({ perPage: size, page: 1 }),
             }}
+            // the class is only the mark the tests read: the skin of the open row is the table's
             rowClassName={(row) => (row.id === sheet?.openUserId ? 'users-row-open' : '')}
+            isRowOpen={(row) => row.id === sheet?.openUserId}
+            rowTitleColumn="name"
+            context={sheet?.layout === 'covered'}
             isRowMuted={(row) => !!row.deleted_at}
             columnAttrs={(columnId) => ({
               className: COLUMN_CLASS[columnId],

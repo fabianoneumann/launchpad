@@ -91,7 +91,8 @@ Os tokens moram no CSS do admin, e não em `packages/ui` (que só tem um `README
 | `apps/admin/src/index.css` | as variáveis do tema (`--background`, `--primary`, `--border`…), cada uma apontando um token; a escala de letra (`text-sm` = 16/22, `text-xs` = 14/20); as classes novas do tema; o import da letra |
 | `apps/admin/src/styles/base.css` | o que vale para todo elemento: algarismos, o anel de foco (2 px em `--u-open`, afastado 2 px) e o movimento reduzido |
 | `apps/admin/src/styles/shell.css` | a moldura: menu, topo, área de conteúdo, cabeçalho de página, a espera da abertura da sessão |
-| `apps/admin/src/features/users/users-stage.css` | só o que é da lista e da ficha do usuário (larguras das colunas, alvos de ícone, linha aberta, a lista sob a ficha coberta, reagrupamento abaixo de 1024 px); a pele da tabela é de `ui/table.tsx`; lê os mesmos tokens |
+| `apps/admin/src/features/users/users-stage.css` | só o que é da lista e da ficha do usuário (larguras das colunas, alvos de ícone, reagrupamento abaixo de 1024 px; a posição, os pares e a espera da ficha; o título da lista em apagado sob a ficha coberta); a pele da tabela e a linha aberta são de `ui/table.tsx`, e o tom das linhas e das mensagens sob a ficha coberta, do `DataTable` (`context`); lê os mesmos tokens |
+| `apps/admin/src/components/shared/RegionNotice.tsx` | a frase de estado de uma região, dentro e fora de tabela (`knowledge/patterns/data-table-admin.md`) |
 
 - **Três planos de tom:** gaveta (fundo da janela, menu e topo), lista (área de conteúdo) e ficha (ficha, diálogo, lista de seletor, dica, aviso). Escuro por padrão, claro opcional, guardado em `admin-theme`.
 - **Letra:** Alegreya Sans (`@fontsource/alegreya-sans`, pesos 400, 500 e 700), com algarismos alinhados. Nenhum texto com menos de 14 px.

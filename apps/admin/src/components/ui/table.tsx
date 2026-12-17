@@ -41,20 +41,32 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
 
 // Every row carries the rule under it, the last one too. Only a row of data says
 // `interactive`: the header, a message and the waiting rows never light up under the pointer.
+// The open row (the record a sheet is showing) wins over the other two variants: it keeps
+// the colour of the text when its record is muted, and its own ground under the pointer.
+// The three are written apart, so no class of one has to beat a class of another.
 const tableRowVariants = cva('border-b border-border', {
   variants: {
     interactive: {
-      true: 'hover:bg-accent',
+      true: '',
       false: '',
     },
     tone: {
       default: '',
-      muted: 'text-muted-foreground',
+      muted: '',
+    },
+    open: {
+      true: 'bg-row-open text-foreground [&>:first-child]:[box-shadow:inset_4px_0_0_var(--ring)]',
+      false: '',
     },
   },
+  compoundVariants: [
+    { open: false, interactive: true, className: 'hover:bg-accent' },
+    { open: false, tone: 'muted', className: 'text-muted-foreground' },
+  ],
   defaultVariants: {
     interactive: false,
     tone: 'default',
+    open: false,
   },
 })
 
@@ -62,13 +74,14 @@ function TableRow({
   className,
   interactive,
   tone,
+  open,
   ...props
 }: React.ComponentProps<'tr'> & VariantProps<typeof tableRowVariants>) {
   return (
     <tr
       role="row"
       data-slot="table-row"
-      className={cn(tableRowVariants({ interactive, tone }), className)}
+      className={cn(tableRowVariants({ interactive, tone, open }), className)}
       {...props}
     />
   )
@@ -89,15 +102,32 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
 }
 
 // No colour of its own: a cell takes the colour of its row, and the row that of the table.
-function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
+// `strong` is the cell that names the record of an open row: medium weight.
+const tableCellVariants = cva(
+  'h-8 px-2 py-0 align-middle text-sm whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+  {
+    variants: {
+      strong: {
+        true: 'font-medium',
+        false: '',
+      },
+    },
+    defaultVariants: {
+      strong: false,
+    },
+  },
+)
+
+function TableCell({
+  className,
+  strong,
+  ...props
+}: React.ComponentProps<'td'> & VariantProps<typeof tableCellVariants>) {
   return (
     <td
       role="cell"
       data-slot="table-cell"
-      className={cn(
-        'h-8 px-2 py-0 align-middle text-sm whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
-        className,
-      )}
+      className={cn(tableCellVariants({ strong }), className)}
       {...props}
     />
   )

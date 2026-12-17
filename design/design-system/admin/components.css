@@ -75,12 +75,14 @@
 }
 
 [data-variant='outline'][data-size],
+[data-variant='outline-danger'][data-size],
 [data-variant='ghost'][data-size] {
   background: transparent;
   color: var(--u-text);
 }
 
-[data-variant='outline'][data-size] {
+[data-variant='outline'][data-size],
+[data-variant='outline-danger'][data-size] {
   border-color: var(--u-field);
 }
 
@@ -88,6 +90,15 @@
 [data-variant='ghost'][data-size]:is(:hover, [data-force~='hover']) {
   background: color-mix(in srgb, var(--u-text) 8%, transparent);
   color: var(--u-text);
+}
+
+/* the outline with the letter in danger: an action that deletes, before it is confirmed */
+[data-variant='outline-danger'][data-size] {
+  color: var(--u-danger);
+}
+
+[data-variant='outline-danger'][data-size]:is(:hover, [data-force~='hover']) {
+  background: color-mix(in srgb, var(--u-text) 8%, transparent);
 }
 
 /* disabled: said by the muted text and the rule colour, never by opacity */
@@ -101,7 +112,8 @@
   background: var(--u-rule);
 }
 
-[data-variant='outline'][data-size]:is(:disabled, [aria-disabled='true']) {
+[data-variant='outline'][data-size]:is(:disabled, [aria-disabled='true']),
+[data-variant='outline-danger'][data-size]:is(:disabled, [aria-disabled='true']) {
   border-color: var(--u-rule);
 }
 
@@ -452,7 +464,8 @@ input[data-slot='form-control']:disabled,
   color: var(--u-muted);
 }
 
-/* the open record of the users list: background, a 4 px bar, the name in medium */
+/* the open record: in the app, the variant `open` of the row and the `strong` cell of
+   `ui/table.tsx`; the class here is only the hook of this portrait */
 [data-slot='table-row'].users-row-open,
 [data-slot='table-row'].users-row-open:hover {
   background: var(--u-row-open);
@@ -534,6 +547,48 @@ input[data-slot='form-control']:disabled,
 
 /* a waiting row: one bar of 12 px per column of text, at 60% of the column */
 [data-slot='table-row'][data-kind='wait'] [data-slot='skeleton'] {
+  width: 60%;
+  height: 12px;
+}
+
+/* ---------- the user sheet: the pairs, the wait, the sentences ---------- */
+
+.ds-sheet {
+  flex: 1 1 280px;
+  max-width: 624px;
+  padding: 24px;
+  background: var(--u-sheet);
+}
+
+.ds-sheet > .ds-cap {
+  margin: 0 0 12px;
+}
+
+/* label in a column of 200 px, one pair every 28 px */
+.ds-pairs {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  row-gap: calc(28px - var(--u-body-lh));
+  margin: 0;
+}
+
+.ds-pairs dt {
+  color: var(--u-muted);
+}
+
+.ds-pairs dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* waiting: a bar of 12 px at 60% of the column, in a box as high as the line it replaces */
+.ds-wait {
+  display: flex;
+  height: 1lh;
+  align-items: center;
+}
+
+.ds-wait > [data-slot='skeleton'] {
   width: 60%;
   height: 12px;
 }

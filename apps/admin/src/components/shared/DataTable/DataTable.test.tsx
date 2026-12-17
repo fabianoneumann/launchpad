@@ -316,6 +316,77 @@ describe('DataTable — os estados da região', () => {
   })
 })
 
+// The open row and the list as context are asked of the table by the screen; the skin of
+// both lives in `ui/table.tsx`.
+describe('DataTable — a linha aberta e o tom de contexto', () => {
+  it('a linha aberta leva o fundo e a barra, e a célula que a nomeia, o peso 500', () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={data}
+        isRowOpen={(row) => row.id === '2'}
+        rowTitleColumn="name"
+      />,
+    )
+
+    const open = screen.getByText('Bob').closest('tr')!
+    expect(open).toHaveClass('bg-row-open', 'text-foreground')
+    expect(open.className).not.toMatch(/hover:/)
+    expect(screen.getByText('Bob')).toHaveClass('font-medium')
+    expect(screen.getByText('2')).not.toHaveClass('font-medium')
+    const other = screen.getByText('Alice').closest('tr')!
+    expect(other).not.toHaveClass('bg-row-open')
+    expect(other).toHaveClass('hover:bg-accent')
+    expect(screen.getByText('Alice')).not.toHaveClass('font-medium')
+  })
+
+  it('a linha aberta de um registro apagado fica na cor do texto', () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={data}
+        isRowOpen={(row) => row.id === '2'}
+        isRowMuted={(row) => row.id === '2'}
+      />,
+    )
+
+    const open = screen.getByText('Bob').closest('tr')!
+    expect(open).toHaveClass('text-foreground')
+    expect(open).not.toHaveClass('text-muted-foreground')
+  })
+
+  it('como contexto: toda linha de dado apagada e sem realce, e a aberta com o fundo e o texto dela', () => {
+    render(<DataTable columns={columns} data={data} context isRowOpen={(row) => row.id === '2'} />)
+
+    const common = screen.getByText('Alice').closest('tr')!
+    expect(common).toHaveClass('text-muted-foreground')
+    expect(common.className).not.toMatch(/hover:/)
+    const open = screen.getByText('Bob').closest('tr')!
+    expect(open).toHaveClass('bg-row-open', 'text-foreground')
+    expect(open).not.toHaveClass('text-muted-foreground')
+    expect(open.className).not.toMatch(/hover:/)
+  })
+
+  it('como contexto: a mensagem e o vazio vão em texto apagado, qualquer que seja o tom pedido', () => {
+    const { rerender } = render(
+      <DataTable
+        columns={columns}
+        data={[]}
+        context
+        message={{ text: 'Falhou.', tone: 'danger' }}
+      />,
+    )
+    expect(screen.getByText('Falhou.')).toHaveClass('text-muted-foreground')
+    expect(screen.getByText('Falhou.')).not.toHaveClass('text-destructive')
+
+    rerender(<DataTable columns={columns} data={[]} context emptyState={{ text: 'Nada aqui.' }} />)
+    expect(screen.getByText('Nada aqui.')).toHaveClass('text-muted-foreground')
+
+    rerender(<DataTable columns={columns} data={[]} emptyState={{ text: 'Nada aqui.' }} />)
+    expect(screen.getByText('Nada aqui.')).not.toHaveClass('text-muted-foreground')
+  })
+})
+
 // The footer leaves the page while the region waits. Whoever used one of its controls is
 // owed the focus when it comes back: it must not be left on the body.
 describe('DataTable — o foco depois de usar o rodapé', () => {

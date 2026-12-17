@@ -202,6 +202,7 @@
 
       <h2>Botão</h2>
       <div class="ds-plane" id="ds-buttons"></div>
+      <p class="ds-cap" style="margin-top: 8px">O contorno em perigo (<code>outline-danger</code>) é o contorno com a letra em "perigo": a ação que exclui, antes de ser confirmada ("Excluir" na ficha do usuário). O fundo cheio em perigo fica só no botão que confirma.</p>
       <p class="ds-cap" style="margin-top: 8px">Tamanhos: padrão 40 px (formulário e diálogo), <code>sm</code> 32 px (linha), <code>icon</code> 32 × 32, <code>icon-xs</code> 24 × 24 (topo).</p>
       <div class="ds-plane ds-row" style="margin-top: 8px; align-items: center">
         <button type="button" data-variant="default" data-size="default">Padrão</button>
@@ -256,7 +257,20 @@
           </tbody>
         </table>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">Sem contorno, raio nem fundo próprio: a tabela fica no plano da lista. Cabeçalho e linhas de 32 px, com um fio de 1 px; cabeçalho em texto apagado e peso 400. Só a linha de dado realça sob o ponteiro, sem transição. A linha do excluído vai inteira em texto apagado, nunca por opacidade, e não tem lixeira.</p>
+      <p class="ds-cap" style="margin-top: 8px">Sem contorno, raio nem fundo próprio: a tabela fica no plano da lista. Cabeçalho e linhas de 32 px, com um fio de 1 px; cabeçalho em texto apagado e peso 400. Só a linha de dado realça sob o ponteiro, sem transição. A linha do excluído vai inteira em texto apagado, nunca por opacidade, e não tem lixeira. A linha aberta (a do registro que a ficha mostra) é propriedade do componente: fundo "linha aberta", barra de 4 px em "aberto" na primeira célula, texto comum e o nome em peso 500; não muda sob o ponteiro.</p>
+
+      <h3>A lista em tom de contexto, sob a ficha coberta</h3>
+      <div class="ds-plane">
+        <table data-slot="table" role="table">
+          <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th></tr></thead>
+          <tbody data-slot="table-body" role="rowgroup">
+            <tr data-slot="table-row" role="row" data-tone="muted"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Member User</td><td data-slot="table-cell" role="cell">member@test.com</td><td data-slot="table-cell" role="cell"><span>Member</span></td></tr>
+            <tr data-slot="table-row" role="row" class="users-row-open"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Logout Test</td><td data-slot="table-cell" role="cell">logout@test.com</td><td data-slot="table-cell" role="cell"><span class="ds-word-strong">Admin</span></td></tr>
+            <tr data-slot="table-row" role="row" data-tone="muted"><td data-slot="table-cell" role="cell"><a class="users-icon-target" href="#" aria-label="Ver detalhes"><svg aria-hidden="true"><use href="#i-eye" /></svg></a></td><td data-slot="table-cell" role="cell">Regular User</td><td data-slot="table-cell" role="cell">user@test.com</td><td data-slot="table-cell" role="cell"><span>User</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">Com a ficha por cima (de 1024 a 1919 px), a tabela inteira vai em texto apagado e nenhuma linha realça sob o ponteiro; só a linha aberta segue em texto comum. As linhas e as mensagens seguem a propriedade <code>context</code> da tabela de dados; o título da lista em apagado segue no CSS da tela.</p>
 
       <h3>O registro reagrupado, abaixo de 1024 px</h3>
       <div class="ds-plane ds-regroup">
@@ -342,6 +356,37 @@
       </div>
       <p class="ds-cap" style="margin-top: 8px">O cabeçalho fica de pé em todos. A mensagem é uma linha da tabela, de 48 px no mínimo, à esquerda, sem ícone, e não realça. A ordem, quando mais de um vale: espera, mensagem (sem permissão, erro, fora do intervalo), vazio, conteúdo. Na lista de usuários, só o erro de leitura tem botão.</p>
 
+      <h2>Ficha do usuário</h2>
+      <div class="ds-row">
+        <div class="ds-sheet">
+          <p class="ds-cap">com o registro, os pares de "Informações": rótulo em coluna de 200 px, um par a cada 28 px</p>
+          <dl class="ds-pairs">
+            <dt>ID</dt><dd class="tabular-nums">3f2b8c1e-5a47-4d09-9e61-7c0d2a4b6f18</dd>
+            <dt>Nome</dt><dd>Member User</dd>
+            <dt>Email</dt><dd>member@test.com</dd>
+            <dt>Perfil</dt><dd>Member</dd>
+            <dt>Status</dt><dd>Ativo</dd>
+          </dl>
+        </div>
+        <div class="ds-sheet" aria-busy="true">
+          <p class="ds-cap">espera: os rótulos de pé e uma barra de 12 px, a 60% da coluna, no lugar de cada valor</p>
+          <dl class="ds-pairs">
+            <dt>ID</dt><dd><div class="ds-wait" aria-hidden="true"><div data-slot="skeleton"></div></div></dd>
+            <dt>Nome</dt><dd><div class="ds-wait" aria-hidden="true"><div data-slot="skeleton"></div></div></dd>
+            <dt>Email</dt><dd><div class="ds-wait" aria-hidden="true"><div data-slot="skeleton"></div></div></dd>
+            <dt>Perfil</dt><dd><div class="ds-wait" aria-hidden="true"><div data-slot="skeleton"></div></div></dd>
+            <dt>Status</dt><dd><div class="ds-wait" aria-hidden="true"><div data-slot="skeleton"></div></div></dd>
+          </dl>
+        </div>
+      </div>
+      <div class="ds-row" style="margin-top: 16px">
+        <div class="ds-sheet" style="flex: 1 1 100%"><p class="ds-cap">erro de leitura (500 ou rede), de 390 px para cima: o botão na mesma linha, 12 px depois da frase. A frase fica no lugar dos pares, entre "Informações" e "Datas", que não aparecem neste retrato</p><div class="ds-message"><span><span class="ds-word-danger" role="alert">Não foi possível carregar os dados.</span></span><button type="button" data-variant="outline" data-size="sm">Tentar de novo</button></div></div>
+        <div class="ds-sheet" style="flex: 0 0 240px"><p class="ds-cap">erro de leitura, quando não cabe na linha (abaixo de 390 px): o botão desce, a 8 px</p><div class="ds-message"><span><span class="ds-word-danger" role="alert">Não foi possível carregar os dados.</span></span><button type="button" data-variant="outline" data-size="sm">Tentar de novo</button></div></div>
+        <div class="ds-sheet"><p class="ds-cap">sem permissão (403)</p><div class="ds-message"><span><span role="status">Você não tem permissão para acessar esta página</span></span></div></div>
+        <div class="ds-sheet"><p class="ds-cap">não disponível (404, ou 400 de um ID que não é um)</p><div class="ds-message"><span><span role="status">Este usuário não está disponível.</span></span></div></div>
+      </div>
+      <p class="ds-cap" style="margin-top: 8px">A ficha mostra uma coisa por vez, nesta ordem: o registro na tela (uma releitura que falha não o tira), a espera, sem permissão, não disponível, erro de leitura. Sem registro, o título e a trilha dizem "Usuário" (na espera, uma barra) e não há nenhum "—" nem botão de ação. A frase vai em 16/22, à esquerda, sem ícone e sem caixa; só o erro de leitura tem botão, 12 px depois dela, e nele "Informações" e "Datas" ficam de pé. Abaixo de 1024 px o rótulo vai acima do valor.</p>
+
       <h2>Diálogo</h2>
       <div class="ds-row">
         <div class="ds-veil">
@@ -411,6 +456,9 @@
         <tr><td>2026-12-17</td><td>Perfil, validado e status se dizem por palavra, nunca só por cor nem por opacidade; o excluído vai em texto apagado.</td><td>Selo em pílula e ícone de estado são sinais de tela gerada, e a opacidade derruba o contraste.</td><td>O painel inteiro</td></tr>
         <tr><td>2026-12-17</td><td>Os estados de uma região têm ordem: espera, mensagem (sem permissão, erro de leitura, fora do intervalo), vazio, conteúdo. Só o erro de leitura tem botão ("Tentar de novo").</td><td>Uma leitura que falha não pode se mostrar como lista vazia; quem não tem permissão não tem o que tentar de novo.</td><td>A lista de usuários; o dashboard ainda não diz o erro de leitura</td></tr>
         <tr><td>2026-12-17</td><td>Abaixo de 1024 px, o registro se reagrupa dentro da própria linha, sem rolagem lateral e sem trocar a árvore.</td><td>É o mesmo corte da moldura e da ficha; a linha continua linha, com suas células, para quem lê pela árvore.</td><td>A lista de usuários</td></tr>
+        <tr><td>2026-12-17</td><td>A ficha do usuário mostra uma coisa por vez, nesta ordem: o registro na tela, a espera, sem permissão (403), não disponível (404 e 400), erro de leitura. O registro na tela vence a releitura que falha.</td><td>A ficha parava em "..." em toda falha; e quem está lendo uma pessoa não a perde porque uma releitura de fundo falhou.</td><td>A ficha do usuário; na lista, a releitura que falha troca as linhas pela frase</td></tr>
+        <tr><td>2026-12-17</td><td>Sem registro para mostrar, nenhum "—": o travessão é o valor que falta num registro lido, e não o sinal de que ainda não se leu.</td><td>Na espera, as datas diziam "—" como se a pessoa não tivesse data.</td><td>A ficha do usuário</td></tr>
+        <tr><td>2026-12-17</td><td>A cor da linha aberta mora no componente de tabela (variante <code>open</code> da linha), e o tom das linhas sob a ficha coberta, na tabela de dados (propriedade <code>context</code>), e não no CSS da tela.</td><td>Era CSS de fora preso ao <code>data-slot</code>, que a terceira camada existe para acabar.</td><td>O componente de tabela</td></tr>
       </table>
     </div>
 
@@ -435,7 +483,7 @@
       for (const r of tokens.radii) document.getElementById('ds-radii').append(el('div', `<div class="ds-box" style="width:48px;height:48px;border-radius:${r}px"></div><span class="ds-cap">${r}</span>`))
       for (const s of tokens.spacing) document.getElementById('ds-spacing').append(el('div', `<div style="display:flex;align-items:center;gap:8px"><div class="ds-bar" style="width:${s}px"></div><span class="ds-cap">${s}</span></div>`))
 
-      const variants = [['default', 'Principal'], ['outline', 'Contorno'], ['ghost', 'Sem fundo'], ['destructive', 'Perigo']]
+      const variants = [['default', 'Principal'], ['outline', 'Contorno'], ['outline-danger', 'Contorno em perigo'], ['ghost', 'Sem fundo'], ['destructive', 'Perigo']]
       const states = [['', 'em repouso'], ['data-force="hover"', 'sob o ponteiro'], ['data-force="focus"', 'em foco'], ['disabled', 'desabilitado']]
       const buttons = el('table', '<tr><th></th>' + states.map((s) => `<th>${s[1]}</th>`).join('') + '</tr>')
       for (const [v, label] of variants) {

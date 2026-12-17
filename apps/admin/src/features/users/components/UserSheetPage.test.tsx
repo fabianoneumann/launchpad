@@ -174,6 +174,26 @@ describe('a regra dos três desenhos, nas larguras de borda', () => {
     expect(screen.getAllByRole('button', { name: /excluir/i })).toHaveLength(3)
   })
 
+  it.each([
+    [1023, 'flush', true],
+    [1024, 'right', false],
+    [1919, 'right', false],
+    [1920, 'docked', false],
+  ])(
+    '%i px: a borda da ficha é "%s"; os rótulos sobem sobre o valor só na página inteira (%s)',
+    async (width, edge, stacked) => {
+      setWidth(width)
+      renderSheet()
+      const sheet = await sheetReady()
+
+      expect(sheet).toHaveAttribute('data-edge', edge)
+      // "Informações" and "Datas": each list of pairs follows the drawing
+      const lists = sheet.querySelectorAll('dl')
+      expect(lists).toHaveLength(2)
+      for (const list of lists) expect(list.hasAttribute('data-stacked')).toBe(stacked)
+    },
+  )
+
   it('um h1 só, o nome na ficha; "Usuários" deixa de ser heading; a ficha é região, não diálogo', async () => {
     setWidth(1280)
     renderSheet()

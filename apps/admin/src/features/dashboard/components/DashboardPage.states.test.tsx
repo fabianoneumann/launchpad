@@ -261,6 +261,61 @@ describe('DashboardPage: "Tentar de novo" do resumo', () => {
     await within(summary()).findByRole('alert')
     expect(elsewhere).toHaveFocus()
   })
+
+  it('se a pessoa clicou numa área vazia durante a espera, o botão não toma o foco do body', async () => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    const calls = inTurn(STATS_URL, [
+      status(500),
+      async () => {
+        await held
+        return HttpResponse.json({ message: 'erro' }, { status: 500 })
+      },
+    ])
+    const user = userEvent.setup()
+    renderPage()
+    await within(summary()).findByRole('alert')
+
+    retryIn(summary()).focus()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+    await waitFor(() => expect(calls.count).toBe(2))
+    // a click on nothing: the title loses the focus to no element, and the body has it
+    await user.click(document.body)
+    expect(document.body).toHaveFocus()
+    release()
+
+    await within(summary()).findByRole('alert')
+    expect(document.body).toHaveFocus()
+  })
+
+  it('depois de um "Tentar de novo" que falhou, uma releitura de fundo não leva a região à espera', async () => {
+    const calls = inTurn(STATS_URL, [status(500), status(500), never])
+    const user = userEvent.setup()
+    const { queryClient } = renderPage()
+    await within(summary()).findByRole('alert')
+    await user.click(retryIn(summary()))
+    await waitFor(() => expect(calls.count).toBe(2))
+    await within(summary()).findByRole('alert')
+
+    void queryClient.refetchQueries({ queryKey: ['dashboard', 'stats'] })
+    await waitFor(() => expect(calls.count).toBe(3))
+
+    expect(within(summary()).getByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
+    expect(summary()).not.toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('com o foco no botão, se uma releitura de fundo dá certo e ele some, o foco vai ao título', async () => {
+    inTurn(STATS_URL, [status(500), ok(stats)])
+    const { queryClient } = renderPage()
+    await within(summary()).findByRole('alert')
+    retryIn(summary()).focus()
+
+    await queryClient.refetchQueries({ queryKey: ['dashboard', 'stats'] })
+
+    await within(summary()).findByText('42')
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+  })
 })
 
 describe('DashboardPage: os estados da tabela de recentes', () => {
@@ -310,6 +365,18 @@ describe('DashboardPage: os estados da tabela de recentes', () => {
 
     expect(await within(table()).findByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
     expect(within(table()).queryByText('Alice Silva')).not.toBeInTheDocument()
+  })
+
+  it('com a frase do erro e sem dado, uma releitura de fundo não troca a frase pelas linhas de espera', async () => {
+    const calls = inTurn(RECENT_URL, [status(500), never])
+    const { queryClient } = renderPage()
+    await within(table()).findByRole('alert')
+
+    void queryClient.refetchQueries({ queryKey: ['dashboard', 'recent-users'] })
+    await waitFor(() => expect(calls.count).toBe(2))
+
+    expect(within(table()).getByRole('alert')).toHaveTextContent(REGION_TEXTS.readError)
+    expect(table()).not.toHaveAttribute('aria-busy', 'true')
   })
 
   it('"Tentar de novo" repete só a leitura dos recentes, e traz as linhas', async () => {

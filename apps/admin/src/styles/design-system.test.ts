@@ -294,4 +294,21 @@ describe('a página do design system e as respostas da entrega (issue #98)', () 
     expect(contrast(edge, rgba(dark['--u-drawer']))).toBeGreaterThanOrEqual(3)
     expect(contrast(edge, rgba(dark['--u-sheet']))).toBeGreaterThanOrEqual(3)
   })
+
+  // Decision 16 in the portrait (review of issue #98): only "Informações pessoais" reads, so
+  // only it shows the wait; "Alterar senha" stands, usable, in the wait and in the error.
+  it('o retrato do perfil: a espera só em "Informações pessoais", e "Alterar senha" usável', () => {
+    const profile = page.match(
+      /<div class="sheet-surface ds-profile">([\s\S]*?)\n {6}<\/div>\n/,
+    )![1]
+    const sections = profile.split(/(?=<div[^>]*>\s*<p class="section-title">)/).slice(1)
+    const of = (title: string) => sections.find((html) => html.includes(`>${title}</p>`))!
+    const personal = of('Informações pessoais')
+    const password = of('Alterar senha')
+    expect(personal).toMatch(/aria-busy="true"/)
+    expect(personal).toMatch(/data-slot="skeleton"/)
+    expect(password).not.toMatch(/aria-busy|data-slot="skeleton"/)
+    expect(password.match(/<input[^>]*type="password"/g) ?? []).toHaveLength(3)
+    expect(password).toMatch(/<button[^>]*>Alterar senha<\/button>/)
+  })
 })

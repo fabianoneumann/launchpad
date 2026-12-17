@@ -455,27 +455,27 @@
 
       <h2>Perfil</h2>
       <div class="sheet-surface ds-profile">
-        <div>
+        <div aria-busy="true">
           <p class="section-title">Informações pessoais</p>
           <p class="section-note">Atualize seu nome de exibição.</p>
           <div class="ds-fields">
-            <div class="ds-field"><label data-slot="label">Nome</label><input data-slot="input" value="Member User" /></div>
-            <div class="ds-field"><label data-slot="label">Email</label><input data-slot="input" disabled value="member@test.com" /></div>
-            <div><button type="button" data-variant="default" data-size="default">Salvar alterações</button></div>
-          </div>
-        </div>
-        <div aria-busy="true">
-          <p class="section-title">Alterar senha</p>
-          <p class="section-note">Após salvar, você será redirecionado para o login.</p>
-          <div class="ds-fields">
-            <div class="ds-field"><span data-slot="label">Senha atual</span><div data-slot="skeleton" aria-hidden="true"></div></div>
-            <div class="ds-field"><span data-slot="label">Nova senha</span><div data-slot="skeleton" aria-hidden="true"></div></div>
-            <div class="ds-field"><span data-slot="label">Confirmar nova senha</span><div data-slot="skeleton" aria-hidden="true"></div></div>
+            <div class="ds-field"><span data-slot="label">Nome</span><div data-slot="skeleton" aria-hidden="true"></div></div>
+            <div class="ds-field"><span data-slot="label">Email</span><div data-slot="skeleton" aria-hidden="true"></div></div>
             <div class="ds-button-place"></div>
           </div>
         </div>
+        <div>
+          <p class="section-title">Alterar senha</p>
+          <p class="section-note">Após salvar, você será redirecionado para o login.</p>
+          <div class="ds-fields">
+            <div class="ds-field"><label data-slot="label">Senha atual</label><input data-slot="input" type="password" /></div>
+            <div class="ds-field"><label data-slot="label">Nova senha</label><input data-slot="input" type="password" /></div>
+            <div class="ds-field"><label data-slot="label">Confirmar nova senha</label><input data-slot="input" type="password" /></div>
+            <div><button type="button" data-variant="default" data-size="default">Alterar senha</button></div>
+          </div>
+        </div>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">Uma ficha em bloco, da largura do conteúdo até 1104 px, com duas colunas iguais a 32 px uma da outra de 1024 px para cima; abaixo disso uma coluna só, com um fio entre as duas seções. A descrição vai em texto apagado, 4 px abaixo do título, e o primeiro campo 16 px abaixo dela. Neste retrato a coluna da esquerda está com o dado e a da direita mostra a espera: cada rótulo de pé como texto, um bloco com a caixa do campo (40 px) no lugar de cada campo, o lugar do botão guardado e nenhum botão. No app, só "Informações pessoais" lê: só ela mostra a espera, a frase de erro de leitura (com "Tentar de novo", no lugar dos campos) e a linha de aviso da releitura que falha; "Alterar senha" não lê nada e fica sempre usável. A ordem dos estados: a espera, os formulários com o dado na tela, o erro de leitura.</p>
+      <p class="ds-cap" style="margin-top: 8px">Uma ficha em bloco, da largura do conteúdo até 1104 px, com duas colunas iguais a 32 px uma da outra de 1024 px para cima; abaixo disso uma coluna só, com um fio entre as duas seções. A descrição vai em texto apagado, 4 px abaixo do título, e o primeiro campo 16 px abaixo dela. Neste retrato, a espera: só "Informações pessoais" lê, então só ela espera, com cada rótulo de pé como texto, um bloco com a caixa do campo (40 px) no lugar de cada campo, o lugar do botão guardado e nenhum botão; "Alterar senha" não lê nada e fica de pé e usável, com os três campos e o botão, na espera e no erro de leitura. A frase de erro de leitura (com "Tentar de novo", no lugar dos campos) e a linha de aviso da releitura que falha também são só de "Informações pessoais". A ordem dos estados: a espera, os formulários com o dado na tela, o erro de leitura.</p>
 
       <h2>Ficha de entrada</h2>
       <p class="ds-cap">As cinco telas fora da moldura (login, esqueci a senha, redefinir senha, 403 e 404) usam uma ficha só, sobre o plano da gaveta: 440 px (a janela menos 32 px quando não cabe), raio de 10, 24 px de respiro, sem sombra; no escuro, a linha fina da borda da ficha do usuário (1 px em "borda da ficha", 4,94 contra a gaveta), e no claro, só o tom. De 1024 px de janela para cima, o centro dela fica a 61,8% da largura; abaixo, centrada. O topo é fixo, o que centra a ficha do login em repouso, e a ficha cresce para baixo. Neste retrato o palco é uma faixa da página, e não a janela.</p>

@@ -12,10 +12,10 @@ const buttonVariants = cva(
         default:
           'bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-border aria-disabled:bg-border',
         outline:
-          'border-input bg-transparent text-foreground hover:bg-foreground/8 aria-expanded:bg-foreground/8 disabled:border-border aria-disabled:border-border',
+          'border-input bg-transparent text-foreground hover:bg-foreground/8 aria-expanded:bg-foreground/8',
         // the outline with the letter in danger: an action that deletes, before it is confirmed
         'outline-danger':
-          'border-input bg-transparent text-destructive hover:bg-foreground/8 aria-expanded:bg-foreground/8 disabled:border-border aria-disabled:border-border',
+          'border-input bg-transparent text-destructive hover:bg-foreground/8 aria-expanded:bg-foreground/8',
         secondary:
           'bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
         ghost: 'bg-transparent text-foreground hover:bg-foreground/8 aria-expanded:bg-foreground/8',

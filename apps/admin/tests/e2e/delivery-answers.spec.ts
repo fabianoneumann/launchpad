@@ -301,6 +301,79 @@ for (const theme of THEMES) {
     })
   })
 
+  test.describe(`a lista de usuários, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await useTheme(page, theme)
+      await loginAsAdmin(page)
+    })
+
+    test('de 1024 a 1151 px a tabela cabe, sem rolar de lado', async ({ page }) => {
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      await expect(page.locator('[data-user-eye]').first()).toBeVisible()
+      for (const width of [1024, 1100, 1151, 1152, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        const box = await page
+          .locator('.users-list [data-slot="table-container"]')
+          .evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }))
+        expect(box.scroll, `a ${width} px`).toBeLessThanOrEqual(box.client)
+        const page_ = await page.evaluate(() => document.documentElement.scrollWidth)
+        expect(page_, `a ${width} px`).toBeLessThanOrEqual(width)
+      }
+    })
+
+    test('a lixeira fica na cor do texto; em perigo só com o ponteiro em cima ou no foco do teclado', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      const text = await tokenColour(page, '--u-text')
+      const danger = await tokenColour(page, '--u-danger')
+      const trash = page
+        .getByRole('row', { name: /member@test\.com/ })
+        .getByRole('button', { name: 'Excluir' })
+      await expect(trash).toHaveCSS('color', text)
+      await trash.hover()
+      await expect(trash).toHaveCSS('color', danger)
+      await page.mouse.move(0, 0)
+      await expect(trash).toHaveCSS('color', text)
+      // by the keyboard: Tab from the eye of the same row reaches it
+      await page
+        .getByRole('row', { name: /member@test\.com/ })
+        .getByRole('link', { name: 'Ver detalhes' })
+        .focus()
+      await page.keyboard.press('Tab')
+      await expect(trash).toBeFocused()
+      await expect(trash).toHaveCSS('color', danger)
+    })
+
+    test('na própria conta, os desligados têm o contorno visível: 3:1 ou mais contra o fundo', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      const own = page.getByRole('row', { name: /admin-login@test\.com/ })
+      const trash = own.getByRole('button', { name: 'Excluir' })
+      await expect(trash).toBeDisabled()
+      const list = await tokenColour(page, '--u-list')
+      const ring = await trash.evaluate((el) => {
+        const shadow = getComputedStyle(el).boxShadow
+        return shadow.match(/rgba?\([^)]*\)/)?.[0] ?? 'none'
+      })
+      expect(ring, 'a lixeira desligada sem contorno').not.toBe('none')
+      expect(contrast(ring, list)).toBeGreaterThanOrEqual(3)
+
+      await own.getByRole('link', { name: 'Ver detalhes' }).click()
+      const sheet = page.getByRole('region', { name: 'Ficha do usuário' })
+      const ground = await tokenColour(page, '--u-sheet')
+      for (const name of ['Alterar Perfil', 'Excluir']) {
+        const button = sheet.getByRole('button', { name, exact: true })
+        await expect(button).toBeDisabled()
+        const border = await button.evaluate((el) => getComputedStyle(el).borderTopColor)
+        expect(contrast(border, ground), name).toBeGreaterThanOrEqual(3)
+      }
+    })
+  })
+
   test.describe(`a moldura, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
     test.beforeEach(async ({ page }) => {
       await useTheme(page, theme)

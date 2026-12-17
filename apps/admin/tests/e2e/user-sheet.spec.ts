@@ -75,22 +75,38 @@ test.describe('Columns of the users list', () => {
     return seedRows(page).evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height))
   }
 
-  for (const width of [1024, 1920]) {
-    test(`a ${width} px, em /users, o e-mail comum não quebra a linha`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 })
-      await loginAsAdmin(page)
-      await page.goto('/users')
-      await expect(seedRows(page).first()).toBeVisible()
+  test('a 1920 px, em /users, o e-mail comum não quebra a linha', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 })
+    await loginAsAdmin(page)
+    await page.goto('/users')
+    await expect(seedRows(page).first()).toBeVisible()
 
-      const heights = await rowHeights(page)
-      expect(heights.length).toBeGreaterThan(3)
-      expect(Math.max(...heights)).toBeLessThanOrEqual(33)
-      // the table scrolls in its own container: the page never scrolls sideways
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      )
-    })
-  }
+    const heights = await rowHeights(page)
+    expect(heights.length).toBeGreaterThan(3)
+    expect(Math.max(...heights)).toBeLessThanOrEqual(33)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+
+  // issue #98, decision 9: from 1024 to 1151 px the columns narrow until the table fits, and
+  // an address that does not fit wraps, on two lines at most
+  test('a 1024 px, em /users, a tabela cabe sem rolar de lado, e o e-mail comum cabe em duas linhas', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await loginAsAdmin(page)
+    await page.goto('/users')
+    await expect(seedRows(page).first()).toBeVisible()
+
+    const heights = await rowHeights(page)
+    expect(heights.length).toBeGreaterThan(3)
+    expect(Math.max(...heights)).toBeLessThanOrEqual(55)
+    expect(
+      await page
+        .locator('table')
+        .evaluate((table) => table.parentElement!.scrollWidth <= table.parentElement!.clientWidth),
+    ).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
 
   test('a 390 px, o registro se reagrupa na própria linha, sem rolagem lateral', async ({
     page,

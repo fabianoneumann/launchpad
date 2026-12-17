@@ -43,7 +43,8 @@ export function RegionMessageRow({
 }: RegionMessageRowProps) {
   return (
     <TableRow data-kind="message">
-      <TableCell colSpan={colSpan} className="h-12 py-2 whitespace-normal">
+      {/* 48 px with the rule: 7.5 px above and below a 32 px action, and half the rule each */}
+      <TableCell colSpan={colSpan} className="h-12 py-[7.5px] whitespace-normal">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {children ?? (
             <div className="flex flex-wrap gap-x-2">

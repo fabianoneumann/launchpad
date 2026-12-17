@@ -212,17 +212,53 @@ describe('a regra dos três desenhos, nas larguras de borda', () => {
     expect(screen.getByRole('region', { name: SHEET })).toBe(sheet)
   })
 
-  it('se a leitura da lista falha, o plano fica liso: filtros de pé, sem tabela nem vazio', async () => {
+  it('se a leitura da lista falha, ancorada: a tabela de pé com a frase e o botão vivo, sem o vazio', async () => {
     server.use(http.get(`${API_BASE}/users`, () => HttpResponse.json(null, { status: 500 })))
     setWidth(1920)
     renderSheet()
     await sheetReady()
 
-    await waitFor(() => expect(screen.queryByRole('table')).not.toBeInTheDocument())
+    const table = await screen.findByRole('table')
+    expect(await within(table).findByRole('alert')).toHaveTextContent(
+      'Não foi possível carregar os dados.',
+    )
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(8)
     expect(screen.getByPlaceholderText(/buscar/i)).toBeInTheDocument()
     expect(screen.getByText('Usuários', { selector: '.users-page-title' })).toBeInTheDocument()
     expect(screen.queryByText('Nenhum usuário encontrado')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Próxima página' })).not.toBeInTheDocument()
+    expect(document.querySelector('[inert]')).toBeNull()
+
+    // the button works: it reads the list again
+    const before = listRequests.length
+    server.use(
+      http.get(`${API_BASE}/users`, ({ request }) => {
+        listRequests.push(new URL(request.url))
+        return HttpResponse.json({ users: [alice, bob], total: 2 })
+      }),
+    )
+    await userEvent.click(within(table).getByRole('button', { name: 'Tentar de novo' }))
+    await screen.findByRole('row', { name: /bob@test\.com/ })
+    expect(listRequests.length).toBe(before + 1)
+  })
+
+  it('se a leitura da lista falha, coberta: a frase fica, apagada, e o botão sai da árvore e do Tab', async () => {
+    server.use(http.get(`${API_BASE}/users`, () => HttpResponse.json(null, { status: 500 })))
+    setWidth(1280)
+    renderSheet()
+    await sheetReady()
+
+    const phrase = await screen.findByText('Não foi possível carregar os dados.')
+    expect(phrase.closest('table')).not.toBeNull()
+    expect(phrase).toHaveClass('text-muted-foreground')
+    expect(phrase).not.toHaveClass('text-destructive')
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
+    const button = screen.getByText('Tentar de novo').closest('button')!
+    expect(button.closest('[aria-hidden="true"]')).toHaveAttribute('inert')
+    for (const hidden of document.querySelectorAll('[aria-hidden="true"]:not(svg)')) {
+      expect(hidden).toHaveAttribute('inert')
+    }
+    expect(screen.queryByText('Nenhum usuário encontrado')).not.toBeInTheDocument()
   })
 })
 

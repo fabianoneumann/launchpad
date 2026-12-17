@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isAxiosError } from 'axios'
 import { Eye, Plus, Trash2 } from 'lucide-react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from '@tanstack/react-router'
@@ -25,7 +26,7 @@ import { RoleBadge } from '@/components/shared/RoleBadge'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { ValidatedWord } from '@/components/shared/ValidatedWord'
 import { REGION_TEXTS } from '@/lib/region-texts'
-import { EmptyState } from '@/components/shared/EmptyState'
+import type { RegionMessage } from '@/components/shared/RegionMessageRow'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -59,13 +60,8 @@ interface UsersListProps {
 
 export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const { page, perPage, role, search, status } = state
-  const { data, isLoading, isError, isFetching, dataUpdatedAt, errorUpdatedAt } = useUsers({
-    page,
-    perPage,
-    role,
-    search,
-    status,
-  })
+  const { data, error, isLoading, isError, isFetching, dataUpdatedAt, errorUpdatedAt, refetch } =
+    useUsers({ page, perPage, role, search, status })
   const deleteUser = useDeleteUser()
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
   // The name outlives the target, so the sentence does not change while the dialog closes.
@@ -74,6 +70,14 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
   const currentUser = useAuthStore((s) => s.user)
   const rootRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const retryRef = useRef<HTMLButtonElement>(null)
+  // The reading "Tentar de novo" asked for, by the state it was asked in: while it does
+  // not answer the region waits, even with rows of an older reading in the cache.
+  const listKey = JSON.stringify([page, perPage, role, search, status])
+  const [retryOf, setRetryOf] = useState<string | null>(null)
+  // The retry button had the focus when it was pressed: it is owed the focus back if the
+  // reading fails again.
+  const retryHadFocus = useRef(false)
 
   const underSheet = sheet !== undefined
   const access = sheet ? listAccessFor(sheet.layout) : undefined
@@ -130,6 +134,55 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     status,
     onStateChange,
   ])
+
+  // What the region shows, in this order: waiting; no permission; reading error (even
+  // with older rows kept); out of range; empty; content.
+  const retrying = retryOf === listKey && isFetching
+  const waiting = isLoading || retrying
+  const forbidden = isError && isAxiosError(error) && error.response?.status === 403
+  const readError = isError && !forbidden
+  const outOfRange = !isError && !!data && data.users.length === 0 && data.total > 0
+  const showRetry = readError && !waiting
+
+  function retry() {
+    retryHadFocus.current = document.activeElement === retryRef.current
+    // The button leaves the tree while the region waits: the focus goes to the title of
+    // the list, so it does not fall on the body.
+    if (retryHadFocus.current) titleRef.current?.focus()
+    setRetryOf(listKey)
+    void refetch().finally(() => setRetryOf(null))
+  }
+
+  // The retry failed again: the button is back, and takes the focus it had, unless the
+  // focus has gone elsewhere meanwhile. When the retry works, the focus stays on the title.
+  useEffect(() => {
+    if (waiting || !retryHadFocus.current) return
+    retryHadFocus.current = false
+    if (showRetry && document.activeElement === titleRef.current) retryRef.current?.focus()
+  }, [waiting, showRetry])
+
+  let message: RegionMessage | undefined
+  if (forbidden) {
+    message = { text: REGION_TEXTS.forbidden }
+  } else if (readError) {
+    message = {
+      text: REGION_TEXTS.readError,
+      role: 'alert',
+      // under a covered sheet the list is context: muted text, and no control in the tree
+      tone: access?.controlsHidden ? 'muted' : 'danger',
+      action: (
+        <span {...controlsOut}>
+          <Button ref={retryRef} type="button" variant="outline" size="sm" onClick={retry}>
+            {REGION_TEXTS.retry}
+          </Button>
+        </span>
+      ),
+    }
+  } else if (outOfRange) {
+    message = { text: REGION_TEXTS.outOfRange }
+  }
+  // The footer needs the total: it shows only over content and over a page out of range.
+  const footerTotal = waiting || isError ? undefined : data?.total
 
   function navigate(patch: Partial<UsersListState>) {
     if (patch.perPage !== undefined) {
@@ -238,10 +291,6 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
     })
   }
 
-  // With the sheet open, a failed reading leaves the plane of the list bare: the page
-  // header and the filters stay, the table, the footer and the empty state do not.
-  const showTable = !(underSheet && isError)
-
   return (
     <div ref={rootRef} className="users-list">
       <PageLayout
@@ -303,30 +352,27 @@ export function UsersList({ state, onStateChange, sheet }: UsersListProps) {
             </Select>
           </div>
 
-          {showTable && (
-            <DataTable
-              columns={columns}
-              data={data?.users ?? []}
-              isLoading={isLoading}
-              rowCount={data?.total}
-              pagination={{
-                page,
-                pageSize: perPage,
-                onPageChange: (p) => navigate({ page: p }),
-                onPageSizeChange: (size) => navigate({ perPage: size, page: 1 }),
-              }}
-              rowClassName={(row) => (row.id === sheet?.openUserId ? 'users-row-open' : '')}
-              isRowMuted={(row) => !!row.deleted_at}
-              columnAttrs={(columnId) => ({
-                className: COLUMN_CLASS[columnId],
-                ...(access?.hiddenColumns.includes(columnId) ? OUT_OF_TREE : undefined),
-              })}
-              paginationAttrs={controlsOut}
-              emptyState={
-                <EmptyState title={REGION_TEXTS.noUsers} description={REGION_TEXTS.noUsersHint} />
-              }
-            />
-          )}
+          <DataTable
+            columns={columns}
+            data={data?.users ?? []}
+            isLoading={waiting}
+            rowCount={footerTotal}
+            message={message}
+            pagination={{
+              page,
+              pageSize: perPage,
+              onPageChange: (p) => navigate({ page: p }),
+              onPageSizeChange: (size) => navigate({ perPage: size, page: 1 }),
+            }}
+            rowClassName={(row) => (row.id === sheet?.openUserId ? 'users-row-open' : '')}
+            isRowMuted={(row) => !!row.deleted_at}
+            columnAttrs={(columnId) => ({
+              className: COLUMN_CLASS[columnId],
+              ...(access?.hiddenColumns.includes(columnId) ? OUT_OF_TREE : undefined),
+            })}
+            paginationAttrs={controlsOut}
+            emptyState={{ text: REGION_TEXTS.noUsers, secondary: REGION_TEXTS.noUsersHint }}
+          />
         </div>
 
         <ConfirmDialog

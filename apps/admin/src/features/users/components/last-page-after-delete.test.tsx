@@ -266,12 +266,13 @@ describe('excluir a única pessoa da última página (issue 76)', () => {
     expect(await screen.findByText('Nenhum usuário encontrado')).toBeInTheDocument()
   })
 
-  it('a página além da última, sem exclusão antes: fica como hoje', async () => {
+  it('a página além da última, sem exclusão antes: diz que está fora do intervalo, sem navegar', async () => {
     deleted = true
     server.use(listOf21(alice))
     renderUsers()
 
     expect(await screen.findByText('3 / 2')).toBeInTheDocument()
+    expect(screen.getByText('Esta página está fora do intervalo.')).toBeInTheDocument()
     expect(vi.mocked(router.navigate)).not.toHaveBeenCalled()
   })
 

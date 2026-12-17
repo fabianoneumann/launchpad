@@ -1,0 +1,68 @@
+/*
+ * The tokens of the panel (admin redesign, part 1). The fifteen colours are written here
+ * and nowhere else in `src/`: the theme variables of `index.css`, the base
+ * components, the shell and the users stage all read them. The design system page
+ * (`design/design-system/admin/index.html`, from the root) carries the same values in its token block, and
+ * `src/styles/design-system.test.ts` fails when the two disagree.
+ */
+:root {
+  /* planes, from the darkest to the lightest */
+  --u-drawer: #dde2e7;
+  --u-list: #ebeef1;
+  --u-sheet: #ffffff;
+  --u-row-open: #d5e7e5;
+  --u-hover: #d4dadf;
+  /* lines */
+  --u-rule: #cbd2d9;
+  --u-field: #74808c;
+  /* text and signals */
+  --u-text: #18202a;
+  --u-muted: #4f5a66;
+  --u-open: #0f6b66;
+  --u-danger: #b3261e;
+  --u-warning: #7a5200;
+  --u-veil: rgb(24 32 42 / 45%);
+  --u-on-danger: #ffffff;
+
+  /* type */
+  --u-font: 'Alegreya Sans', ui-sans-serif, system-ui, sans-serif;
+  --u-body-size: 16px;
+  --u-body-lh: 22px;
+  --u-small-size: 14px;
+  --u-small-lh: 20px;
+  --u-title-size: 24px;
+  --u-title-lh: 30px;
+  --u-title-weight: 700;
+  --u-section-size: 20px;
+  --u-section-lh: 26px;
+  --u-section-weight: 700;
+  --u-strong-weight: 500;
+
+  /* measures */
+  --u-row-h: 32px;
+  --u-control-h: 40px;
+  --u-top: 48px;
+  --u-menu: 200px;
+  --u-radius-surface: 10px;
+  --u-radius-control: 6px;
+  --u-radius-mark: 3px;
+}
+
+.dark {
+  --u-drawer: #14181c;
+  --u-list: #1b2026;
+  --u-sheet: #252c34;
+  --u-row-open: #1f3437;
+  --u-hover: #222932;
+  --u-rule: #333c46;
+  --u-field: #6f7b88;
+  --u-text: #e6eaee;
+  --u-muted: #a3adb8;
+  --u-open: #4fb3a9;
+  --u-danger: #f28b82;
+  --u-warning: #e3b341;
+  --u-veil: rgb(0 0 0 / 55%);
+  --u-on-danger: #1b2026;
+  /* only in the dark: the 1 px line on the left edge of the covered user sheet */
+  --u-sheet-edge: #7c8895;
+}

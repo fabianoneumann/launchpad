@@ -127,7 +127,7 @@ Variáveis críticas da API: `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, `RESEN
 
 ## Observações
 
-- `packages/ui` fornece tokens de design e config Tailwind base, mas **não** é uma lib de componentes; cada app instala shadcn/ui independentemente.
+- `packages/ui` está reservado (só um `README.md`); cada app instala shadcn/ui independentemente. No admin, a aparência segue três camadas (tokens e variáveis do tema; componentes do projeto; variante no próprio arquivo de `apps/admin/src/components/ui/`, listado no `ALTERADOS.md` de lá e atualizado com `add --diff`, nunca `--overwrite`): `knowledge/decisions/005-aparencia-em-tres-camadas.md`.
 
 ## O fluxo por issue, nesta ordem
 

@@ -40,6 +40,8 @@ pnpm dlx shadcn@latest add <componente> --cwd apps/web
 
 O CLI lê o `components.json` de cada app e gera o componente com o primitivo correto automaticamente.
 
+No admin, o arquivo listado em `apps/admin/src/components/ui/ALTERADOS.md` foi alterado à mão (ADR 005) e não se sobrescreve: `pnpm dlx shadcn@latest add <componente> --diff <arquivo> --cwd apps/admin`, e mescla à mão.
+
 ## API do `@base-ui/react` Menu (web) — diferenças do Radix
 
 O `dropdown-menu` gerado pelo CLI no `apps/web` usa `@base-ui/react/menu` e tem comportamento diferente do equivalente Radix (admin):

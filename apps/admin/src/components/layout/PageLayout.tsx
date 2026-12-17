@@ -28,15 +28,16 @@ export function PageLayout({
 }: PageLayoutProps) {
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      {/* the actions stay on the line of the title, and go under it when they do not fit */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
           {breadcrumbs && breadcrumbs.length > 0 && (
-            <nav className="flex items-center gap-1 text-sm text-muted-foreground mb-1">
+            <nav className="page-crumbs mb-1 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
               {breadcrumbs.map((crumb, i) => (
                 <span key={i} className="flex items-center gap-1">
-                  {i > 0 && <ChevronRight className="h-3 w-3" />}
+                  {i > 0 && <ChevronRight className="size-4" aria-hidden="true" />}
                   {crumb.href ? (
-                    <Link to={crumb.href} className="hover:text-foreground transition-colors">
+                    <Link to={crumb.href} className="hover:text-foreground">
                       {crumb.label}
                     </Link>
                   ) : (
@@ -46,10 +47,7 @@ export function PageLayout({
               ))}
             </nav>
           )}
-          <Title
-            {...titleProps}
-            className={cn('text-2xl font-bold tracking-tight', titleProps?.className)}
-          >
+          <Title {...titleProps} className={cn('page-title', titleProps?.className)}>
             {title}
           </Title>
         </div>

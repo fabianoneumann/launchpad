@@ -1,9 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
+  DELETION_MARK_MS,
   listMemory,
+  markDeletion,
   NO_ORIGIN_STATE,
+  peekDeletion,
   returnDestination,
   setReturnFocus,
+  takeDeletion,
   takeReturnFocus,
 } from './list-memory'
 
@@ -66,5 +70,26 @@ describe('o foco na volta', () => {
     setReturnFocus({ kind: 'row', userId: 'user-1' })
     expect(takeReturnFocus()).toEqual({ kind: 'row', userId: 'user-1' })
     expect(takeReturnFocus()).toBeNull()
+  })
+})
+
+describe('a marca de exclusão', () => {
+  it('vale por pouco tempo: a que ninguém leu não corrige uma visita de depois', () => {
+    vi.useFakeTimers()
+    try {
+      markDeletion('user-1')
+      expect(peekDeletion()?.userId).toBe('user-1')
+      vi.advanceTimersByTime(DELETION_MARK_MS + 1)
+      expect(peekDeletion()).toBeNull()
+      expect(takeDeletion()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('lida uma vez, acaba', () => {
+    markDeletion('user-2')
+    expect(takeDeletion()?.userId).toBe('user-2')
+    expect(peekDeletion()).toBeNull()
   })
 })

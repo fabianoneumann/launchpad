@@ -129,6 +129,7 @@ describe('UserDetailPage — exclusão', () => {
     expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({
       to: '/users',
       search: { page: 1, perPage: 10, status: 'active' },
+      ignoreBlocker: true,
     })
   })
 })

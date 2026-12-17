@@ -398,7 +398,11 @@ describe('"Voltar", o Esc e a volta depois de excluir', () => {
     )
 
     await waitFor(() =>
-      expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({ to: '/users', search: FROM_LIST }),
+      expect(vi.mocked(router.navigate)).toHaveBeenCalledWith({
+        to: '/users',
+        search: FROM_LIST,
+        ignoreBlocker: true,
+      }),
     )
     expect(takeReturnFocus()).toEqual({ kind: 'title' })
   })

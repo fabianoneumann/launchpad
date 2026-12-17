@@ -71,8 +71,8 @@ export function DashboardPage() {
             <CardContent>
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={chartData}>
-                  <XAxis dataKey="month" stroke="var(--muted-foreground)" fontSize={12} />
-                  <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+                  <XAxis dataKey="month" stroke="var(--muted-foreground)" fontSize={14} />
+                  <YAxis stroke="var(--muted-foreground)" fontSize={14} />
                   <Tooltip
                     contentStyle={{
                       background: 'var(--card)',

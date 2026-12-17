@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import type { AuthUser } from '@/features/auth/types'
@@ -70,5 +70,32 @@ describe('Sidebar — logout', () => {
 
     expect(useAuthStore.getState().isAuthenticated).toBe(true)
     expect(router.navigate).not.toHaveBeenCalled()
+  })
+})
+
+describe('Sidebar — a pele do menu', () => {
+  it('a confirmação de saída não usa a variante de perigo: sair não exclui nada', async () => {
+    render(<Sidebar {...defaultProps} />)
+
+    await userEvent.click(screen.getByRole('button', { name: /sair/i }))
+
+    const dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).getByRole('button', { name: /^sair$/i })).toHaveAttribute(
+      'data-variant',
+      'default',
+    )
+  })
+
+  it('"Em breve" é texto: sem papel, sem selo e fora do Tab', () => {
+    render(<Sidebar {...defaultProps} />)
+
+    for (const name of ['Relatórios', 'Pagamentos']) {
+      const item = screen.getByText(name).closest('.menu-item')!
+      expect(item.tagName).toBe('SPAN')
+      expect(item).not.toHaveAttribute('role')
+      expect(item).not.toHaveAttribute('tabindex')
+      expect(within(item as HTMLElement).getByText('Em breve')).toBeInTheDocument()
+      expect(item.querySelector('[data-slot="badge"]')).toBeNull()
+    }
   })
 })

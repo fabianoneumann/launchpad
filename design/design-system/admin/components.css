@@ -385,7 +385,8 @@ input[data-slot='form-control']:disabled,
 /* ---------- field of 32 px and the search ---------- */
 
 /* the `inputSize="sm"` of `ui/input.tsx`: the height of a table row, for a line of filters */
-[data-slot='input'][data-size='sm'] {
+/* the app says the size by a class of the variant, which this page cannot read: the hook is of the page */
+[data-slot='input'].ds-input-sm {
   height: var(--u-row-h);
 }
 
@@ -551,6 +552,12 @@ input[data-slot='form-control']:disabled,
   row-gap: 8px;
 }
 
+/* the selector of items per page takes the width of its content, 48 px at least */
+.ds-footer .ds-page-size {
+  width: auto;
+  min-width: 48px;
+}
+
 .ds-footer > .ds-pages {
   display: flex;
   align-items: center;
@@ -628,6 +635,10 @@ input[data-slot='form-control']:disabled,
   margin-left: -32px;
 }
 
+.ds-regroup [data-slot='table-cell']:last-child {
+  margin-left: 8px;
+}
+
 .ds-regroup [data-slot='table-cell']:nth-child(2) {
   flex: 1 1 0;
 }
@@ -643,9 +654,14 @@ input[data-slot='form-control']:disabled,
   margin-right: 16px;
 }
 
+.ds-regroup [data-slot='table-cell'][data-label='Criado em'] {
+  margin-right: 0;
+}
+
 .ds-regroup [data-slot='table-cell'][data-label]::before {
   margin-right: 6px;
   color: var(--u-muted);
+  content: attr(data-label);
   content: attr(data-label) / '';
 }
 

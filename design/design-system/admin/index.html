@@ -38,7 +38,7 @@
           "--u-muted": { "name": "texto apagado", "dark": "#a3adb8", "light": "#4f5a66", "use": "rótulos, descrição de diálogo, texto de exemplo, \"Em breve\", o desabilitado" },
           "--u-open": { "name": "aberto", "dark": "#4fb3a9", "light": "#0f6b66", "use": "barra do item atual e da linha aberta, anel de foco; nunca em botão nem em texto" },
           "--u-danger": { "name": "perigo", "dark": "#f28b82", "light": "#b3261e", "use": "fundo do botão que confirma uma exclusão; contorno e mensagem de erro" },
-          "--u-warning": { "name": "aviso", "dark": "#e3b341", "light": "#7a5200", "use": "ainda sem uso" },
+          "--u-warning": { "name": "aviso", "dark": "#e3b341", "light": "#7a5200", "use": "o \"Não\" de validado, numa linha que não é apagada" },
           "--u-veil": { "name": "véu", "dark": "rgb(0 0 0 / 55%)", "light": "rgb(24 32 42 / 45%)", "use": "atrás dos diálogos e da gaveta do menu" },
           "--u-on-danger": { "name": "letra sobre perigo", "dark": "#1b2026", "light": "#ffffff", "use": "a letra do botão cheio em perigo" },
           "--u-sheet-edge": { "name": "borda da ficha", "dark": "#7c8895", "light": null, "use": "a linha de 1 px na borda esquerda da ficha coberta, só no escuro" }
@@ -235,9 +235,9 @@
 
       <h2>Campo de 32 px e busca</h2>
       <div class="ds-plane ds-row">
-        <div class="ds-cell"><span class="ds-cap">campo <code>inputSize="sm"</code>, 32 px</span><input data-slot="input" data-size="sm" placeholder="Texto de exemplo" /></div>
-        <div class="ds-cell"><span class="ds-cap">busca, em repouso</span><div class="ds-search"><svg aria-hidden="true"><use href="#i-search" /></svg><input data-slot="input" data-size="sm" aria-label="Busca" placeholder="Buscar por nome ou email..." /></div></div>
-        <div class="ds-cell"><span class="ds-cap">busca, em foco</span><div class="ds-search"><svg aria-hidden="true"><use href="#i-search" /></svg><input data-slot="input" data-size="sm" data-force="focus" aria-label="Busca" value="member" /></div></div>
+        <div class="ds-cell"><span class="ds-cap">campo <code>inputSize="sm"</code>, 32 px</span><input data-slot="input" class="ds-input-sm" placeholder="Texto de exemplo" /></div>
+        <div class="ds-cell"><span class="ds-cap">busca, em repouso</span><div class="ds-search"><svg aria-hidden="true"><use href="#i-search" /></svg><input data-slot="input" class="ds-input-sm" aria-label="Busca" placeholder="Buscar por nome ou email..." /></div></div>
+        <div class="ds-cell"><span class="ds-cap">busca, em foco</span><div class="ds-search"><svg aria-hidden="true"><use href="#i-search" /></svg><input data-slot="input" class="ds-input-sm" data-force="focus" aria-label="Busca" value="member" /></div></div>
         <div class="ds-cell"><span class="ds-cap">seletor de filtro, <code>sm</code></span><button type="button" data-slot="select-trigger" data-size="sm" aria-label="Filtrar por status">Ativos<svg><use href="#i-down" /></svg></button></div>
       </div>
       <p class="ds-cap" style="margin-top: 8px">A linha de filtros de uma lista usa a altura da linha da tabela. A lupa é decoração (<code>aria-hidden</code>), a 8 px da borda, e o texto começa a 32 px; o campo se chama "Busca". Os seletores de filtro têm nome acessível próprio.</p>
@@ -276,19 +276,19 @@
         <div class="ds-cell"><span class="ds-cap">validado</span><span>Sim</span><span class="ds-word-warning">Não</span></div>
         <div class="ds-cell"><span class="ds-cap">status</span><span>Ativo</span><span class="ds-word-danger">Deletado</span></div>
       </div>
-      <p class="ds-cap" style="margin-top: 8px">Palavra, sem selo e sem ícone. "Admin" em peso 500, "User" em texto apagado; "Não" em "atenção" e "Deletado" em "perigo". Na linha do excluído, o "Não" segue o texto apagado da linha.</p>
+      <p class="ds-cap" style="margin-top: 8px">Palavra, sem selo e sem ícone. "Admin" em peso 500, "User" em texto apagado; "Não" em "aviso" e "Deletado" em "perigo". Na linha do excluído, o "Não" segue o texto apagado da linha.</p>
 
       <h2>Paginação</h2>
       <div class="ds-plane">
         <p class="ds-cap">na largura: seletor de itens, "página / total" entre as setas, contagem</p>
         <div class="ds-footer">
-          <div><button type="button" data-slot="select-trigger" data-size="sm" style="width: 64px" aria-label="Itens por página">20<svg><use href="#i-down" /></svg></button></div>
+          <div><button type="button" data-slot="select-trigger" data-size="sm" class="ds-page-size" aria-label="Itens por página">20<svg><use href="#i-down" /></svg></button></div>
           <div class="ds-pages"><button type="button" data-variant="ghost" data-size="icon" aria-label="Página anterior" disabled><svg><use href="#i-left" /></svg></button><span class="tabular-nums">1 / 2</span><button type="button" data-variant="ghost" data-size="icon" aria-label="Próxima página"><svg><use href="#i-right" /></svg></button></div>
           <p class="tabular-nums">27 resultados</p>
         </div>
         <p class="ds-cap" style="margin-top: 24px">quando não cabe numa linha (o rodapé com menos de 448 px): duas linhas</p>
         <div class="ds-footer" data-narrow style="width: 358px">
-          <div><button type="button" data-slot="select-trigger" data-size="sm" style="width: 64px" aria-label="Itens por página">20<svg><use href="#i-down" /></svg></button></div>
+          <div><button type="button" data-slot="select-trigger" data-size="sm" class="ds-page-size" aria-label="Itens por página">20<svg><use href="#i-down" /></svg></button></div>
           <div class="ds-pages"><button type="button" data-variant="ghost" data-size="icon" aria-label="Página anterior"><svg><use href="#i-left" /></svg></button><span class="tabular-nums">2 / 2</span><button type="button" data-variant="ghost" data-size="icon" aria-label="Próxima página" disabled><svg><use href="#i-right" /></svg></button></div>
           <p class="tabular-nums">27 resultados</p>
         </div>
@@ -327,6 +327,11 @@
             <tr data-slot="table-row" role="row" data-kind="message"><td data-slot="table-cell" role="cell" colspan="8"><div class="ds-message"><span><span role="status">Esta página está fora do intervalo.</span></span></div></td></tr>
           </tbody>
         </table>
+        <div class="ds-footer">
+          <div><button type="button" data-slot="select-trigger" data-size="sm" class="ds-page-size" aria-label="Itens por página">20<svg><use href="#i-down" /></svg></button></div>
+          <div class="ds-pages"><button type="button" data-variant="ghost" data-size="icon" aria-label="Página anterior"><svg><use href="#i-left" /></svg></button><span class="tabular-nums">9 / 2</span><button type="button" data-variant="ghost" data-size="icon" aria-label="Próxima página" disabled><svg><use href="#i-right" /></svg></button></div>
+          <p class="tabular-nums">27 resultados</p>
+        </div>
         <p class="ds-cap" style="margin-top: 24px">vazio</p>
         <table data-slot="table" role="table">
           <thead data-slot="table-header" role="rowgroup"><tr data-slot="table-row" role="row"><th data-slot="table-head" role="columnheader" style="width: 40px"></th><th data-slot="table-head" role="columnheader">Nome</th><th data-slot="table-head" role="columnheader">Email</th><th data-slot="table-head" role="columnheader">Perfil</th><th data-slot="table-head" role="columnheader">Validado</th><th data-slot="table-head" role="columnheader">Status</th><th data-slot="table-head" role="columnheader">Criado em</th><th data-slot="table-head" role="columnheader" style="width: 40px"></th></tr></thead>

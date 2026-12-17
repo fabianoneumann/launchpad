@@ -61,9 +61,8 @@
 /*
  * Fixed columns, so a long name or e-mail wraps instead of widening the table: 96 px for
  * the role and 112 px for the date, as in the users list; the name takes 40% of what is
- * left, and never less than 80 px (64 px of text, room for a word of eight letters), and
- * the e-mail the rest. The width of the table is read from its container (`cqw`), because
- * a table does not take a percentage inside `calc()` for a column.
+ * left and the e-mail the rest. The width of the table is read from its container (`cqw`),
+ * because a table does not take a percentage inside `calc()` for a column.
  */
 .dashboard-recent-table {
   container-type: inline-size;
@@ -83,7 +82,7 @@
   }
 
   .dashboard-recent-table .dashboard-col-name {
-    width: max(80px, calc((100cqw - 96px - 112px) * 0.4));
+    width: calc((100cqw - 96px - 112px) * 0.4);
   }
 }
 

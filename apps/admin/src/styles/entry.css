@@ -1,0 +1,13 @@
+/*
+ * The entry screens: login, forgot password, reset password, 403 and 404 (admin redesign,
+ * part 5). They sit outside the frame of the panel, on the plane of the drawer. Only tokens
+ * are read here; the look of the buttons and fields comes from the base components.
+ */
+
+/* ---------- the stage: the whole window, on the plane of the drawer ---------- */
+
+.entry-stage {
+  min-height: 100dvh;
+  background: var(--u-drawer);
+  color: var(--u-text);
+}

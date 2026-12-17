@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { resetPassword } from '../api/auth.api'
 import { Route } from '@/app/routes/reset-password'
+import { EntryStage } from '@/components/layout/EntrySheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -51,7 +52,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+    <EntryStage>
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Redefinir senha</CardTitle>
@@ -122,6 +123,6 @@ export function ResetPasswordForm() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </EntryStage>
   )
 }

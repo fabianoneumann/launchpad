@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { forgotPassword } from '../api/auth.api'
+import { EntryStage } from '@/components/layout/EntrySheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -37,7 +38,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+    <EntryStage>
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">Recuperar senha</CardTitle>
@@ -97,6 +98,6 @@ export function ForgotPasswordForm() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </EntryStage>
   )
 }

@@ -121,6 +121,9 @@ describe('a página do design system e a tabela, a paginação e os estados de r
       'Estados de região',
       'Ficha do usuário',
       'Ficha de entrada',
+      'Ficha de resumo',
+      'Gráfico',
+      'Perfil',
     ]) {
       expect(page, title).toContain(`<h2>${title}</h2>`)
     }
@@ -139,6 +142,18 @@ describe('a página do design system e a tabela, a paginação e os estados de r
     ] as const) {
       expect(page, key).toContain(`>${REGION_TEXTS[key]}<`)
     }
+  })
+
+  it('"Dados de exemplo" da página é a frase do app, e a ficha do retrato é desenhada pelo CSS do app', async () => {
+    const { DASHBOARD_TEXTS } = await import('@/features/dashboard/texts')
+    expect(page).toContain(`<span class="section-note">${DASHBOARD_TEXTS.sampleData}</span>`)
+    expect(page).toContain('href="../../../apps/admin/src/styles/sheet.css"')
+    const portrait = readFileSync(
+      path.resolve(here, '../../../../design/design-system/admin/components.css'),
+      'utf-8',
+    )
+    // no rule of its own for what the app draws: only the room of each portrait
+    expect(portrait).not.toMatch(/^\.(sheet-surface|section-title|section-note|sheet-rule)\b/m)
   })
 
   it('o retrato da tabela usa a altura de linha do token, e a página não escreve cor fora dos tokens', () => {

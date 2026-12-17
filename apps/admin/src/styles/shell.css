@@ -141,6 +141,13 @@
   line-height: var(--u-title-lh);
 }
 
+/* The title takes the focus when a region reads again ("Tentar de novo") or a control it
+   was on leaves, and shows no ring, as the title of the user sheet: it is where reading
+   starts, not a control (issue #98). */
+.page-title:focus {
+  outline: none;
+}
+
 /* ---------- opening the session ---------- */
 
 .session-opening {

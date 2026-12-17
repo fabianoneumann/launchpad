@@ -397,14 +397,9 @@
 /* ---------- focus ---------- */
 
 .users-stage .users-icon-target:focus-visible,
-.users-stage .users-page-title:focus-visible,
 .user-sheet-crumbs a:focus-visible {
   outline: 2px solid var(--u-open);
   outline-offset: 2px;
-}
-
-.users-stage .users-page-title:focus:not(:focus-visible) {
-  outline: none;
 }
 
 /* The title of the sheet takes the focus when the sheet opens, and shows no ring: it is

@@ -81,6 +81,22 @@ async function openListWatchingTheWait(page: Page) {
   )
 }
 
+/**
+ * The first reading on the API that `matches` answers 500, and so does the one the client
+ * repeats by itself (`retry: 1`); the next ones go through.
+ */
+async function failsOnce(page: Page, matches: (url: URL) => boolean) {
+  let calls = 0
+  await page.route(
+    (url) => url.port === '3333' && matches(url),
+    async (route) => {
+      calls += 1
+      if (calls <= 2) await route.fulfill({ status: 500, json: { message: 'erro' } })
+      else await route.continue()
+    },
+  )
+}
+
 for (const theme of THEMES) {
   test.describe(`os formulários, no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -140,6 +156,45 @@ for (const theme of THEMES) {
       const colour = await block.evaluate((el) => getComputedStyle(el).backgroundColor)
       const list = await tokenColour(page, '--u-list')
       expect(contrast(colour, list)).toBeGreaterThanOrEqual(3)
+    })
+  })
+
+  test.describe(`o título depois de "Tentar de novo", no tema ${theme === 'dark' ? 'escuro' : 'claro'}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await useTheme(page, theme)
+    })
+
+    async function retryByKeyboard(page: Page) {
+      const retry = page.getByRole('button', { name: 'Tentar de novo' })
+      await retry.focus()
+      await page.keyboard.press('Enter')
+      const title = page.getByRole('heading', { level: 1 })
+      await expect(title).toBeFocused()
+      await expect(title).toHaveCSS('outline-style', 'none')
+    }
+
+    test('a lista: pelo teclado, o título recebe o foco sem o anel', async ({ page }) => {
+      // the list, and not the five recent users of the dashboard
+      await failsOnce(
+        page,
+        (url) => url.pathname === '/users' && url.searchParams.get('perPage') !== '5',
+      )
+      await loginAsAdmin(page)
+      await page.locator('aside .app-menu').getByRole('link', { name: 'Usuários' }).click()
+      await retryByKeyboard(page)
+    })
+
+    test('o dashboard: pelo teclado, o título recebe o foco sem o anel', async ({ page }) => {
+      await failsOnce(page, (url) => url.pathname === '/users/stats')
+      await loginAsAdmin(page)
+      await retryByKeyboard(page)
+    })
+
+    test('o perfil: pelo teclado, o título recebe o foco sem o anel', async ({ page }) => {
+      await loginAsAdmin(page)
+      await failsOnce(page, (url) => url.pathname === '/auth/me')
+      await page.goto('/profile')
+      await retryByKeyboard(page)
     })
   })
 

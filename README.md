@@ -78,7 +78,7 @@ O processo não pede rótulo novo: usa o `bug`, que todo repositório já tem, e
 3. **O Dependabot:** nas configurações do repositório, na parte de segurança, ligue os alertas do Dependabot e as atualizações de segurança. O `.github/dependabot.yml` já limita os PRs aos de segurança.
 4. **A tag que não se move:** em Settings → Rules → Rulesets, crie uma regra de tag para `v*` que restrinja atualizar e apagar. Se o seu plano não oferecer a regra, vale a linha escrita em `knowledge/versao-e-dependencias.md`.
 5. **O reset do banco pelo agente:** a autorização para o agente zerar o banco local de desenvolvimento sem pedir a cada vez vale no modelo, e não desce ao seu projeto. Ela só vale depois que você a confirmar por escrito em `knowledge/migracoes.md`; até lá, o agente pede a cada execução.
-6. **A licença:** o `LICENSE` vem junto na cópia e cobre só o que veio do modelo. O que você escrever é seu, com a licença que quiser. Renomeie-o para `LICENSE-launchpad`, para ninguém ler a licença do modelo como se fosse a do seu produto, e guarde o texto: manter o aviso é a condição da MIT.
+6. **A licença:** o `LICENSE` e o `THIRD-PARTY-NOTICES.md` vêm junto na cópia. O primeiro cobre o código do Launchpad, o segundo lista o que é de terceiros, e o que você escrever é seu, com a licença que quiser. Renomeie o `LICENSE` para `LICENSE-launchpad`, para ninguém ler a licença do modelo como se fosse a do seu produto, e guarde os dois arquivos: manter os avisos é a condição das licenças.
 
 Quem chega ao projeto abre o `onboarding/index.html` no navegador. O que dá para construir em cima da base está em [`blueprints/`](./blueprints/README.md).
 
@@ -232,12 +232,4 @@ gh auth login
 
 ## Licença
 
-O Launchpad está sob a licença [MIT](./LICENSE): use, mude e venda o que fizer com ele, mantendo o aviso de autoria. O material de terceiros que vem junto segue a licença de quem o fez:
-
-| O quê | De quem | Licença |
-|---|---|---|
-| `.agents/skills/frontend-design` e `.agents/skills/skill-creator` | Anthropic | Apache 2.0, com o texto em cada pasta |
-| `.agents/skills/playwright-cli` | Microsoft | Apache 2.0, o mesmo texto das duas acima |
-| `.agents/skills/stripe-best-practices` | Copyright (c) 2024–2025 Stripe | MIT |
-| `apps/admin/src/components/ui` (com as mudanças listadas em `ALTERADOS.md`) | Copyright (c) 2023 shadcn | MIT |
-| `onboarding/diagramas/elk.bundled.js` | ELK (Eclipse Foundation) | EPL 2.0, com o texto em `elk-LICENSE.md` |
+O Launchpad está sob a licença [MIT](./LICENSE): use, mude e venda o que fizer com ele, mantendo o aviso de autoria. O material de terceiros que vem junto segue a licença de quem o fez, em [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md).

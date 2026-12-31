@@ -49,5 +49,5 @@ Antes de instalar uma versão onde alguém usa, três coisas ficam escritas nas 
 
 ## O que está fixado à mão
 
-- **`pnpm.overrides` no `package.json` da raiz:** o `effect` e o `esbuild` estão forçados para a versão corrigida de um aviso de segurança. O do `esbuild` põe o `tsup` e o `tsx` numa versão menor acima da que eles declaram: sai quando os dois aceitarem a `0.28`. A cada atualização, tentar tirar os dois e rodar o `pnpm audit`.
+- **`pnpm.overrides` no `package.json` da raiz:** o `effect`, o `esbuild` e o `mysql2` estão forçados para a versão corrigida de um aviso de segurança. O do `esbuild` põe o `tsup` e o `tsx` numa versão menor acima da que eles declaram: sai quando os dois aceitarem a `0.28`. O do `mysql2` (GHSA-f763-mv98-7rv9, corrigido na 3.25.0) vence a versão exata 3.24.4 que o `prisma` 7.10.1, o último da linha 7, declara; o `mysql2` não roda no projeto (o banco é Postgres): o `prisma` só o chama no Studio de um banco MySQL, e o override sai na subida ao `prisma` 8, que já pede uma versão corrigida. A cada atualização, tentar tirar os três e rodar o `pnpm audit`.
 - **As versões maiores sem aviso de segurança** (Vite da `api`, TypeScript, Vitest, `bcryptjs`, `@tanstack/react-table` e outras do `pnpm outdated`) entram uma por vez, cada uma na sua issue.

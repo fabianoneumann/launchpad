@@ -92,7 +92,9 @@ Hierarquia numérica de roles definida em `verifyUserRole`.
 
 JWT com dois tokens:
 - **Access token** (10min) — enviado no header `Authorization: Bearer`
-- **Refresh token** (httpOnly cookie) — renovado via `PATCH /auth/token/refresh`
+- **Refresh token** (7 dias, cookie httpOnly) — só duas rotas o leem (`verifyRefreshCookie`): `PATCH /auth/token/refresh`, que renova os dois, e `DELETE /auth/logout`, que encerra a sessão
+
+As outras rotas não aceitam o cookie. O `@fastify/jwt` é registrado sem a opção `cookie` de propósito: com ela, o `jwtVerify()` leria o cookie quando falta o header, e um pedido sem token passaria do login.
 
 **Token versioning — mecanismo de revogação:**
 

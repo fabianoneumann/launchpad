@@ -3,8 +3,6 @@ import { makeRefreshTokenService } from '@/shared/factories/make-refresh-token-s
 import { InvalidCredentialsError } from '@/shared/errors/invalid-credentials-error'
 
 export async function refreshTokenController(request: FastifyRequest, reply: FastifyReply) {
-  await request.jwtVerify({ onlyCookie: true })
-
   const { sub, tokenVersion } = request.user
 
   try {

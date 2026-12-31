@@ -62,12 +62,10 @@ if (env.NODE_ENV === 'production') {
   })
 }
 
+// Without a `cookie` here, `jwtVerify()` reads only the `Authorization` header. With one, it would take the
+// login cookie, of 7 days, whenever the header is missing: only `verifyRefreshCookie` reads it, by name.
 app.register(fastifyJwt, {
   secret: env.JWT_SECRET,
-  cookie: {
-    cookieName: 'refreshToken',
-    signed: false,
-  },
   sign: {
     expiresIn: '10m',
   },

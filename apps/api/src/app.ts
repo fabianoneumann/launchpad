@@ -32,18 +32,21 @@ export const app = fastify({
 app.setValidatorCompiler(validatorCompiler)
 app.setSerializerCompiler(serializerCompiler)
 
-app.register(fastifySwagger, {
-  openapi: {
-    info: {
-      title: 'Launchpad API',
-      description: 'API do sistema Launchpad',
-      version: '1.0.0',
+// The documentation lists the routes and what each one takes, with no login: it stays out of production.
+if (env.NODE_ENV !== 'production') {
+  app.register(fastifySwagger, {
+    openapi: {
+      info: {
+        title: 'Launchpad API',
+        description: 'API do sistema Launchpad',
+        version: '1.0.0',
+      },
     },
-  },
-  transform: jsonSchemaTransform,
-})
+    transform: jsonSchemaTransform,
+  })
 
-app.register(fastifySwaggerUI, { routePrefix: '/documentation' })
+  app.register(fastifySwaggerUI, { routePrefix: '/documentation' })
+}
 
 app.register(fastifyHelmet)
 

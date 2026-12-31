@@ -14,7 +14,12 @@ describe('app', () => {
     vi.unstubAllEnvs()
   })
 
-  const pages = ['/documentation', '/documentation/json', '/documentation/yaml']
+  const pages = [
+    '/documentation',
+    '/documentation/json',
+    '/documentation/yaml',
+    '/documentation/static/swagger-ui.css',
+  ]
   // each test reads the whole app again, which a slow machine does in more than the 5 s of a test
   const timeout = 30_000
 

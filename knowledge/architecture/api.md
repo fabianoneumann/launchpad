@@ -124,7 +124,7 @@ a API falha na inicialização se estiverem ausentes. Em dev/test são opcionais
 
 ## Infraestrutura do Fastify (app.ts)
 
-- Swagger + Swagger UI em `/documentation` (documentação automática), fora de produção: a página lista todas as rotas, sem login
+- Swagger + Swagger UI em `/documentation` (documentação automática), só fora de produção: a página lista as rotas e o que cada uma recebe, sem login. Quem decide é o `NODE_ENV=production`, que o `Dockerfile` define; sem ele a api sobe como `dev`, com a página aberta
 - Helmet (headers de segurança)
 - CORS (origin configurável via `CORS_ORIGIN`)
 - Rate limiting (produção)

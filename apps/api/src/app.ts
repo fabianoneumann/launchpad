@@ -32,7 +32,7 @@ export const app = fastify({
 app.setValidatorCompiler(validatorCompiler)
 app.setSerializerCompiler(serializerCompiler)
 
-// The documentation lists every route and its body, with no login: it stays out of production.
+// The documentation lists the routes and what each one takes, with no login: it stays out of production.
 if (env.NODE_ENV !== 'production') {
   app.register(fastifySwagger, {
     openapi: {

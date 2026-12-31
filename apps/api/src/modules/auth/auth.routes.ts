@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { SUPPORTED_LOCALES } from '@launchpad/shared-types'
 import { userResponseSchema } from '@/shared/schemas/user-response-schema'
 import { verifyJWT } from '@/shared/middlewares/verify-jwt'
+import { verifyRefreshCookie } from '@/shared/middlewares/verify-refresh-cookie'
 import { registerController } from './register.controller'
 import { authenticateController } from './authenticate.controller'
 import { refreshTokenController } from './refresh-token.controller'
@@ -60,6 +61,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         200: z.object({ token: z.string(), user: userResponseSchema }),
       },
     },
+    onRequest: [verifyRefreshCookie],
     handler: refreshTokenController,
   })
 
@@ -71,7 +73,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
         204: z.null(),
       },
     },
-    onRequest: [verifyJWT],
+    onRequest: [verifyRefreshCookie],
     handler: logoutController,
   })
 

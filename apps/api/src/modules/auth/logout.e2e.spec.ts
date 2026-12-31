@@ -38,6 +38,34 @@ describe('Logout E2E', () => {
     expect(clearedCookie).toBeDefined()
   })
 
+  it('should end the session when the access token has already expired', async () => {
+    const loginResponse = await request(app.server).post('/auth/login').send({
+      email: testEmail,
+      password: '123456',
+    })
+    const cookies = loginResponse.headers['set-cookie']
+    const { sub, role, tokenVersion } = app.jwt.verify<{
+      sub: string
+      role: 'USER'
+      tokenVersion: number
+    }>(loginResponse.body.token)
+    const anHourAgo = Math.floor(Date.now() / 1000) - 60 * 60
+    const expired = app.jwt.sign({ sub, role, tokenVersion, iat: anHourAgo })
+
+    const response = await request(app.server)
+      .delete('/auth/logout')
+      .set('Authorization', `Bearer ${expired}`)
+      .set('Cookie', cookies)
+
+    expect(response.statusCode).toBe(204)
+
+    const refreshResponse = await request(app.server)
+      .patch('/auth/token/refresh')
+      .set('Cookie', cookies)
+
+    expect(refreshResponse.statusCode).toBe(401)
+  })
+
   it('should invalidate the access token after logout', async () => {
     const loginResponse = await request(app.server).post('/auth/login').send({
       email: testEmail,

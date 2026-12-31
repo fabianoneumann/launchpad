@@ -94,3 +94,10 @@ vazia é inválida independentemente do primeiro argumento
 **Solução:** Usar `vi.stubGlobal('location', { href: 'http://localhost/' })` — URL base válida.
 Com objeto simples, `window.location.href = '/login'` funciona como atribuição comum e pode
 ser verificado com `expect(window.location.href).toBe('/login')` após o teste
+
+---
+
+## `pnpm update <pacote>` — sobe também o que está declarado como `latest`
+**Sintoma:** `pnpm -r update minimatch --depth Infinity --lockfile-only` mexe no `pnpm-lock.yaml` também no `turbo`, que ninguém pediu  
+**Causa:** o comando resolve o projeto inteiro de novo, e `latest` (o `turbo`, no `package.json` da raiz) vira a versão do dia  
+**Solução:** ler o `git diff pnpm-lock.yaml`, devolver os trechos que não são do pacote pedido, e rodar `pnpm install --frozen-lockfile`: ele recusa o arquivo que não bate com os `package.json`

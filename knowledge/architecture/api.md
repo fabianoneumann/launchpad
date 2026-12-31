@@ -124,7 +124,7 @@ a API falha na inicialização se estiverem ausentes. Em dev/test são opcionais
 
 ## Infraestrutura do Fastify (app.ts)
 
-- Swagger + Swagger UI (documentação automática)
+- Swagger + Swagger UI em `/documentation` (documentação automática), fora de produção: a página lista todas as rotas, sem login
 - Helmet (headers de segurança)
 - CORS (origin configurável via `CORS_ORIGIN`)
 - Rate limiting (produção)

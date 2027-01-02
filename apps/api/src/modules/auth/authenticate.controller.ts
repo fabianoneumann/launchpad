@@ -1,6 +1,7 @@
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import { makeAuthenticateService } from '@/shared/factories/make-authenticate-service'
 import { makeEnsureVerificationLinkValidService } from '@/shared/factories/make-ensure-verification-link-valid-service'
+import { REFRESH } from '@/lib/token-audience'
 import { InvalidCredentialsError } from '@/shared/errors/invalid-credentials-error'
 
 export async function authenticateController(request: FastifyRequest, reply: FastifyReply) {
@@ -18,7 +19,7 @@ export async function authenticateController(request: FastifyRequest, reply: Fas
 
     const refreshToken = await reply.jwtSign(
       { role: user.role, tokenVersion: user.token_version },
-      { sign: { sub: user.id, expiresIn: '7d' } },
+      { sign: { sub: user.id, expiresIn: '7d', aud: REFRESH } },
     )
 
     request.log.info({ event: 'user.login_success', userId: user.id, role: user.role })

@@ -1,5 +1,6 @@
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import { makeAdminAuthenticateService } from '@/shared/factories/make-admin-authenticate-service'
+import { REFRESH } from '@/lib/token-audience'
 import { InvalidCredentialsError } from '@/shared/errors/invalid-credentials-error'
 
 export async function adminAuthenticateController(request: FastifyRequest, reply: FastifyReply) {
@@ -17,7 +18,7 @@ export async function adminAuthenticateController(request: FastifyRequest, reply
 
     const refreshToken = await reply.jwtSign(
       { role: user.role, tokenVersion: user.token_version },
-      { sign: { sub: user.id, expiresIn: '7d' } },
+      { sign: { sub: user.id, expiresIn: '7d', aud: REFRESH } },
     )
 
     request.log.info({ event: 'user.login_success', userId: user.id, role: user.role })

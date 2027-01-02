@@ -1,6 +1,9 @@
+import { createHmac } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { app } from '@/app'
+import { env } from '@/env'
 import type { User } from '@/generated/prisma/client'
+import { ACCESS, REFRESH } from '@/lib/token-audience'
 import { verifyJWT } from './verify-jwt'
 import { verifyJWTOptional } from './verify-jwt-optional'
 
@@ -12,7 +15,7 @@ const PERSON = {
   role: 'ADMIN',
   locale: 'pt-BR',
   token_version: 3,
-  validated_at: null,
+  validated_at: new Date(),
   created_at: new Date(),
   updated_at: new Date(),
 } as User
@@ -23,6 +26,12 @@ vi.mock('@/shared/factories/make-logout-service', () => ({
 }))
 vi.mock('@/shared/factories/make-refresh-token-service', () => ({
   makeRefreshTokenService: () => ({ execute: async () => ({ user: PERSON }) }),
+}))
+vi.mock('@/shared/factories/make-authenticate-service', () => ({
+  makeAuthenticateService: () => ({ execute: async () => ({ user: PERSON }) }),
+}))
+vi.mock('@/shared/factories/make-admin-authenticate-service', () => ({
+  makeAdminAuthenticateService: () => ({ execute: async () => ({ user: PERSON }) }),
 }))
 
 app.get('/test/protected', { onRequest: [verifyJWT] }, async (request) => ({
@@ -43,7 +52,7 @@ describe('access token and login cookie', () => {
     app.usersRepository.findById = async (id) => (id === PERSON.id ? PERSON : null)
     await app.ready()
     access = app.jwt.sign(claims)
-    cookie = app.jwt.sign(claims, { expiresIn: '7d' })
+    cookie = app.jwt.sign(claims, { expiresIn: '7d', aud: REFRESH })
   })
 
   afterAll(async () => {
@@ -126,9 +135,9 @@ describe('access token and login cookie', () => {
   it('should refuse an expired, a tampered and a revoked cookie when renewing and ending', async () => {
     const past = Math.floor(Date.now() / 1000) - 8 * 24 * 60 * 60
     const refused = {
-      expired: app.jwt.sign({ ...claims, iat: past }, { expiresIn: '7d' }),
+      expired: app.jwt.sign({ ...claims, iat: past }, { expiresIn: '7d', aud: REFRESH }),
       tampered: `${cookie.slice(0, -4)}AAAA`,
-      revoked: app.jwt.sign({ ...claims, tokenVersion: 2 }, { expiresIn: '7d' }),
+      revoked: app.jwt.sign({ ...claims, tokenVersion: 2 }, { expiresIn: '7d', aud: REFRESH }),
     }
 
     for (const [name, refreshToken] of Object.entries(refused)) {
@@ -140,6 +149,58 @@ describe('access token and login cookie', () => {
 
         expect(response.statusCode, `${url}, ${name}`).toBe(401)
       }
+    }
+  })
+
+  /** What each side answers to a token in its place: the protected route, the optional one, renewing and ending. */
+  async function answers(token: string) {
+    const headers = { authorization: `Bearer ${token}` }
+    const cookies = { refreshToken: token }
+    const route = await app.inject({ url: '/test/protected', headers })
+    const optional = await app.inject({ url: '/test/optional', headers })
+    const renewed = await app.inject({ method: 'PATCH', url: '/auth/token/refresh', cookies })
+    const ended = await app.inject({ method: 'DELETE', url: '/auth/logout', cookies })
+    return [route.statusCode, optional.json().sub, renewed.statusCode, ended.statusCode]
+  }
+  const AS_ACCESS = [200, PERSON.id, 401, 401]
+  const AS_REFRESH = [401, null, 200, 204]
+
+  it('should refuse each token in the place of the other', async () => {
+    expect(await answers(access)).toEqual(AS_ACCESS)
+    expect(await answers(cookie)).toEqual(AS_REFRESH)
+  })
+
+  it('should refuse, on both sides, a token that does not say what it is for', async () => {
+    // by hand, as they were signed before: the library puts an `aud` in every one now
+    const signed = (more: object) => {
+      const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+      const now = Math.floor(Date.now() / 1000)
+      const times = { iat: now, exp: now + 600 }
+      const text = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ ...claims, ...times, ...more })}`
+      return `${text}.${createHmac('sha256', env.JWT_SECRET).update(text).digest('base64url')}`
+    }
+
+    expect(await answers(signed({ aud: ACCESS }))).toEqual(AS_ACCESS)
+    expect(await answers(signed({}))).toEqual([401, null, 401, 401])
+  })
+
+  it('should give one token of each kind to who signs in or renews', async () => {
+    const payload = { email: PERSON.email, password: '123456' }
+    const responses = {
+      login: await app.inject({ method: 'POST', url: '/auth/login', payload }),
+      admin: await app.inject({ method: 'POST', url: '/auth/admin/login', payload }),
+      renewed: await app.inject({
+        method: 'PATCH',
+        url: '/auth/token/refresh',
+        cookies: { refreshToken: cookie },
+      }),
+    }
+
+    for (const [name, response] of Object.entries(responses)) {
+      expect(response.statusCode, name).toBe(200)
+      const given = response.cookies.find((one) => one.name === 'refreshToken')!.value
+      expect(await answers(response.json().token), name).toEqual(AS_ACCESS)
+      expect(await answers(given), name).toEqual(AS_REFRESH)
     }
   })
 })

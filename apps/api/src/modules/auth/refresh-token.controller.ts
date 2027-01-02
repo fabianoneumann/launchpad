@@ -1,5 +1,6 @@
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import { makeRefreshTokenService } from '@/shared/factories/make-refresh-token-service'
+import { REFRESH } from '@/lib/token-audience'
 import { InvalidCredentialsError } from '@/shared/errors/invalid-credentials-error'
 
 export async function refreshTokenController(request: FastifyRequest, reply: FastifyReply) {
@@ -15,7 +16,7 @@ export async function refreshTokenController(request: FastifyRequest, reply: Fas
 
     const refreshToken = await reply.jwtSign(
       { role: user.role, tokenVersion: user.token_version },
-      { sign: { sub: user.id, expiresIn: '7d' } },
+      { sign: { sub: user.id, expiresIn: '7d', aud: REFRESH } },
     )
 
     return reply

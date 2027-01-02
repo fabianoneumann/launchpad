@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
+import { REFRESH } from '@/lib/token-audience'
 import { refuseRevoked } from './verify-jwt'
 
 /**
@@ -7,7 +8,9 @@ import { refuseRevoked } from './verify-jwt'
  */
 export async function verifyRefreshCookie(request: FastifyRequest, reply: FastifyReply) {
   try {
-    request.user = request.server.jwt.verify(request.cookies.refreshToken ?? '')
+    request.user = request.server.jwt.verify(request.cookies.refreshToken ?? '', {
+      allowedAud: REFRESH,
+    })
   } catch {
     return reply.status(401).send({ message: 'Não autorizado.' })
   }

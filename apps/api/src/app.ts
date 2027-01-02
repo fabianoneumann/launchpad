@@ -12,6 +12,7 @@ import {
   jsonSchemaTransform,
 } from 'fastify-type-provider-zod'
 import { env } from '@/env'
+import { ACCESS } from '@/lib/token-audience'
 import { AppError } from '@/shared/errors/app-error'
 import { authRoutes } from '@/modules/auth/auth.routes'
 import { usersRoutes } from '@/modules/users/users.routes'
@@ -64,10 +65,16 @@ if (env.NODE_ENV === 'production') {
 
 // Without a `cookie` here, `jwtVerify()` reads only the `Authorization` header. With one, it would take the
 // login cookie, of 7 days, whenever the header is missing: only `verifyRefreshCookie` reads it, by name.
+// A token is an access one unless it says otherwise, and one that does not say what it is for is refused.
 app.register(fastifyJwt, {
   secret: env.JWT_SECRET,
   sign: {
     expiresIn: '10m',
+    aud: ACCESS,
+  },
+  verify: {
+    allowedAud: ACCESS,
+    requiredClaims: ['aud'],
   },
 })
 

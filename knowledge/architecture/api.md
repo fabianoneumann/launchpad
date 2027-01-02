@@ -96,14 +96,16 @@ JWT com dois tokens:
 
 As outras rotas não aceitam o cookie. O `@fastify/jwt` é registrado sem a opção `cookie` de propósito: com ela, o `jwtVerify()` leria o cookie quando falta o header, e um pedido sem token passaria do login.
 
+Cada token diz no `aud` para que serve (`lib/token-audience.ts`), e cada lado recusa o do outro e o que não diz nada. O registro já assina e exige o de acesso; o de renovação se pede pelo nome, ao assinar (`aud: REFRESH`) e ao conferir (`allowedAud: REFRESH`).
+
 **Token versioning — mecanismo de revogação:**
 
 Cada User tem `token_version: number` no banco. O JWT embute `tokenVersion` no payload no
 momento do login. O middleware `verify-jwt.ts` valida assinatura **e** compara versões:
 
 ```ts
-if (user.token_version !== request.user.tokenVersion) {
-  throw new AppError('Token revogado', 401)
+if (!user || user.token_version !== request.user.tokenVersion) {
+  return reply.status(401).send({ message: 'Não autorizado.' })
 }
 ```
 
